@@ -392,6 +392,9 @@ Apple Health on Trends and the recurring tips, and the next day tallyist.co move
 `platform_state` 2, so every page says the watch app is out (the bullet "1.5 is
 approved and live…", semmes/Tallyist#13). 1.6 opens by bumping `MARKETING_VERSION` in
 its first change.**
+**On 2026-12-07 the owner answered the Lock Screen plan's seven decisions, all as
+recommended, which makes the Lock Screen widget the first feature of 1.6 and its Phase 0
+the next work (the bullet "The Lock Screen plan's decisions are answered…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5284,3 +5287,19 @@ Open items for v1.2:
   `watch-live-preview` entry in `.claude/launch.json`. The pane caches the stylesheet
   across navigations: after a CSS change, fetch it with `cache: 'reload'` before
   measuring, or the old rules are measured.
+- **The Lock Screen plan's decisions are answered (2026-12-07; records only).** Asked one
+  at a time, each with its cost, the owner chose every recommendation in
+  `docs/tallyist-lock-screen-plan.md`'s "Decisions this plan needs": all three shapes;
+  the circle holds the count tile with no ＋; the − on the rectangle under ADR-0043's
+  rule, and the same − on the Home Screen widget, accepting that a widget drink stays
+  removable until the app next comes forward while an app drink with Health on is dimmed
+  at once; a "Log a drink" control that logs while locked, as Phase 3 with its own ADR,
+  and no remove control; no session dots; the first feature of 1.6; and the watch face's
+  design transferring, with Phase 0 drawing the new parts for the owner's review. The
+  answers are a dated block at the end of that section, which also corrects what went
+  stale after the plan was written: "the train after 1.4" is 1.6 because 1.4 shipped as
+  1.5, the next free ADR number is 0061 (which the spending plan's Phase 1 names too),
+  and ADR-0055's device check now runs on the App Store build. PRD §8's row says the
+  decisions are answered. **Next: Phase 0**, a local session with the toolchain and no
+  product code, ending with its findings document and the owner's review of the new
+  parts. Phase 1's PR opens 1.6 by bumping `MARKETING_VERSION` in its own commit.
