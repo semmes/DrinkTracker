@@ -392,6 +392,9 @@ Apple Health on Trends and the recurring tips, and the next day tallyist.co move
 `platform_state` 2, so every page says the watch app is out (the bullet "1.5 is
 approved and live…", semmes/Tallyist#13). 1.6 opens by bumping `MARKETING_VERSION` in
 its first change.**
+**On 2026-12-07 a user's request to track money spent on alcohol became a decision plan,
+`docs/tallyist-spending-plan.md`; nothing is accepted or built, and twelve decisions are
+the owner's (the bullet "Spending is planned for a decision…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5284,3 +5287,27 @@ Open items for v1.2:
   `watch-live-preview` entry in `.claude/launch.json`. The pane caches the stylesheet
   across navigations: after a CSS change, fetch it with `cache: 'reload'` before
   measuring, or the old rules are measured.
+- **Spending is planned for a decision, not accepted (2026-12-07; records only).** One
+  user asked the owner for a way to track how much they spend on alcohol, and the owner
+  wanted it explored without giving up the simplicity of logging a drink. The plan is
+  `docs/tallyist-spending-plan.md`, on the Lock Screen plan's method: twelve decisions
+  with recommendations, a Phase 0 that writes no product code, then four phases. **What
+  the record already answers:** no budget (PRD §1's "No goals, no targets", the App
+  Store description and every release's reviewer notes); nothing on the fast path
+  (invariants 1 and 2, and `LogDrinkIntent` never takes a promptable parameter); no
+  spending figure on a share image (eligible under ADR-0027 once the calendar shows one,
+  kept off by recommendation); no location in a first version; no currency conversion,
+  because the app has no networking code of its own; and no "money saved", refused in
+  advance on ADR-0053's baseline argument. **The question that decides the rest** is
+  what one amount stands for: the recommendation is spending entries on a day, separate
+  from the drinks (a round, a tab, a case bought for the week and a purchase on a
+  no-alcohol day are each one entry), which leaves `DrinkEntry`, ＋, the seed rule, the
+  widget, the watch and Health untouched; the alternative, a price on each drink, gives
+  cost per drink and meets every one of those cases badly. Either way it is a schema
+  version 3, new fixtures and a CloudKit deploy, which is most of the cost. **Phase 0**
+  is the requester's answers (five questions in the plan), any other evidence of demand,
+  what 1.5 does with records it does not understand, how CloudKit stores a money
+  amount, entry and display in five locales, and the design. PRD §8 gains the open
+  question. Written from the repository alone: nothing compiled, nothing rendered, and
+  Apple's documentation not read; the plan's last section lists what that leaves
+  unverified.
