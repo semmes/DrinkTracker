@@ -1,0 +1,448 @@
+# Recording what drinking costs: decision plan
+
+Companion to `docs/PRD.md` (the refusals and the ten invariants), `docs/tallyist-1.2-spec.md`
+(the constraints), `docs/tallyist-trends-alignment-plan.md` and ADR-0058 (the window every
+figure on Trends now follows), and `docs/tallyist-lock-screen-plan.md` and
+`docs/tallyist-health-pairing-plan.md`, whose method this plan copies: decisions first, a
+research phase before any code, one phase per session. Read "Where this came from",
+"Decisions this plan needs" and "Rules that survive" in every session, then take one phase.
+
+Written 2026-12-07 against `main` at 8b8c2e7 (PR #172, 1.5 live), in a local session with
+no build run and no simulator touched. Everything here was read from this repository.
+Apple's documentation was not read for this plan; every platform claim it depends on is a
+Phase 0 item, and "What I could not verify" lists them.
+
+**Status:** not accepted. This plan exists to decide *whether* to build the feature as
+much as how. The owner has answered none of the decisions below. Phase 0 writes no
+product code, and its findings plus the owner's answers decide whether Phase 1 ever
+starts.
+
+---
+
+## Where this came from
+
+One user asked the owner for a way to track how much money they spend on alcohol. The
+owner wants to explore it without giving up the thing the app is built around, in their
+words: *"I also don't want to remove the simplicity of logging a drink."* They put four
+questions to themselves, answered from the record below:
+
+1. Set against a weekly or monthly budget, or no budget, just actual spend?
+2. Logged with drinks, afterwards in the calendar, or both?
+3. Included in the calendar, and in the month and year share images?
+4. With a location, such as bar or home, to compare spend at bars with spend at home?
+
+One request is not demand. Phase 0's first item is to find out what the requester would
+do with the number, and whether anyone else has asked.
+
+---
+
+## What this is, in one paragraph
+
+If it is built as this plan recommends: an optional record of what the reader spent on
+alcohol, entered as amounts on a day, separate from the drinks themselves, and shown as a
+total beside the log on Trends and in the calendar's day sheet, behind a Settings switch
+that starts off. It never touches the counter, ＋, −, the drink sheet, the widget, the
+watch, the complications or Apple Health, so logging a drink stays exactly as it is
+today. There is no budget, no location, no "money saved", no currency conversion and no
+spending figure on a share image. The single largest piece of work is a schema change,
+and the single largest open question is what one entered amount stands for (decision 1).
+
+---
+
+## Why it might fit, and why it might not
+
+**For it.** The north star is "an accurate answer to *how much am I actually drinking*"
+(PRD §1), and money is a second, factual measure of the same habit. An amount the reader
+typed is countable and reportable in the house voice (invariant 8). It stays on the
+device and in the reader's own iCloud, so "Data Not Collected" stays true. A Settings
+switch that starts off keeps it out of the way of everyone who never asked
+(`docs/tallyist-1.2-spec.md`, "Default rule: every new behavioral surface ships optional
+and off, or neutral").
+
+**Against it, or where it goes wrong.**
+
+- **Friction is the app's enemy.** "Friction produces under-logging, and under-logging
+  makes the answer a lie" (PRD §1). A money field anywhere on the path to logging a drink
+  is a tax on the most common action in the app (invariant 2's failure mode).
+- **A budget is a target.** "No goals, no targets" is the PRD's second refusal, the App
+  Store description says "No goals, no streaks, no lectures, no judgement", and every
+  release's reviewer notes restate the 1.0 App Review claim of no goals.
+- **Money invites framings the app refuses.** "Money saved" is the headline figure of
+  most sobriety apps, and it is a celebration of a counterfactual (see "Rules that
+  survive"). "Over budget" is a warning. "That's four dinners" is a judgment.
+- **It widens what Tallyist is.** Spending is adjacent to the north star, not part of it.
+  Every adjacent feature is a little more to explain on the product page, in onboarding
+  and in support, and a little more for Android to match.
+- **It is a schema change.** A new model or attribute means a schema version 3, new
+  migration fixtures, a CloudKit Production deploy before the next TestFlight build, and
+  a question about what builds already in users' hands do with records they do not
+  understand (ADR-0022's lesson). That is most of the cost, whatever the UI.
+
+---
+
+## The owner's four questions, answered from the record
+
+1. **Budget: no, actual spend only,** unless the owner means to reopen a refusal. A
+   budget is the "target" the PRD refuses by name, and it brings over-and-under framing,
+   which is the "warning" the same table refuses. Reopening it would take an ADR, a
+   rewritten App Store description, new reviewer notes and an answer to guideline 1.4.3.
+   Decision 2.
+2. **Where it is entered: never on the fast path.** Invariant 1 (one tap in the app, one
+   from the widget) and invariant 2 (edit-after, not gate-before) decide most of this:
+   no money question on ＋, −, the widget, the watch, the complications, or the widget's
+   `LogDrinkIntent`, which must never gain a promptable parameter (CLAUDE.md, ADR-0019).
+   Whether it is entered *with* a drink at all depends on decision 1. Decision 3.
+3. **Calendar, yes on screen; share images, no.** ADR-0027's rule is that a share image
+   carries only a figure the in-app calendar surface for that period already shows, from
+   the same function, so showing spending in the calendar would make it *eligible* for
+   the share cards. This plan recommends keeping it off them anyway: a dollar figure in a
+   Messages bubble is a new kind of exposure, and nobody asked for it. Decisions 4 and 8.
+4. **Location: not in a first version.** GPS means a new permission, a purpose string, a
+   privacy-policy change and a synced history of where someone drinks, which is about the
+   most sensitive thing the app could hold. A manual "Bar / Home / Other" tag needs no
+   permission but is a second feature with its own design. Decision 5.
+
+---
+
+## Decisions this plan needs
+
+Each is the owner's, each has a recommendation, and Phase 1 does not start until all of
+them are answered, as a dated block under this heading.
+
+0. **Whether to build it.** *Recommended: run Phase 0, then decide.* Phase 0 writes no
+   product code. Its outputs are the requester's answers, whatever other evidence exists
+   (support email, App Store reviews, Android feedback), and the platform facts that set
+   the cost. If the requester's answer is "I want to stay under a budget", the honest
+   outcome may be to decline, because that is the one version this app will not build.
+
+1. **What one entered amount stands for.** This is the question the four above do not
+   ask, and it decides almost everything else. Spending does not line up with drinks: a
+   round bought for four, a tab with the tip on it, a case of beer bought on Sunday and
+   drunk all week, a bottle bought on a day recorded as no alcohol, a drink someone else
+   paid for. Two models:
+
+   - **(a) Spending entries.** *Recommended.* A separate record: an amount, a currency, a
+     date and time, an optional note. It stands for money that left the reader's pocket,
+     which is how people actually know what they spent (the receipt or the tab). A round,
+     a tab and a case are each one entry. A purchase on a no-alcohol day contradicts
+     nothing. **It leaves the drink log untouched**: `DrinkEntry`, ＋, the seed rule
+     (ADR-0023), the plus-mode pill, the widget, the watch, Health, bulk fill and the
+     drink sheet do not change, so the simplicity the owner wants to keep is protected by
+     the structure rather than by care. **The cost:** there is no "cost per drink", and a
+     total cannot be split by drink type. A location tag (decision 5), if one ever comes,
+     sits naturally on an entry.
+   - **(b) A price on each drink.** Matches how the requester phrased it ("log it with
+     drinks") and allows cost per drink and spend by type. **But every case above makes
+     it wrong or awkward:** a round's price on one drink overstates that drink; a case
+     bought for the week has no one drink to sit on; a free drink is $0 or unknown. And it
+     reaches the fast path's neighbours: does ＋ copy the price when it repeats a
+     described drink through the day template (right at a bar, wrong at home)? Does a
+     Health import, which can never carry a price, count as unknown? Does bulk fill copy a
+     price across a week? Older builds would also see priced rows they do not understand
+     (Phase 0, item 2).
+
+   If the owner picks (b), the architecture section's alternative applies and the plan's
+   phases keep their shape.
+
+2. **No budget.** *Recommended.* See question 1 above. The reopen path is an ADR that
+   answers why a target is not a target, which no earlier ADR has managed (ADR-0006,
+   "a summary, not a score").
+
+3. **Where it is entered.** *Recommended, for model (a):* from the calendar's day sheet
+   (`DayLogSheet`), which already covers today, and from History. **Not on Today**,
+   because Today is the screen the owner is protecting; if the owner wants an "Add
+   spending" link there, it appears only while the switch is on, under "Add specific",
+   and the design phase draws it. **Never** on ＋, −, the widget, the watch, the
+   complications, the Lock Screen (if `docs/tallyist-lock-screen-plan.md` is built), Siri
+   or App Shortcuts, or bulk fill. *For model (b):* an optional field in
+   `DrinkDetailSheet`, shown only while the switch is on, below the existing controls so
+   it never pushes STRENGTH under the fold (the 2026-09-10 detent note in CLAUDE.md), and
+   the same field on edit.
+
+4. **Where it shows.** *Recommended:* Trends, one card for the range shown, titled with
+   the range's own words and following ADR-0058's window, so a reader who starts
+   recording mid-quarter reads "since Nov 3" rather than a quarter total that is really
+   five weeks; the day sheet, as a section listing that day's entries; History, as rows.
+   **Not** on Today's hero, the watch, the widgets, the complications, the Lock Screen,
+   the share cards or the year in review. Whether the calendar's summary card gains a
+   line is the design's to settle: it carries ADR-0006's four figures today, a fifth
+   changes its shape, and showing it there makes it eligible for the share cards under
+   ADR-0027 (decision 8 then keeps it off them).
+
+5. **Location.** *Recommended: not in a first version.* If it comes later: a manual tag on
+   a spending entry, two or three fixed choices, never GPS, never a venue name. Its own
+   ADR, because "where" is a new kind of fact for this app.
+
+6. **Currency.** *Recommended:* each entry stores its currency code; the entry sheet
+   defaults to the device's currency; totals are shown per currency and **never
+   converted**. Conversion needs exchange rates, and "the app contains no networking code
+   of its own" (`docs/privacy-policy.md`, "No third-party services"). Unlike region,
+   currency cannot be a display lens (invariant 3): a region re-expresses the same
+   physical fact in another unit, but $9 has no offline re-expression in pounds. A reader
+   who travels sees two totals, which is honest. How the amount is stored (integer minor
+   units with the code, or a decimal) is Phase 0, item 3; never a `Double`.
+
+7. **The switch.** *Recommended:* Settings → "Track spending", off by default, a
+   device-local flag read through `AppSettings`' `storedFlag`, as the three Comparisons
+   switches are. Off hides every spending surface and every entry point; entries already
+   recorded are kept, sync, and are included in the export (decision 9). Turning it on
+   asks for nothing.
+
+8. **Share images.** *Recommended: no spending figure on any share card or the year in
+   review.* Nobody asked; a figure about money is more sensitive than a count; and the
+   share cards were designed around ADR-0006's four figures. The reopen path is a
+   per-share opt-in, decided in its own ADR.
+
+9. **Export.** *Recommended:* spending entries are exported, as a second CSV file in the
+   same share, not as rows in the drinks file. `LogExport.header` is machine-readable and
+   never localized, and a new column or row kind changes what every existing reader of
+   the file parses (ADR-0015). Phase 4 checks that a `ShareLink` of two files works on
+   the devices the app supports.
+
+10. **Android and the contract.** *Recommended:* the contract (`semmes/tallyist-product`,
+    the `contract/` submodule) gets a draft PR in Phase 1 — the entity, the aggregation,
+    the copy deck, vectors — merged at the owner's word, and Android chooses its own
+    timing. Android is live and has no internet permission, so decision 6 holds there
+    too.
+
+11. **Which train.** *Recommended:* not the same train as any other schema change, so one
+    TestFlight pass and one CloudKit deploy prove one thing. 1.5 is live and 1.6 opens by
+    bumping `MARKETING_VERSION` in its first change (CLAUDE.md); whether spending or the
+    Lock Screen widget (which needs no schema change) goes first is the owner's call.
+
+---
+
+## Rules that survive
+
+The five constraints, the copy rule and the default rule in `docs/tallyist-1.2-spec.md`
+("Project constraints") hold unchanged; paste them into every session. The ones that bite here:
+
+- **No goals, targets, scores or advice** (PRD §1, ADR-0006). No budget, no limit, no
+  "over", no figure that rewards spending less.
+- **No celebration and no counterfactual: no "money saved".** A saved figure is spending
+  measured against a baseline the reader never spent: an assumed habit, a price, a
+  period. ADR-0053 refused a baseline for wrist temperature because the choice of
+  baseline signs the result; a savings figure is that problem made into a headline, and a
+  reward for a number besides. It is the request most likely to follow this feature, so
+  it is refused here, in advance, by name.
+- **Unknown is not zero** (ADR-0033's lesson, and ADR-0047's widget that "never draws a
+  figure it did not read"). A day with no spending entry is a day with nothing recorded, not $0, so every
+  total says "recorded" and a range with no entries prints no figure, not "$0". Under
+  model (b), a drink with no price is unknown and a total names its coverage ("across 9 of
+  14 drinks").
+- **Spending never clears a no-alcohol marker.** `DrinkRepository.saveOrThrow` deletes a
+  day's markers when a *drink* is saved; a spending entry is not a drink and must not.
+- **Spending never colours anything.** The intensity ramp is the standard-drink total's
+  (invariant 10, ADR-0007, ADR-0034). No cell, band, tile or bar takes a colour from
+  money, and no amount turns red.
+- **Invariant 5: every process opens the store with identical configuration.** A new
+  model goes in `Shared/`'s schema and is therefore in the app, the widget, the watch app
+  and the complication. The watch keeps its own copy of spending entries it never shows;
+  the privacy policy's "the watch keeps its own copy of your log" has to cover them.
+- **Invariant 6: Health is a mirror.** Apple Health's `numberOfAlcoholicBeverages` is a
+  count; nothing about spending is written to or read from Health.
+- **Invariant 9: the domain stays free of UI and persistence.** Totals, windows and the
+  per-currency fold live in `DrinkTrackerCore` with tier-1 tests.
+- **ADR-0058: every figure on Trends follows the range picker and its clip.**
+- **ADR-0004's write discipline:** reads that can say they failed, a write that reads
+  before it changes anything, `commit()` rolling back a failed save, and an unavailable
+  state where a read failed.
+- **Copy:** factual, no exclamation marks, no comparisons ("that's four dinners"), no
+  judgment, and every new string through the 1.4.3 review in
+  `docs/copy-review-1.4.3.md`. The owner's style: concise, natural, no em dashes.
+
+---
+
+## Architecture
+
+Proposed for model (a). Phase 0 can overturn any of it.
+
+### The domain
+
+`DrinkTrackerCore` gains a value type for a spending entry (id, `spentAt`, amount,
+currency code, optional note) and a fold over a Trends window: for each currency present,
+the sum and the number of entries, over the window's day keys (`TrendWindow`, ADR-0058),
+plus the first entry's day for the "since" clip. Formatting is the app's (a currency
+`FormatStyle`), so the package holds no locale-dependent string beyond what it already
+does. Tier 1: sums exact to the minor unit, entries filed by local day across a
+midnight-DST change (the Santiago vector the package already uses), the clip, mixed
+currencies never summed together, an empty window yielding no figure rather than zero.
+
+### The store
+
+A `SpendingEntry` `@Model` in `Shared/`, shaped for CloudKit like `DrinkEntry` (every
+property defaulted or optional, nothing `.unique`, the currency stored as its raw code),
+added through `Shared/SchemaVersions.swift`'s recipe: freeze V2, add the model on the
+live side, `DrinkTrackerSchemaV3`, a lightweight stage, the pinned attribute lists, and
+new upgrade-path fixtures written by the last V2 commit. `DrinkRepository` gains throwing
+reads for a day and a window, a save and a delete through `commit()`. Nothing in the
+existing write paths changes. The CloudKit step: Development learns the new record type
+from a debug build (check Development → Schema → Record Types and add it by hand if it is
+missing), and the owner deploys to Production before the first TestFlight build that
+carries it.
+
+### The app
+
+- `AppSettings`: the "Track spending" flag, off by default.
+- A spending sheet: the amount (a currency keypad and the device's currency), when
+  (defaulting to the day it was opened from), an optional note. One "Save" and nothing
+  else to answer.
+- `DayLogSheet`: a "Spending" section listing the day's entries, with edit, remove and
+  Undo on History's and Today's existing pattern (`DeletionCoordinator`).
+- `HistoryView`: spending rows among the drinks, or a section of their own; the design
+  decides.
+- `TrendsView`: one card, "Spending recorded", the window's totals per currency and the
+  entry count, with the clip's "since" line; the unreadable state when its read fails.
+- Settings: the switch, and the spending file in Export.
+
+### If decision 1 is (b)
+
+An optional amount and currency code on `DrinkEntry` (a V3 attribute, never a default of
+zero), carried by `LoggedDrink` and `DrinkDraft`; a field in `DrinkDetailSheet` behind the
+switch; a rule for the day template (recommended: ＋ never copies a price, so a repeated
+drink is unpriced until the reader says otherwise); coverage on every total; Health
+imports and bulk-filled days unpriced; and Phase 0, item 2's answer about older builds
+editing a priced row. The export gains columns, which is the header change decision 9
+avoids.
+
+---
+
+## Phases
+
+One session each. Paste "Where this came from", "Decisions this plan needs" with the
+owner's answers, "Rules that survive" and the 1.2 constraints every time. Every phase ends
+with CI green, the phase's own checks stated with numbers, a done-note at the head of its
+section here, and a bullet in CLAUDE.md's Current state.
+
+### Phase 0: evidence, the platform, and the design
+
+**No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
+`project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds
+come from a copy of the tree (`rsync` under `$TMPDIR`), never the worktree, on throwaway
+simulators, never the working pair.
+
+1. **The requester and the evidence (the owner's).** Send the requester the questions
+   below and record the answers without their name. Look for the same request in support
+   email, App Store reviews and Android feedback. Questions:
+   - What would you do with the number: see a monthly total, compare bars with home, or
+     stay under a limit?
+   - At a bar, do you know what each drink cost, or only the tab?
+   - At home, do you think of the bottle you bought or the glass you poured?
+   - Would adding it later, rather than when you log a drink, work for you?
+   - Do you ever spend in more than one currency?
+   - How do you keep track of what you spend today, if at all? (Evidence for decision 0:
+     whether a spreadsheet or another app already does this for them.)
+2. **What a build already in users' hands does with the new data.** On two devices on one
+   iCloud account (CloudKit Development), 1.5 on one and a scratch V3 build on the other:
+   does 1.5 keep syncing when `CD_SpendingEntry` records arrive, and does it ignore them?
+   For model (b): when 1.5 edits a drink the V3 build priced, does the price survive the
+   round trip? This needs an iCloud account the simulators have never had in this
+   project, or the owner's devices with Xcode builds; state which, and say plainly if it
+   could not be run.
+3. **How money is stored.** A scratch V3 store with an `Int64` minor-unit amount and with a
+   `Decimal` amount: what record field type each becomes in CloudKit Development, whether
+   both round-trip exactly, and how a currency with no minor unit (JPY) or three (KWD)
+   fits each. The answer goes in the currency ADR.
+4. **Entering and showing amounts.** A currency field and `FormatStyle` in `en_US`,
+   `en_GB`, `de_DE` (comma decimals), `ja_JP` (no minor unit) and an Arabic-digit locale:
+   what the keypad offers, what parses, what VoiceOver reads.
+5. **The migration.** V2 to V3 on the existing fixtures, and `SchemaVersions.swift`'s
+   third recipe item: what happens when the widget or the complication, which open the
+   store without mirroring, open an upgraded store first.
+6. **The design.** The spending sheet, the day sheet's section, the History rows and the
+   Trends card, on the owner's route (a bundle in `docs/design/spending/` with its open
+   questions answered at the end), or drawn in this phase if the owner prefers.
+
+Write the answers to `docs/spending-phase-0-findings.md` in the register of
+`docs/health-pairing-phase-0-findings.md`: what is true, how it was checked, what it
+forces. Then the owner decides decision 0.
+
+### Phase 1: the domain, the ADRs and the contract
+
+The value type and the fold in `DrinkTrackerCore` with their tier-1 tests; no store, no UI.
+ADR-0061 (or the next free number), "Tallyist records what was spent, never what it should
+cost": the model, no budget, no "money saved", no location, no share figure, the unknown
+rule. ADR-0062, the currency and its storage. The contract's draft PR.
+
+### Phase 2: the schema and the repository
+
+V3 by the recipe, the repository's reads and writes, tier-2 tests (the upgrade path from
+both V1 fixtures and the new V2 ones; a failed read and a failed save, with
+`DamageableStore`; a spending save leaving a day's no-alcohol marker in place). The CloudKit
+Development check, and the owner's Production deploy noted as the release step it is. Only
+a local session may touch `project.pbxproj`, and this phase should not need to: `Shared/`
+is a synchronized folder.
+
+### Phase 3: the surfaces
+
+The switch, the spending sheet, the day sheet's section, History, the Trends card, the
+unavailable states; the catalog synced and the copy reviewed. Rendered on a throwaway
+simulator over a seeded store: the switch off (every surface gone, the app pixel-identical
+to `main` where nothing else changed), on with no entries, one currency, two currencies, a
+clipped window, a failed read; light, dark, `accessibility-extra-large`; and the counter,
+the widget and the watch unchanged.
+
+### Phase 4: export and release
+
+The second CSV file and its footnote, the privacy policy's three copies ("What Tallyist
+stores" gains a line; the date in all three), the support page, What's New, reviewer notes,
+the App Privacy reasoning (still Data Not Collected: on the device and in the reader's
+private iCloud), the App Store description's feature list, and the TestFlight pass across
+two devices on CloudKit Production, which is the only check of the deploy.
+
+---
+
+## Testing
+
+| Tier | What lands there |
+|---|---|
+| 1, domain | The fold: exact sums, local-day filing across DST, the clip, per-currency totals never mixed, no figure for an empty window. |
+| 2, repository | The V3 upgrade path from every fixture; spending reads and writes through `commit()`; a failed read and save; markers untouched by a spending save. |
+| 3, simulator | Every surface in Phase 3's list; the switch off leaving the app as it was; four locales' entry and display; the export's two files. |
+| 4, device | Phase 0, item 2 if a simulator could not run it; the TestFlight pass on Production; VoiceOver over an amount. |
+
+---
+
+## Rough size
+
+Not estimates, comparisons with work already done here. Phase 0 is one session plus the
+owner's time with the requester. Phases 1 and 2 together are about the size of ADR-0025's
+schema version 2 (one optional field, its fixtures and its CloudKit step), plus a new
+model. Phase 3 is about the size of one health-pairing phase (a switch, a card, a sheet,
+their copy). Phase 4 is a release phase. Model (b) costs more in Phase 3, because it
+touches the drink sheet, the seed rule and bulk fill.
+
+---
+
+## Things this plan explicitly does not need
+
+- **A budget, limit or target**, weekly or monthly. Decision 2.
+- **"Money saved", or any figure set against a baseline.** "Rules that survive".
+- **Cost per drink or per standard drink** under model (a): purchases and drinks are on
+  different days, so dividing one by the other is a number that means nothing.
+- **Location by GPS**, venue names or maps. Decision 5.
+- **Currency conversion**, or any network request. Decision 6.
+- **Receipt photos or scanning.**
+- **Splitting a bill**, or anything involving another person.
+- **A Siri or App Shortcuts intent for spending**, and any change to the existing intents.
+- **Any spending figure on the widget, the watch, the complications, the Lock Screen,
+  Today's hero, the share cards or the year in review.** Decisions 4 and 8.
+- **Notifications.**
+- **Anything in Apple Health.**
+
+---
+
+## What I could not verify
+
+- **Nothing was compiled or rendered.** Every type and file named above is a proposal.
+- **What 1.5 does with a record type it does not know**, or with an attribute it does not
+  know on a row it edits. ADR-0022 shows that older builds read rows by the fields they
+  know; whether they keep, ignore or overwrite the rest through CloudKit mirroring is not
+  in this repository's record. Phase 0, item 2.
+- **How CloudKit mirroring maps a `Decimal` attribute**, and whether it round-trips
+  exactly. Phase 0, item 3.
+- **Whether a migration run by an extension first** keeps what the mirroring container
+  needs. `SchemaVersions.swift` already marks this unverified. Phase 0, item 5.
+- **Demand.** One request, read second-hand. Phase 0, item 1.
+- **Android's side**, beyond the contract existing and Android having no internet
+  permission.
