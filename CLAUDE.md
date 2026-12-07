@@ -5305,7 +5305,7 @@ Open items for v1.2:
   widget, the watch and Health untouched; the alternative, a price on each drink, gives
   cost per drink and meets every one of those cases badly. Either way it is a schema
   version 3, new fixtures and a CloudKit deploy, which is most of the cost. **Phase 0**
-  is the requester's answers (five questions in the plan), any other evidence of demand,
+  is the requester's answers (six questions in the plan), any other evidence of demand,
   what 1.5 does with records it does not understand, how CloudKit stores a money
   amount, entry and display in five locales, and the design. PRD §8 gains the open
   question. Written from the repository alone: nothing compiled, nothing rendered, and

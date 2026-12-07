@@ -330,6 +330,8 @@ simulators, never the working pair.
    - At home, do you think of the bottle you bought or the glass you poured?
    - Would adding it later, rather than when you log a drink, work for you?
    - Do you ever spend in more than one currency?
+   - How do you keep track of what you spend today, if at all? (Evidence for decision 0:
+     whether a spreadsheet or another app already does this for them.)
 2. **What a build already in users' hands does with the new data.** On two devices on one
    iCloud account (CloudKit Development), 1.5 on one and a scratch V3 build on the other:
    does 1.5 keep syncing when `CD_SpendingEntry` records arrive, and does it ignore them?
