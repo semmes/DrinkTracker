@@ -1,0 +1,51 @@
+# Tallyist 1.6 — feature spec
+
+Opened 2026-12-07 with the first 1.6 PR, the Lock Screen widget's Phase 1. Same shape as
+the 1.2, 1.3 and 1.4 specs: the project constraints and the App Review claims are hard
+rules, each feature states what it adds and what it must not become, and a claims table,
+added in Phase 4, is the record of what was said to Apple and why it stays true.
+
+**1.5 is live** (2026-10-19, by the store's version history; CLAUDE.md, the bullet "1.5 is
+approved and live…"), so 1.6 is the next version people install. `MARKETING_VERSION` is
+1.6 on main from this PR's first commit. Xcode Cloud archives every commit on main, so a
+fix that must ship in 1.5 is a new build cut from a commit before e016c43 (the bump; no
+record names the commit 1.5's own build came from), and says so.
+
+## Project constraints
+
+Unchanged from `docs/tallyist-1.2-spec.md` ("Project constraints" and "Stop conditions"),
+and restated platform-neutrally in the product contract (`contract/constraints.md`): no
+account, no servers, no goals, streaks, scores, or advice, no user data shared between
+users, no consumption guidelines, report never instruct, every new behavioural surface
+optional and off or neutral.
+
+## Feature A: the Lock Screen widget
+
+The whole of it is `docs/tallyist-lock-screen-plan.md`: what the platform allows, the
+seven decisions and the owner's answers (2026-12-07), the rules that survive to the Lock
+Screen, the architecture and five phases. `docs/lock-screen-phase-0-findings.md` wins
+where it and the plan disagree.
+
+| Phase | State |
+|---|---|
+| 0 — the platform, measured, and the design | **Done 2026-12-07.** No product code: the content boxes, vibrant contrast, the inline line, a control, the iPad, Dynamic Type; the owner's verdict on the renders. |
+| 1 — the shared accessory layer, and the three families | **Done 2026-12-07, ADR-0061.** The complication's timeline and view in `Shared/`; `LockScreenCounter` (circular, rectangular, inline) at the owner's sizes; `LockScreenCard` in the core package; the watch pixel-identical. Recorded at the head of the plan's Phase 1. |
+| 2 — the − | Next. `RemoveOneDrinkIntent`, `DrinkRepository.removeRemovableNewest(on:)` shared with the watch, the − on the rectangle and on the Home Screen widget. |
+| 3 — the control | After Phase 1. "Log a drink" with `.alwaysAllowed`, its own ADR. |
+| 4 — release | Last. The privacy policy's widget bullet, the listing, reviewer notes, design-system. |
+
+**What it must not become:** a standing number on the most public surface the phone has
+that reads as a score (constraint 3 — today's count and nothing else, resetting at
+midnight; no session, no total, no ≈ figure); a Live Activity for a sitting (ADR-0017's
+second rule); a configurable widget (PRD §8); a second sync path (the extension holds no
+iCloud container, ADR-0047); a Health writer (the extension has no HealthKit).
+
+## App Review consistency
+
+Nothing in Phase 1 changes what was said to Apple: no new permission, no new data, no
+network, no entitlement. The privacy policy's "Widgets and complications" bullet ("The
+home-screen widget shares the app's storage on the same iPhone or iPad, and the watch
+complications share the watch app's storage on your watch. Nothing about that sharing
+leaves the device.") stays true of the Lock Screen widget, which is a second widget in the
+same extension, and Phase 4 names it there. App Privacy stays **Data Not Collected**.
+Phase 4 adds the claims table.

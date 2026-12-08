@@ -44,4 +44,24 @@ public enum Breadcrumb {
     let kept = lines + [line]
     return Array(kept.suffix(max(0, limit)))
   }
+
+  /// Whether a stamped `line` would only repeat one of the newest `window`
+  /// of `lines`: the same step from the same process in the same minute — the
+  /// two differ in their seconds at most.
+  ///
+  /// The Lock Screen widget needs it. One reload wrote four to eight identical
+  /// read lines in a second, observed on the iPhone 17 Pro simulator
+  /// (2026-12-07) — which fits one build per placed family and per rendering
+  /// mode the system asks for (Phase 0 saw it ask for three, each also
+  /// redacted and dimmed), though which builds wrote them was not traced —
+  /// into a timeline that keeps twenty. That would push out the Home Screen
+  /// widget's and the intents' lines, which are how a ＋ that did nothing is
+  /// read (ADR-0047). It looks back over a few lines rather than the newest
+  /// alone, because the Home Screen widget's builds interleave with these in
+  /// the same reload.
+  public static func repeatsRecent(_ line: String, in lines: [String], window: Int = 8) -> Bool {
+    guard line.count >= 3, window > 0 else { return false }
+    let key = line.dropLast(3)
+    return lines.suffix(window).contains { $0.count == line.count && $0.dropLast(3) == key }
+  }
 }

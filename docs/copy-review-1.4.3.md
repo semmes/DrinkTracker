@@ -2891,3 +2891,28 @@ only; nothing ships in the app (`docs/app-store-listing.md`, "The rejection of 1
   no display name or description mentions a price, is a claim about App Store Connect,
   so the listing says to send the reply only after that is checked. It promises nothing
   about later promotions. No exclamation mark, no em dash. Pass.
+
+## 2026-12-07 — The Lock Screen widget, Phase 1 (ADR-0061)
+
+One new string, and the complication's reviewed strings brought into the iOS widget
+extension unchanged.
+
+- **"Recorded as no alcohol"**, the Lock Screen's inline line on a day recorded as no
+  alcohol, beside the drop's no-alcohol check. The reviewed sentence, "Recorded as no
+  alcohol today", less its last word: the inline line sits beside the system's date
+  ("Mon 7"), which already says the day, and in the 216pt it has there the whole sentence
+  truncated to "Recorded as no alcohol…" (Phase 0). Rendered whole beside the date on the
+  iPhone 17 Pro, the SE and the iPad mini. A record of what the reader did, in the app's
+  own past participle; no judgment, no exclamation mark, no em dash. The watch's inline
+  keeps the whole sentence. Pass.
+- **Reused verbatim:** "Recorded as no alcohol today" (the rectangle's sentence and the
+  spoken label), new to the iOS widget's catalog, which already held the rest: "drinks
+  today", "drink today", the two counted forms, "Log one drink", "Tallyist", and the
+  gallery description "See today's count and log a drink in one tap." The description is
+  shown in the Lock Screen's widget gallery, reached on an unlocked phone, where the
+  rectangle's ＋ does log a drink in one tap; as on the watch face, which has used the same
+  description since 1.5, the circle and the inline line show the count and do not log. On
+  a locked phone the platform runs no widget button, which the privacy policy and the
+  reviewer notes will say in Phase 4. Pass.
+- **No copy changed for size.** On the narrowest boxes the rectangle's sentence is drawn
+  smaller rather than reworded, so that "Recorded" is never broken mid-word (ADR-0061).

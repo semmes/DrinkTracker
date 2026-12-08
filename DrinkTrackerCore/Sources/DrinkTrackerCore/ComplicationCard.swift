@@ -18,6 +18,15 @@ public enum ComplicationCard {
   /// The ＋'s disc: the tile's own 44, which is also the smallest legal target.
   public static let plusSide: Double = 44
 
+  /// The tile's numeral on the face: 24pt rounded semibold, the size the
+  /// card and the circular slot share (ADR-0046). The glyphs that stand in
+  /// for it — the drop, the no-alcohol check — are three quarters of it. The
+  /// Lock Screen draws larger ones (`LockScreenCard`); the face keeps these.
+  public static let figureSize: Double = 24
+
+  /// The ＋'s glyph on the face's card.
+  public static let plusGlyphSize: Double = 22
+
   /// Between the row's parts on a card wide enough for the words on one line.
   public static let gap: Double = 8
 

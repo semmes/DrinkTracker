@@ -58,6 +58,10 @@
 		1A00000000000000000000A5 /* DayIntensity+Legend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A00000000000000000000A3 /* DayIntensity+Legend.swift */; };
 		1A00000000000000000000A7 /* SessionDots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A00000000000000000000A6 /* SessionDots.swift */; };
 		1A00000000000000000000A8 /* SessionDots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A00000000000000000000A6 /* SessionDots.swift */; };
+		1A00000000000000000000AA /* CounterProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A00000000000000000000A9 /* CounterProvider.swift */; };
+		1A00000000000000000000AB /* CounterProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A00000000000000000000A9 /* CounterProvider.swift */; };
+		1A00000000000000000000AD /* CounterComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A00000000000000000000AC /* CounterComplicationView.swift */; };
+		1A00000000000000000000AE /* CounterComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A00000000000000000000AC /* CounterComplicationView.swift */; };
 		A8402E9530578E8F00F34E9E /* DrinkTrackerWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A8402E8B30578E8E00F34E9E /* DrinkTrackerWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -138,6 +142,8 @@
 		1A00000000000000000000A0 /* CloudKitStatusProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitStatusProbe.swift; sourceTree = "<group>"; };
 		1A00000000000000000000A3 /* DayIntensity+Legend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DayIntensity+Legend.swift"; sourceTree = "<group>"; };
 		1A00000000000000000000A6 /* SessionDots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDots.swift; sourceTree = "<group>"; };
+		1A00000000000000000000A9 /* CounterProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CounterProvider.swift; sourceTree = "<group>"; };
+		1A00000000000000000000AC /* CounterComplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CounterComplicationView.swift; sourceTree = "<group>"; };
 		A8402E8B30578E8E00F34E9E /* DrinkTrackerWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DrinkTrackerWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -293,6 +299,8 @@
 				1A00000000000000000000A0 /* CloudKitStatusProbe.swift */,
 				1A00000000000000000000A3 /* DayIntensity+Legend.swift */,
 				1A00000000000000000000A6 /* SessionDots.swift */,
+				1A00000000000000000000A9 /* CounterProvider.swift */,
+				1A00000000000000000000AC /* CounterComplicationView.swift */,
 				1A0000000000000000000032 /* DrinkEntry.swift */,
 				1A0000000000000000000033 /* DrinkRepository.swift */,
 				1A0000000000000000000080 /* IntensityPalette.swift */,
@@ -559,6 +567,8 @@
 				1A000000000000000000003E /* LogDrinkIntent.swift in Sources */,
 				1A0000000000000000000062 /* SchemaVersions.swift in Sources */,
 				1A0000000000000000000083 /* IntensityPalette.swift in Sources */,
+				1A00000000000000000000AA /* CounterProvider.swift in Sources */,
+				1A00000000000000000000AD /* CounterComplicationView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -586,6 +596,8 @@
 				1A0000000000000000000095 /* SchemaVersions.swift in Sources */,
 				1A0000000000000000000085 /* IntensityPalette.swift in Sources */,
 				1A00000000000000000000A8 /* SessionDots.swift in Sources */,
+				1A00000000000000000000AB /* CounterProvider.swift in Sources */,
+				1A00000000000000000000AE /* CounterComplicationView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -709,7 +721,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -741,7 +753,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -766,7 +778,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker.Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -792,7 +804,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker.Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -807,7 +819,7 @@
 			buildSettings = {
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTrackerTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -821,7 +833,7 @@
 			buildSettings = {
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTrackerTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -846,7 +858,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker.watchkitapp.Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -874,7 +886,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker.watchkitapp.Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -903,7 +915,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -932,7 +944,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;

@@ -5,5 +5,6 @@ import WidgetKit
 struct DrinkTrackerWidgetBundle: WidgetBundle {
   var body: some Widget {
     QuickLogWidget()
+    LockScreenCounter()
   }
 }

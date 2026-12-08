@@ -108,6 +108,13 @@ enum Diagnostics {
   ///   which is dispatch or parameter resolution
   /// - both present → the intent ran, and the fault is in what it did
   ///
+  /// Since the Lock Screen widget (ADR-0061) its ＋ is the same intent, built
+  /// in the same extension, so with a Lock Screen card placed this key,
+  /// `lastWidgetLog` and the `intent:` lines can come from either surface and
+  /// say nothing of which. Read them by time, beside the timeline's `widget:`
+  /// and `lock:` read lines and the moment of the tap; a surface tag is for the
+  /// Lock Screen plan's Phase 2, which adds an intent of its own.
+  ///
   /// Diagnostic scaffolding. It writes on every timeline render, which is why it
   /// records something cheap.
   static func recordIntentBuild(_ description: String) {
@@ -147,6 +154,21 @@ enum Diagnostics {
   static func appendTimeline(_ event: String) {
     let line = Breadcrumb.stamped(event, process: processLabel, at: .now)
     let lines = AppGroup.defaults.stringArray(forKey: timelineKey) ?? []
+    AppGroup.defaults.set(
+      Breadcrumb.appending(line, to: lines, limit: timelineLimit),
+      forKey: timelineKey
+    )
+  }
+
+  /// `appendTimeline`, except that a line which only repeats a recent one —
+  /// the same event from the same process in the same minute, among the last
+  /// eight — is not written again (`Breadcrumb.repeatsRecent`). For writers
+  /// that fire in bursts: one Lock Screen reload wrote four to eight identical
+  /// read lines in a second.
+  static func appendTimelineCollapsingRepeats(_ event: String) {
+    let line = Breadcrumb.stamped(event, process: processLabel, at: .now)
+    let lines = AppGroup.defaults.stringArray(forKey: timelineKey) ?? []
+    guard !Breadcrumb.repeatsRecent(line, in: lines) else { return }
     AppGroup.defaults.set(
       Breadcrumb.appending(line, to: lines, limit: timelineLimit),
       forKey: timelineKey
