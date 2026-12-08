@@ -432,6 +432,22 @@ CLAUDE.md's Current state.
 
 ### Phase 0 — the platform, measured, and the design
 
+**Done 2026-12-07, with the owner's review** — `docs/lock-screen-phase-0-findings.md`,
+whose answers win where this section and they disagree. In short: the view gets each
+family's frame less a 6 to 8pt inset, so rectangle boxes run from 136×55 (iPad mini) and
+141×56 (SE) to 158×60, and the 140pt row needs a gap rule to fit the iPad mini and is 2
+to 3pt taller than the SE's and iPad mini's boxes with its words line; every ground lowers
+the white numeral's contrast in vibrant mode (translucent 11.43:1 on dark, 1.52:1 on a
+pale patch where the system's own date reads 1.40:1); the simulator cannot hold a
+passcode, so items 3 and 4 and the control's locked behaviour are tier 4; the ＋, the −
+and the control's intent all run in the widget extension, and the control logs on a
+press-and-hold, not a tap; the inline line sits beside the date in about 216pt and
+truncates the marker sentence; Lock Screen widgets do not follow Dynamic Type. **The
+owner's verdict:** the rectangle's layout stands with a 30pt numeral and 28pt − and ＋
+(the face's are 24 and 22; tile kept, discs 44pt), the translucent ground, "Recorded as no
+alcohol" for the inline marker (copy review in Phase 1), the app's drop for the control,
+and the circle family kept. Evidence boards: `docs/lock-screen-phase-0-evidence/`.
+
 Research and a scratch build; **no product code**, no file in `DrinkTracker/`, `Shared/`
 or `DrinkTrackerCore/`, no `project.pbxproj` edit. A local session with the toolchain — a
 remote one cannot do this phase.
