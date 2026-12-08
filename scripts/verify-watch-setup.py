@@ -54,6 +54,10 @@ SHARED_EXTRAS = {
     "CloudKitStatusProbe.swift": ("DrinkTracker", "DrinkTrackerWatch"),
     "DayIntensity+Legend.swift": ("DrinkTracker", "DrinkTrackerWatch"),
     "SessionDots.swift": ("DrinkTrackerWatch", "DrinkTrackerWatchWidget"),
+    # The counter's timeline and view, drawn by the watch complication and by
+    # the iPhone's Lock Screen widget (ADR-0061) — the two accessory hosts.
+    "CounterProvider.swift": ("DrinkTrackerWidgetExtension", "DrinkTrackerWatchWidget"),
+    "CounterComplicationView.swift": ("DrinkTrackerWidgetExtension", "DrinkTrackerWatchWidget"),
 }
 
 # Settings that change what one source file *means* when it is compiled into

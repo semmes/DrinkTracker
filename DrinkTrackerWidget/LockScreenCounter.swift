@@ -1,0 +1,55 @@
+import DrinkTrackerCore
+import SwiftUI
+import WidgetKit
+
+/// The counter on the iPhone's and iPad's Lock Screen (ADR-0061): the watch
+/// complication brought to the phone, not a new design. The same timeline and
+/// the same view (`Shared/CounterProvider.swift`,
+/// `Shared/CounterComplicationView.swift`) in the three shapes the Lock Screen
+/// offers — a line beside the date above the clock, and a circle and a
+/// rectangle below it — so a reader places whichever fits their Lock Screen.
+///
+/// Today's count and nothing else, resetting at midnight: no session, no
+/// total, no ≈ figure (the Lock Screen plan's rule 3 and decision 5). The
+/// circle holds the count's tile; the rectangle is the face's card, tile ·
+/// words · ＋, whose ＋ runs `LogOneDrinkIntent` like every other ＋. On a
+/// locked phone the platform runs no widget button until the phone is
+/// unlocked, and redacts the count; that lock is the privacy argument, and
+/// nothing here works around it.
+///
+/// The Lock Screen draws in its vibrant mode, which keeps no colour, so the
+/// day's band is not shown and the grounds are the face's translucent ones —
+/// the tinted face's rule, unchanged (ADR-0046's 2026-09-18 amendment). The
+/// numeral and the ＋ are larger than the face's, at the owner's sizes.
+///
+/// A second `Widget` beside `QuickLogWidget`, not three more families on it:
+/// the Home Screen widget stays byte for byte what it is, and each kind
+/// appears in exactly one gallery. `kind` is the identity of every placed
+/// widget across updates; never rename it once shipped.
+struct LockScreenCounter: Widget {
+  static let kind = "LockScreenCounter"
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: Self.kind, provider: CounterProvider()) { entry in
+      CounterComplicationView(entry: entry, metrics: .lockScreen)
+    }
+    .configurationDisplayName("Tallyist")
+    .description("See today's count and log a drink in one tap.")
+    .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+extension CounterComplicationMetrics {
+  /// A 30pt numeral and a 28pt ＋ (the owner's verdict on Phase 0's renders,
+  /// 2026-12-07); the tile and the ＋'s disc stay 44. The inline line sits
+  /// beside the system's date, which already says the day, and has about
+  /// 216pt there — the reviewed sentence truncated to "Recorded as no
+  /// alcohol…" — so it drops "today" (copy review, 2026-12-07).
+  static var lockScreen: CounterComplicationMetrics {
+    CounterComplicationMetrics(
+      figureSize: LockScreenCard.figureSize,
+      plusGlyphSize: LockScreenCard.glyphSize,
+      inlineMarker: "Recorded as no alcohol"
+    )
+  }
+}

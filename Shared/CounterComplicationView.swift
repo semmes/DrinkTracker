@@ -1,0 +1,336 @@
+import AppIntents
+import DrinkTrackerCore
+import SwiftUI
+import WidgetKit
+
+/// The sizes and the one sentence the host chooses: the watch face draws the
+/// counter as the design drew it, and the iPhone's Lock Screen at the owner's
+/// larger sizes (ADR-0061). Passed in rather than decided here, so the shared
+/// view cannot change the face — the face's values are `.face`, the default.
+struct CounterComplicationMetrics {
+  /// The tile's numeral, and through it the glyphs that stand in for it
+  /// (three quarters of it).
+  let figureSize: CGFloat
+  /// The ＋'s glyph on the rectangular card.
+  let plusGlyphSize: CGFloat
+  /// The inline family's line on a day recorded as no alcohol.
+  let inlineMarker: LocalizedStringKey
+
+  /// The watch face's: a 24pt numeral and a 22pt ＋ (ADR-0046), and the
+  /// reviewed sentence whole.
+  static var face: CounterComplicationMetrics {
+    CounterComplicationMetrics(
+      figureSize: ComplicationCard.figureSize,
+      plusGlyphSize: ComplicationCard.plusGlyphSize,
+      inlineMarker: "Recorded as no alcohol today"
+    )
+  }
+}
+
+/// The counter on an accessory family (watch Phase 6; ADR-0045, ADR-0046;
+/// on the Lock Screen, ADR-0061): today's count in the day's band on every
+/// family — one tile on the rectangular card and in the circular slot, a disc
+/// in the watch's corner — with the sitting's dots on the watch's card while a
+/// session runs and the watch's own "Show session pace" is on, and a ＋ there
+/// that logs one drink through `LogOneDrinkIntent` without opening the app.
+///
+/// Every count is `.privacySensitive()`, and redacted — the watch off the
+/// wrist, a locked phone — each family shows the drop glyph and the plural
+/// words with the figure gone, never a blank (ADR-0045). The user's
+/// per-glance hide does not reach the face (the owner's decision on the
+/// design's fourth question); the system's redaction is what protects it.
+///
+/// Compiled into the watch complication and the iOS widget extension only.
+/// The corner family and the sitting's dots exist on watchOS alone, behind
+/// `#if os(watchOS)`.
+struct CounterComplicationView: View {
+  let entry: CounterEntry
+  var metrics: CounterComplicationMetrics = .face
+
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.redactionReasons) private var redaction
+  @Environment(\.widgetRenderingMode) private var renderingMode
+
+  private let scheme: ColorScheme = .dark
+
+  /// A tinted face keeps each view's alpha and nothing else of its colour:
+  /// every fill is drawn in one flat ink and whatever is accentable in the
+  /// face's tint. A band's solid fill then became a bright block with the
+  /// count at 1.3:1 on it, and the ＋ a blank disc — white glyph and blue
+  /// fill are one ink there (both measured on a tinted Modular, 2026-09-18;
+  /// the full-circle disc before it did the same). So on a tinted face the
+  /// grounds go translucent and the figures stay solid: the count survives a
+  /// tint, and the band, being colour, does not. The Lock Screen's vibrant
+  /// mode is not full colour either, so the same rule draws it (ADR-0061).
+  private var isTinted: Bool { renderingMode != .fullColor }
+
+  /// Redacted by the system, or nothing to show: the figure goes, the band's
+  /// fill with it (once the digits are gone the colour is the figure), and
+  /// the words are the plural — a singular noun under a glyph is a count of
+  /// one.
+  private var isFigureless: Bool { redaction.contains(.privacy) || entry.isUnavailable }
+  private var isMarked: Bool { entry.band == .alcoholFree }
+
+  /// Whether the marker is *shown*. Redaction wins over it: a day recorded as
+  /// no alcohol is a fact about the day, and if the drinking days go behind
+  /// the drop glyph while the dry ones keep their check, the glyph itself
+  /// states what the reader did (ADR-0045 — private beats glanceable).
+  private var showsMarker: Bool { isMarked && !isFigureless }
+
+  var body: some View {
+    switch family {
+    case .accessoryRectangular: rectangular
+    case .accessoryInline: inline
+    #if os(watchOS)
+    case .accessoryCorner: corner
+    #endif
+    default: circular
+    }
+  }
+
+  // MARK: Families
+
+  /// The circular: the card's own tile in a clear slot, and nothing else —
+  /// so on the face it reads as the calendar's rounded mark, not as a disc
+  /// (the owner's design, 2026-09-18; ADR-0046's amendment of that date). It
+  /// had filled the whole circle with the band and set the count at 34; the
+  /// tile is as large as the round mask allows and the figure is the card's.
+  /// The slot's size is the watch's and the face's, so it is read, never
+  /// assumed. No unit noun, by the owner's device pass (2026-09-15): the face
+  /// draws its own label, and VoiceOver speaks the whole sentence.
+  private var circular: some View {
+    GeometryReader { slot in
+      tile(side: ComplicationTile.side(forSlotDiameter: min(slot.size.width, slot.size.height)))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(spokenLabel)
+    .containerBackground(for: .widget) { Color.clear }
+  }
+
+  #if os(watchOS)
+  /// The corner: the disc with the count, the day's words along the curve —
+  /// the words only, never the count, which would print past redaction.
+  private var corner: some View {
+    ZStack {
+      disc(radius: nil)
+      figure(size: 22)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(spokenLabel)
+    .widgetLabel(curvedLabel)
+    .containerBackground(for: .widget) { Color.clear }
+  }
+  #endif
+
+  /// Text only, no block — the one family where redaction means the figure
+  /// simply goes and the words stay.
+  private var inline: some View {
+    Label {
+      if showsMarker {
+        Text(metrics.inlineMarker)
+      } else if isFigureless {
+        Text("drinks today")
+      } else {
+        Text(countLabel)
+          .privacySensitive()
+      }
+    } icon: {
+      // Decorative: a catalog image otherwise speaks its asset name, and the
+      // words beside it are the label (ADR-0036).
+      Image(decorative: showsMarker ? DrinkType.Symbol.alcoholFree : DrinkType.Symbol.standard)
+    }
+    .containerBackground(for: .widget) { Color.clear }
+  }
+
+  /// The card: the tile, the unit word, the sitting's dots while one runs and
+  /// the watch's switch shows it, and the ＋ that runs `LogOneDrinkIntent` —
+  /// parameterless, so it structurally cannot repeat the home-screen dispatch
+  /// bug a promptable parameter once caused (the watch plan, Phase 6).
+  ///
+  /// The real family is about 177 × 80pt on a 46mm watch, not the 264 × 118
+  /// the design drew it at, so the tile and the ＋ are 44 and the ≈ line is
+  /// not shown — the same trade the home-screen widget's small family makes
+  /// — and the dots take a row of their own beneath.
+  ///
+  /// And it is not one size: 181pt of content on a 46mm face, 138 in a 40mm
+  /// Smart Stack, where this row truncated its words ("drinks t…", "Recorded
+  /// as no al…"). The tile and the ＋ keep their 44 — the ＋ is a touch
+  /// target — so on a card too narrow for one line at full size the words
+  /// give instead: they wrap, they take the whole column between the two, and
+  /// the gaps close to the watch counter's 4 (`ComplicationCard`, tier-1
+  /// tested against every case size's width). A wide card — the 46mm in both
+  /// of its contexts — is drawn exactly as it always was. The width is the
+  /// system's, so it is read, never assumed. Every box the Lock Screen gives
+  /// is narrow, 136 to 158pt (`LockScreenCard`).
+  private var rectangular: some View {
+    GeometryReader { card in
+      let isNarrow = ComplicationCard.isNarrow(contentWidth: card.size.width)
+
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: isNarrow ? ComplicationCard.narrowGap : ComplicationCard.gap) {
+          tile(side: ComplicationTile.cardSide)
+            // The words beside it carry the count to VoiceOver; the tile would
+            // otherwise speak it a second time, which the circular and corner
+            // families avoid by being one element.
+            .accessibilityHidden(true)
+
+          Text(showsMarker ? "Recorded as no alcohol today" : unitWordToday)
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .lineLimit(ComplicationCard.lineLimit(isMarker: showsMarker, isNarrow: isNarrow))
+            .minimumScaleFactor(ComplicationCard.minimumScale)
+            // Narrow, the words fill the column themselves, so the Spacer —
+            // and the second gap it keeps — can go.
+            .frame(maxWidth: isNarrow ? .infinity : nil, alignment: .leading)
+            .accessibilityLabel(spokenLabel)
+
+          if !isNarrow {
+            Spacer(minLength: 0)
+          }
+
+          // No `.buttonStyle(.plain)` — in a widget that suppresses interaction
+          // handling entirely (the home-screen widget's lesson). No ＋ while
+          // the store cannot be opened: the intent would fail against it.
+          if !entry.isUnavailable {
+            Button(intent: LogOneDrinkIntent()) {
+              Image(systemName: "plus")
+                .font(.system(size: metrics.plusGlyphSize, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: ComplicationCard.plusSide, height: ComplicationCard.plusSide)
+                .background(plusGround, in: .circle)
+                .contentShape(.circle)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Log one drink")
+          }
+        }
+
+        #if os(watchOS)
+        if let session = entry.session {
+          let row = SessionPace.dotRow(forCount: session.count)
+          SessionDots(
+            count: isFigureless ? SessionPace.dotMaximum : row.dots,
+            band: entry.sessionBand,
+            ringed: entry.sessionBand == nil || isFigureless,
+            size: 6, gap: 4
+          )
+          .accessibilityHidden(true)
+        }
+        #endif
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+    .containerBackground(.fill.tertiary, for: .widget)
+  }
+
+  // MARK: Parts
+
+  /// The count's tile, the one view the rectangular card and the circular
+  /// slot both draw, so the two cannot drift apart again: the ground at the
+  /// card's own corner proportion, and the figure at the card's own size
+  /// whatever the side — a smaller tile is a smaller ground, not a smaller
+  /// number (`ComplicationTile`, tier-1 tested).
+  private func tile(side: CGFloat) -> some View {
+    ZStack {
+      disc(radius: ComplicationTile.cornerRadius(forSide: side))
+      figure(size: metrics.figureSize)
+    }
+    .frame(width: side, height: side)
+  }
+
+  /// The band's fill, or a translucent ground on a day with no band to show
+  /// — unlogged, recorded as no alcohol (off the ramp), figureless, when the
+  /// colour would be the figure, or on a tinted face, where it cannot be
+  /// drawn (`isTinted`). A radius draws the tile; none, the corner family's
+  /// disc on the system's own ground.
+  @ViewBuilder
+  private func disc(radius: CGFloat?) -> some View {
+    let band = entry.band
+    if !isFigureless, !isTinted, band != .unlogged, band != .alcoholFree {
+      if let radius {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+          .fill(IntensityPalette.fill(band, scheme: scheme))
+      } else {
+        Circle().fill(IntensityPalette.fill(band, scheme: scheme))
+      }
+    } else if let radius {
+      RoundedRectangle(cornerRadius: radius, style: .continuous)
+        .fill(.quaternary)
+    } else {
+      AccessoryWidgetBackground()
+    }
+  }
+
+  /// The count in the band's ink — or, figureless, the drop glyph; on a day
+  /// recorded as no alcohol, that glyph.
+  @ViewBuilder
+  private func figure(size: CGFloat) -> some View {
+    if showsMarker {
+      Image(decorative: DrinkType.Symbol.alcoholFree)
+        .font(.system(size: size * 0.75, weight: .semibold))
+        .foregroundStyle(.primary)
+        .widgetAccentable()
+    } else if isFigureless {
+      Image(decorative: DrinkType.Symbol.standard)
+        .font(.system(size: size * 0.75, weight: .semibold))
+        .foregroundStyle(.primary)
+        .widgetAccentable()
+    } else {
+      Text(entry.drinkCount, format: .number)
+        .font(.system(size: size, weight: .semibold, design: .rounded))
+        .monospacedDigit()
+        // Three digits shrink to fit the tile and never wrap inside it.
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .foregroundStyle(ink)
+        .privacySensitive()
+        .widgetAccentable()
+    }
+  }
+
+  private var ink: Color {
+    let band = entry.band
+    return band == .unlogged || band == .alcoholFree || isFigureless || isTinted
+      ? .primary
+      : IntensityPalette.ink(band, scheme: scheme)
+  }
+
+  /// The ＋'s disc: the accent fill, or on a tinted face the tile's own
+  /// translucent ground, so the glyph is not drawn in the ink of its disc.
+  private var plusGround: AnyShapeStyle {
+    isTinted ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color("AccentFill"))
+  }
+
+  private var unitWordToday: LocalizedStringKey {
+    !isFigureless && entry.drinkCount == 1 ? "drink today" : "drinks today"
+  }
+
+  #if os(watchOS)
+  /// The corner's curved words: the day's, never its count.
+  private var curvedLabel: LocalizedStringKey {
+    showsMarker ? "Recorded as no alcohol today" : unitWordToday
+  }
+  #endif
+
+  /// A whole key per branch, carrying the count, so a catalog can hold real
+  /// plural variations — the home-screen widget's own two keys.
+  private var countLabel: LocalizedStringKey {
+    entry.drinkCount == 1
+      ? "\(entry.drinkCount) drink today"
+      : "\(entry.drinkCount) drinks today"
+  }
+
+  /// What VoiceOver hears: the count, the marker, or — redacted, with the
+  /// watch off the wrist or the phone locked — the words alone. The system
+  /// redacts the numeral's pixels but not a label written by hand, and a
+  /// locked face that speaks the count is the same disclosure the glyph
+  /// exists to close. ADR-0045's "hiding does not change what VoiceOver
+  /// speaks" is about the user's own tap on the counter, not about the
+  /// system's lock.
+  private var spokenLabel: LocalizedStringKey {
+    if showsMarker { return "Recorded as no alcohol today" }
+    if isFigureless { return "drinks today" }
+    return countLabel
+  }
+}
