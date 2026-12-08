@@ -53,7 +53,10 @@ draw one tile. It costs nothing in fit: on every Lock Screen the circle's tile i
 (tier-1 tested against every box).
 
 **The ground is the translucent fill** — `isTinted`'s existing rule, unchanged, since
-vibrant rendering is not full colour. The band is not drawn on the Lock Screen.
+vibrant rendering is not full colour, so in the vibrant render the Lock Screen uses the
+band is not drawn. The system also asks for a full-colour render of every family, which
+would draw the band in the face's dark-scheme colours; where that render is shown is not
+known (Phase 0 §2).
 
 ## The measurements
 
@@ -73,10 +76,14 @@ black and in white:
 
 Phase 0 measured the face's sizes on the same kinds of ground: 11.43 and 8.26 for the
 numerals on dark, 4.92 and 1.52 on light, the ＋ 12.95 and 3.49, the words 5.86 and 4.61,
-and the system's date 1.40:1 on the pale patch. The larger figures change little; the
-wallpaper decides. On a dark wallpaper everything clears 4.5:1 with room. On a pale one
-the circle's numeral does not and neither does the system's own text; that is the reader's
-wallpaper and the platform's limit, recorded here as measured rather than repaired.
+and the system's date 1.40:1 on the pale patch. The two sets are not a controlled
+comparison, since the widgets sat over different patches of a swirling wallpaper, but on
+both the patch under an element moves its ratio more than the size does. On the dark
+wallpaper everything clears 4.5:1 with room. On the light one only the rectangle's numeral
+does, over the wallpaper's darker region; the ＋ (3.51), the words (4.18), the inline line
+(3.78) and the circle's numeral (1.62) do not, and neither does the system's own date
+beside them (2.25 here, 1.40 on Phase 0's pale patch). That is the reader's wallpaper and
+the platform's limit, recorded as measured rather than repaired.
 Phase 0's measured alternative, a 1.5pt outline with no fill, read 17.06 and 7.40 where
 the translucent tile read 11.43 and 4.92, and 1.76 against 1.52 on the pale patch.
 
@@ -96,13 +103,14 @@ the box's inset).
 
 On a day recorded as no alcohol the rectangle's sentence wraps to four lines in the column
 between the tile and the ＋, which is 40pt on the iPad mini. SwiftUI's
-`minimumScaleFactor` did not keep "Recorded" whole there: given a four-line limit it stops
-at the largest scale at which a character-wrapped version fits, and the iPad mini drew
-"Recorde / d as no / alcohol / today" at about 0.82 of full size. The SE's 45pt column
-happened to land on a whole word at 0.88. On the Lock Screen the sentence's size is now
+`minimumScaleFactor` did not keep "Recorded" whole there: the iPad mini drew "Recorde /
+d as no / alcohol / today" at about 0.82 of full size, where the SE's 45pt column drew a
+whole word at 0.88. Read from those two renders, a scale factor with a line limit does not
+promise whole words, and why SwiftUI chose those scales was not traced. On the Lock Screen the sentence's size is now
 set from its column (`LockScreenCard.markerSize`): 11pt where the column holds "Recorded"
 (about 49.2pt of advance at 11pt on iOS, rounded up to 50), and the size at which it does
-below that — 9.9pt on the SE, 10.3 on the 12 and 13 mini, 8.8 on the iPad mini, which is
+below that — 9.9pt on the SE, 10.3 on the 12 mini, 13 mini and 11 Pro, 8.8 on the iPad
+mini, which is
 the face's own scale floor. Rendered whole on both after the fix.
 
 The watch keeps its own behaviour, because it must stay pixel-identical: its narrowest
@@ -115,8 +123,8 @@ The phone's lock is the hide, and nothing here works around it. Apple: "On a loc
 device, buttons and toggles are inactive and the system doesn't perform actions unless a
 person authenticates and unlocks their device." The ＋ on the Lock Screen is one tap for
 the phone's owner after Face ID and nothing for anyone else; every count is
-`.privacySensitive()`, and redacted each family shows the drop and the plural words with
-the figure gone. The system pre-renders a redacted variant of every family (Phase 0). The
+`.privacySensitive()`, and redacted the figure goes: the circle shows the drop alone, the
+rectangle and the inline line the drop and the plural words. The system pre-renders a redacted variant of every family (Phase 0). The
 simulator cannot hold a passcode, so the locked tap and the "Lock Screen Widgets" access
 switch are the owner's device check.
 
@@ -140,14 +148,23 @@ the others are read from the system's table. No iPad hardware has been seen.
   against this change, ten states each).
 - The shared view carries host metrics and `#if os(watchOS)` fences, a little more to read
   than a file of one platform's.
-- A pale wallpaper leaves the circle's numeral under 2:1, as it leaves the system's own
-  date. The rectangle's numeral is over its darker region in the measurement above; on
-  another wallpaper the two could trade places.
-- The Lock Screen's widget builds write `lock: read N` to Settings' widget timeline, one
-  line per reload: a reload builds every placed family in each rendering mode the system
-  keeps, four to eight reads in a second, so identical lines in the same minute are
-  collapsed (`Breadcrumb.repeatsNewest`) rather than pushing the intents' lines out of a
-  timeline of twenty.
+- A pale wallpaper leaves the circle's numeral under 2:1 (1.62 in the measurement above),
+  with the system's own date beside it at 2.25, and 1.40 on Phase 0's palest patch. The
+  rectangle's numeral was over the wallpaper's darker region; on another wallpaper the two
+  could trade places.
+- The Lock Screen's widget builds write `lock: read N` to Settings' widget timeline. One
+  reload wrote four to eight identical lines in a second (which builds wrote them was not
+  traced), so a line that repeats one of the last eight, same event and minute, is not
+  written again (`Breadcrumb.repeatsRecent`); after the change a reload left one line.
+- **The Lock Screen's ＋ is the Home Screen widget's intent, built in the same extension.**
+  With a Lock Screen card placed, `lastIntentBuild`, `lastWidgetLog` and the `intent:`
+  lines that ADR-0047 reads to tell whether a tap reached the intent can come from either
+  surface, and none of them says which. They are read by time now, beside the `widget:`
+  and `lock:` read lines and the moment of the tap. Telling the surfaces apart is Phase 2's
+  to do, since it adds an intent of its own; the review that found this is on PR #176.
+- The gallery's description, "See today's count and log a drink in one tap.", is the
+  face's, and as on the face only the rectangle logs; the circle and the inline line show
+  the count.
 - Lock Screen widgets do not follow Dynamic Type (Phase 0), so the fixed sizes lose
   nothing to a reader's text size, and gain nothing either.
 
@@ -156,13 +173,15 @@ the others are read from the system's table. No iPad hardware has been seen.
 - **The whole circle as the ＋**, with the count gone from it (decision 2's alternative,
   ADR-0046's reopen) — if readers place the circle and want to log from it.
 - **Session dots** on the rectangle (decision 5) — `SessionDots` is in `Shared/`; the
-  reopen is the session read on iOS and one flag. A Live Activity stays refused
-  (ADR-0017).
+  reopen is the session read on iOS, `SessionDots.swift` compiled into the iOS extension
+  (a membership and a `SHARED_EXTRAS` entry), and lifting its fence. A Live Activity stays
+  refused (ADR-0017).
 - **The ground**: the outline, if the owner wants the numeral's contrast back on light
   wallpapers at the cost of the face's tile; the numbers are above.
 - **The inline marker**, if the inline line is ever shown away from the date.
 - **The marker's size rule on the watch**, if the 40mm Smart Stack is seen to break
-  "Recorded" on hardware; the rule is one flag in the face's metrics, and it would change
-  that card's pixels.
+  "Recorded" on hardware: the flag is one line in the face's metrics, but the width it
+  divides by is SF Pro's, so the watch needs SF Compact's own (about 45 of ink) beside it,
+  and it would change that card's pixels.
 - **The sizes**, if a translation's words outgrow the columns: `LockScreenCard`'s widths
   are English, and its tests say so.

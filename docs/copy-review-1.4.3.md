@@ -2905,12 +2905,14 @@ extension unchanged.
   iPhone 17 Pro, the SE and the iPad mini. A record of what the reader did, in the app's
   own past participle; no judgment, no exclamation mark, no em dash. The watch's inline
   keeps the whole sentence. Pass.
-- **Reused verbatim**, now in the iOS widget's catalog as well: "Recorded as no alcohol
-  today" (the rectangle's sentence and the spoken label), "drinks today", "drink today",
-  the two counted forms, "Log one drink", "Tallyist", and the gallery description "See
-  today's count and log a drink in one tap." The description is shown in the Lock
-  Screen's widget gallery, which is reached on an unlocked phone, where the ＋ does log a
-  drink in one tap; on a locked phone the platform runs no widget button, which the
-  privacy policy and the reviewer notes will say in Phase 4. Pass.
+- **Reused verbatim:** "Recorded as no alcohol today" (the rectangle's sentence and the
+  spoken label), new to the iOS widget's catalog, which already held the rest: "drinks
+  today", "drink today", the two counted forms, "Log one drink", "Tallyist", and the
+  gallery description "See today's count and log a drink in one tap." The description is
+  shown in the Lock Screen's widget gallery, reached on an unlocked phone, where the
+  rectangle's ＋ does log a drink in one tap; as on the watch face, which has used the same
+  description since 1.5, the circle and the inline line show the count and do not log. On
+  a locked phone the platform runs no widget button, which the privacy policy and the
+  reviewer notes will say in Phase 4. Pass.
 - **No copy changed for size.** On the narrowest boxes the rectangle's sentence is drawn
   smaller rather than reworded, so that "Recorded" is never broken mid-word (ADR-0061).

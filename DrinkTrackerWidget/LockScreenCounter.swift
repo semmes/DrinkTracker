@@ -14,8 +14,10 @@ import WidgetKit
 /// circle holds the count's tile; the rectangle is the face's card, tile ·
 /// words · ＋, whose ＋ runs `LogOneDrinkIntent` like every other ＋. On a
 /// locked phone the platform runs no widget button until the phone is
-/// unlocked, and redacts the count; that lock is the privacy argument, and
-/// nothing here works around it.
+/// unlocked (Apple's rule), and every count is privacy-sensitive, so the
+/// system can draw its redacted form; that lock is the privacy argument, and
+/// nothing here works around it. What a locked Lock Screen shows is the
+/// owner's device check: the simulator cannot hold a passcode.
 ///
 /// The Lock Screen draws in its vibrant mode, which keeps no colour, so the
 /// day's band is not shown and the grounds are the face's translucent ones —

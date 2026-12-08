@@ -219,9 +219,9 @@ struct CounterProvider: TimelineProvider {
   /// The Lock Screen's builds leave a line in Settings' widget timeline, as
   /// the Home Screen widget's do ("widget: read 2 · …"), under their own
   /// prefix so a stale count on one surface can be told from the other (the
-  /// Lock Screen plan, "Diagnostics"). Collapsed: one reload builds every
-  /// placed family in each rendering mode the system keeps, and those
-  /// identical lines would push the intents' out of a twenty-line timeline.
+  /// Lock Screen plan, "Diagnostics"). Collapsed: one reload wrote four to
+  /// eight identical lines in a second, which would push the intents' out of
+  /// a twenty-line timeline (`Breadcrumb.repeatsRecent`).
   /// The watch writes none, as before.
   private static func note(_ event: String) {
     #if os(iOS)

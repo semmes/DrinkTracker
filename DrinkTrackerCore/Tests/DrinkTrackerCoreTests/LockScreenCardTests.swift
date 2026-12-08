@@ -28,7 +28,9 @@ struct LockScreenCardTests {
   /// runtime offers (`docs/lock-screen-phase-0-findings.md` §1, read from
   /// `chrono.sql`'s `HostConfigs`, host `…::Complications`, 2026-12-07). The
   /// iPhone 17 Pro's row was observed by a logging build, 148 × 58 and 58,
-  /// exactly frame less 14. iOS 26.5 gives the same frames and insets.
+  /// exactly frame less 14. iOS 26.5, read for four iPhones (the 17 Pro, the
+  /// 17 Pro Max, the SE and the 16e), gives the same frames and insets for
+  /// those.
   private let boxes: [Box] = [
     Box(name: "iPhone SE", width: 141, height: 56, circle: 56, inset: 6),
     Box(name: "iPhone 12 mini", width: 143, height: 58, circle: 58, inset: 7),
@@ -56,8 +58,10 @@ struct LockScreenCardTests {
   private let longestUnitWord = 32.0
   /// "today": 29.32.
   private let shorterUnitWord = 29.5
-  /// "drinks today" on one line: 64.46.
-  private let unitWordsOnOneLine = 64.5
+  /// "drinks today" on one line: 64.46, rounded *down* here, because the
+  /// assertion that uses it says the words never fit, and the lenient
+  /// direction for that is a smaller width.
+  private let unitWordsOnOneLine = 64.0
 
   @Test("The owner's sizes: a 30pt numeral and 28pt glyphs, larger than the face's, on the same 44pt tile and discs")
   func sizes() {
@@ -176,20 +180,20 @@ struct LockScreenCardTests {
     }
   }
 
-  @Test("The row and its words run past the SE's and the iPad mini's boxes into the inset, never past the inset")
+  @Test("The row and its words run past the SE's, the Air's and the iPad mini's boxes into the inset, never past the inset")
   func rowHeight() {
-    #expect(abs(LockScreenCard.rowHeight - 57.96) < 1e-9)
+    #expect(abs(LockScreenCard.rowHeight - 58.1) < 1e-9)
     for box in boxes {
       let overflow = LockScreenCard.rowOverflow(contentHeight: box.height)
       // Rendered for real on the two where it is largest: drawn whole.
       #expect(overflow <= box.inset, "\(box.name): \(overflow) past a \(box.inset)pt inset")
     }
     let past = boxes.filter { LockScreenCard.rowOverflow(contentHeight: $0.height) > 0.5 }
-    #expect(past.map(\.name) == ["iPhone SE", "iPad mini"])
+    #expect(past.map(\.name) == ["iPhone SE", "iPhone Air", "iPad mini"])
     let se: Double = 56
     let mini: Double = 55
-    #expect(abs(LockScreenCard.rowOverflow(contentHeight: se) - 1.96) < 1e-9)
-    #expect(abs(LockScreenCard.rowOverflow(contentHeight: mini) - 2.96) < 1e-9)
+    #expect(abs(LockScreenCard.rowOverflow(contentHeight: se) - 2.1) < 1e-9)
+    #expect(abs(LockScreenCard.rowOverflow(contentHeight: mini) - 3.1) < 1e-9)
     #expect(LockScreenCard.rowOverflow(contentHeight: .nan) == 0)
   }
 

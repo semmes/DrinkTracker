@@ -2,13 +2,14 @@
 
 Opened 2026-12-07 with the first 1.6 PR, the Lock Screen widget's Phase 1. Same shape as
 the 1.2, 1.3 and 1.4 specs: the project constraints and the App Review claims are hard
-rules, each feature states what it adds and what it must not become, and the claims table
-is the record of what was said to Apple and why it stays true.
+rules, each feature states what it adds and what it must not become, and a claims table,
+added in Phase 4, is the record of what was said to Apple and why it stays true.
 
 **1.5 is live** (2026-10-19, by the store's version history; CLAUDE.md, the bullet "1.5 is
 approved and live…"), so 1.6 is the next version people install. `MARKETING_VERSION` is
 1.6 on main from this PR's first commit. Xcode Cloud archives every commit on main, so a
-fix that must ship in 1.5 is a new build cut from 1.5's commit, and says so.
+fix that must ship in 1.5 is a new build cut from a commit before e016c43 (the bump; no
+record names the commit 1.5's own build came from), and says so.
 
 ## Project constraints
 
@@ -42,7 +43,9 @@ iCloud container, ADR-0047); a Health writer (the extension has no HealthKit).
 ## App Review consistency
 
 Nothing in Phase 1 changes what was said to Apple: no new permission, no new data, no
-network, no entitlement. The privacy policy's widget bullet ("The home-screen widget
-shares the app's on-device storage.") stays true of the Lock Screen widget, which is a
-second widget in the same extension, and Phase 4 widens its wording. App Privacy stays
-**Data Not Collected**. The claims table gains its rows in Phase 4.
+network, no entitlement. The privacy policy's "Widgets and complications" bullet ("The
+home-screen widget shares the app's storage on the same iPhone or iPad, and the watch
+complications share the watch app's storage on your watch. Nothing about that sharing
+leaves the device.") stays true of the Lock Screen widget, which is a second widget in the
+same extension, and Phase 4 names it there. App Privacy stays **Data Not Collected**.
+Phase 4 adds the claims table.

@@ -20,8 +20,9 @@ import Foundation
 ///   and the iPad mini's box is 136, so the gaps are a rule, not a constant.
 ///
 /// Arithmetic only, and here rather than in the widget so the rules are
-/// pinned at tier 1 against every box the findings list, most of which no
-/// simulator here renders. Points throughout.
+/// pinned at tier 1 against every box the findings list; three of them were
+/// rendered with the widget on them (the iPhone 17 Pro, the SE and the iPad
+/// mini) and the rest are read from the system's table. Points throughout.
 public enum LockScreenCard {
   // MARK: Sizes
 
@@ -40,9 +41,9 @@ public enum LockScreenCard {
   /// The card's words: 11pt, the face's size, in the iPhone's system font.
   public static let wordsSize: Double = 11
 
-  /// One line of them: 12.96pt (ascent 10.63, descent 2.32, no leading),
-  /// read with CoreText from the system font on macOS, the same family.
-  public static let wordsLineHeight: Double = 12.96
+  /// One line of them: about 13.1pt on iOS (Phase 0's findings §1, which win
+  /// here; CoreText on macOS reads the same family's 11pt line as 12.96).
+  public static let wordsLineHeight: Double = 13.1
 
   /// What "Recorded" — the longest word of the no-alcohol sentence, and the
   /// one thing on the card that cannot wrap — needs at 11pt: its advance
@@ -53,14 +54,15 @@ public enum LockScreenCard {
 
   /// The no-alcohol sentence's size in a column: 11pt where the column holds
   /// "Recorded", and in a narrower one exactly the size at which it does —
-  /// 9.9pt on the SE, 10.3 on the 12 and 13 mini, 8.8 on the iPad mini.
+  /// 9.9pt on the SE, 10.3 on the 12 mini, 13 mini and 11 Pro, 8.8 on the
+  /// iPad mini.
   ///
-  /// Set, not left to `minimumScaleFactor`: given a four-line limit, SwiftUI
-  /// stops at the largest scale at which a character-wrapped version fits,
-  /// and on the iPad mini it drew "Recorde / d as no / alcohol / today" at
-  /// about 0.82 (rendered, 2026-12-07), where the SE's 45pt column happened
-  /// to land on a whole word at 0.88. A size that fits the word cannot break
-  /// it.
+  /// Set, not left to `minimumScaleFactor`, which did not keep the word
+  /// whole: on the iPad mini it drew "Recorde / d as no / alcohol / today" at
+  /// about 0.82 of full size (rendered once, 2026-12-07), where the SE's 45pt
+  /// column drew a whole word at 0.88. Read from those two renders, a scale
+  /// factor with a line limit does not promise whole words; a size at which
+  /// the word fits its column cannot break it.
   public static func markerSize(forColumn column: Double) -> Double {
     guard column.isFinite, column > 0 else { return wordsSize }
     return min(wordsSize, wordsSize * column / longestMarkerWordAdvance)
@@ -89,7 +91,8 @@ public enum LockScreenCard {
   }
 
   /// The row's width in a box: 140 where the box holds it, the box's own
-  /// width below that.
+  /// width from there down to 132, and 132 with no gaps below that, where
+  /// there is no row (`rowFits`).
   public static func rowWidth(forContentWidth width: Double) -> Double {
     rowParts + 2 * rowGap(forContentWidth: width)
   }
@@ -104,18 +107,19 @@ public enum LockScreenCard {
   /// Between the row and its line of words.
   public static let rowWordsSpacing: Double = 1
 
-  /// The row with its words beneath: 44 + 1 + one 11pt line, 57.96pt.
+  /// The row with its words beneath: 44 + 1 + one 11pt line, 58.1pt.
   public static var rowHeight: Double { discSide + rowWordsSpacing + wordsLineHeight }
 
-  /// How far the row runs past a box's height: nothing in a box of 58pt or
-  /// more, 2pt on the SE's 56, 3pt on the iPad mini's 55.
+  /// How far the row runs past a box's height: a tenth of a point in the
+  /// 58pt boxes, 0.6 in the iPhone Air's 57.5, 2.1 in the SE's 56 and 3.1 in
+  /// the iPad mini's 55; nothing from 58.1 up.
   ///
   /// It is drawn, not clipped. The system draws a widget past its content box
   /// into the layout inset around it — 6pt on the SE, 7 on the iPad mini —
   /// and the row was rendered on both for real (a scratch build, 2026-12-07):
-  /// the discs started at the box's top edge and the words line ran 2pt past
-  /// its bottom with every descender whole. So the row keeps its 11pt line
-  /// and its 44pt targets on every box, and needs no smaller variant.
+  /// the discs started at the box's top edge and the words' ink ended 2pt
+  /// below its bottom with every descender whole. So the row keeps its 11pt
+  /// line and its 44pt targets on every box, and needs no smaller variant.
   public static func rowOverflow(contentHeight height: Double) -> Double {
     guard height.isFinite else { return 0 }
     return max(0, rowHeight - height)

@@ -126,7 +126,7 @@ purchases work in the simulator with no App Store Connect setup).
   from Xcode work too (build numbers restart per version train).
 - Remote Claude sessions have **no Swift toolchain** — CI is the only
   compile/test check; say so rather than claiming local verification. Local
-  sessions have Xcode (27.0 since 2026-09-18, 26.6 before — check
+  sessions have Xcode (27.2 by 2026-12-07, 27.0 since 2026-09-18, 26.6 before — check
   `xcodebuild -version`, because CI's runner is not the same toolchain, and the
   difference that has bitten is SwiftPM's, not the compiler's: from Swift 6.4
   `swift test` builds with Swift Build, Xcode's engine, where 6.3 used
@@ -5402,17 +5402,18 @@ Open items for v1.2:
   Screen. The ground is the translucent fill, `isTinted`'s rule unchanged. Phase 1 draws the
   face's card, tile · words · ＋, on every day; the − is Phase 2's. `LockScreenCard` in the
   core package holds the sizes, Phase 2's gap rule `min(4, (width − 132) / 2)`, the row's
-  height (57.96) and overflow, the fold (a redacted card draws one shape whatever the count,
+  height (58.1, from Phase 0's 13.1pt line) and overflow, the fold (a redacted card draws one shape whatever the count,
   ADR-0046's marker argument) and the sentence's size per column, thirteen tier-1 tests over
   the fifteen boxes Phase 0 read. The Lock Screen's builds write `lock: read N` to Settings'
-  widget timeline, collapsed to one line per reload (`Breadcrumb.repeatsNewest`). iOS widget
+  widget timeline, a repeat of one of the last eight in the same minute not written again
+  (`Breadcrumb.repeatsRecent`). iOS widget
   catalog 35 → **37** ("Recorded as no alcohol" new; "Recorded as no alcohol today" arrives
   with the moved view), synced from a fresh full build into a scratch copy and diffed; the
   complication's catalog synced byte-identical. **What rendering found, each fixed or
   recorded:** (a) **"Recorded" broke mid-word on the iPad mini** ("Recorde / d as no /
   alcohol / today"): in a 40pt column `minimumScaleFactor` stopped at about 0.82 on a
   character-wrapped version that fit four lines; the Lock Screen now sets the sentence's
-  size from its column (`LockScreenCard.markerSize`: 9.9pt on the SE, 10.3 on the minis,
+  size from its column (`LockScreenCard.markerSize`: 9.9pt on the SE, 10.3 on the 12 and 13 mini and the 11 Pro,
   8.8 on the iPad mini) and both render whole. (b) **The tests had borrowed the watch's word
   widths, which are SF Compact's**; the phone's SF Pro is wider ("Recorded" about 49.2pt of
   advance at 11pt, "drinks today" 64.5, which no Lock Screen holds on one line), read with
@@ -5420,8 +5421,22 @@ Open items for v1.2:
   inset**: a scratch build drew Phase 2's row on the SE and the iPad mini for real, the discs
   at the box's top edge and the words line 2pt past its bottom with every descender whole,
   the iPad mini's gaps measured at exactly 2pt; so the row keeps its 11pt line. (d) **One
-  reload wrote four to eight identical timeline lines** (one per family and rendering mode)
-  into a twenty-line timeline; collapsed. **Tier 3,** on throwaway simulators on iOS 27.2
+  reload wrote four to eight identical timeline lines** (which builds wrote them was not
+  traced) into a twenty-line timeline; collapsed. **Reviewed before merging** by three
+  adversarial lenses (code, the plan's rules, the records) with two skeptics per finding; a
+  usage limit cut seventeen of its thirty-nine checks, and those findings were checked by
+  hand. One code finding stands and is recorded rather than fixed: **the Lock Screen's ＋ is
+  the Home Screen widget's `LogOneDrinkIntent`, built in the same extension, so ADR-0047's
+  bisect keys (`lastIntentBuild`, `lastWidgetLog`, the `intent:` lines) no longer say which
+  surface wrote them** once a Lock Screen card is placed; read them by time beside the
+  `widget:` and `lock:` read lines, and Phase 2, which adds an intent of its own, tags the
+  surface. The rest were corrections, all made: the row's height on Phase 0's 13.1pt line
+  rather than macOS's 12.96 (so the Air's box is overflowed too, by 0.6), the collapse over
+  the last eight lines rather than the newest (the Home Screen widget's lines interleave),
+  a lenient test bound, and the records' wordings (what was observed against what was
+  inferred, the light-wallpaper texts under 4.5:1, the full-colour render that would draw
+  the band, the circle's redacted form, the privacy policy's bullet quoted exactly).
+  **Tier 3,** on throwaway simulators on iOS 27.2
   (`LS1 17 Pro`, `LS1 SE`, `LS1 iPad mini`), the three families placed by taps over a
   seeded store: the 17 Pro in 0, 1, 2, 16, 100, a marked day and the unavailable state (a
   damaged scratch store; drop, plural words, no figure and no ＋ on all three, `lock: read

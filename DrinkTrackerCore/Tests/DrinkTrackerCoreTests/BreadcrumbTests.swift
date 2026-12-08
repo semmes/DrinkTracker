@@ -64,7 +64,7 @@ struct BreadcrumbTests {
     #expect(Breadcrumb.appending("c", to: ["a", "b"], limit: -3).isEmpty)
   }
 
-  @Test("A line that repeats the newest, seconds apart, is a repeat; another step, process or minute is not")
+  @Test("A line that repeats a recent one, seconds apart, is a repeat; another step, process or minute is not")
   func repeatsNewest() {
     let utc = TimeZone(identifier: "UTC")!
     let at = Date(timeIntervalSince1970: 1_795_999_990)  // :10 past the minute, UTC
@@ -75,13 +75,17 @@ struct BreadcrumbTests {
       "lock: read 2 · shared", process: "Widget", at: at.addingTimeInterval(60), timeZone: utc)
     let otherCount = Breadcrumb.stamped("lock: read 3 · shared", process: "Widget", at: at, timeZone: utc)
     let otherProcess = Breadcrumb.stamped("lock: read 2 · shared", process: "app", at: at, timeZone: utc)
-    #expect(Breadcrumb.repeatsNewest(sameMinute, in: ["widget: read 2", line]))
-    #expect(Breadcrumb.repeatsNewest(line, in: [line]))
-    #expect(!Breadcrumb.repeatsNewest(nextMinute, in: [line]))
-    #expect(!Breadcrumb.repeatsNewest(otherCount, in: [line]))
-    #expect(!Breadcrumb.repeatsNewest(otherProcess, in: [line]))
-    // Only the newest line counts: an older match is history, not a repeat.
-    #expect(!Breadcrumb.repeatsNewest(line, in: [line, otherCount]))
-    #expect(!Breadcrumb.repeatsNewest(line, in: []))
+    #expect(Breadcrumb.repeatsRecent(sameMinute, in: ["widget: read 2", line]))
+    #expect(Breadcrumb.repeatsRecent(line, in: [line]))
+    #expect(!Breadcrumb.repeatsRecent(nextMinute, in: [line]))
+    #expect(!Breadcrumb.repeatsRecent(otherCount, in: [line]))
+    #expect(!Breadcrumb.repeatsRecent(otherProcess, in: [line]))
+    // Interleaved with another surface's lines in the same reload, still a repeat.
+    #expect(Breadcrumb.repeatsRecent(line, in: [line, otherCount, otherProcess]))
+    // Past the window, history rather than a repeat.
+    let older: [String] = [line] + Array(repeating: otherCount, count: 8)
+    #expect(!Breadcrumb.repeatsRecent(line, in: older))
+    #expect(!Breadcrumb.repeatsRecent(line, in: []))
+    #expect(!Breadcrumb.repeatsRecent(line, in: [line], window: 0))
   }
 }

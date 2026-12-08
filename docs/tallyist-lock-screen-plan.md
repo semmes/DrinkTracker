@@ -575,6 +575,11 @@ comment and cites ADR-0043 rather than re-arguing it.
   changes nothing (`kept … · health` in the timeline); a marked day shows the face's
   card; the same on the home-screen widget; the watch's − still dims, refuses with its
   toast and removes, on the simulator pair. Both appearances, redacted.
+- **Tell the two ＋s apart in Diagnostics** (ADR-0061, "Consequences"): since Phase 1 the
+  Lock Screen's ＋ is the Home Screen widget's `LogOneDrinkIntent` in the same extension,
+  so `lastIntentBuild`, `lastWidgetLog` and the `intent:` lines say nothing of which
+  surface wrote them. Phase 2 adds the − intent beside it and is where a surface tag
+  belongs, without a promptable parameter.
 - Copy review for the −'s spoken label ("Remove one drink" is the proposal, the mirror of
   "Log one drink"; the app's counter is one VoiceOver-adjustable element rather than two
   labelled buttons, so there is no phone string to match — the review settles the wording).
