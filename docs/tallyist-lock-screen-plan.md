@@ -13,8 +13,10 @@ interface files on this Mac, and from Apple's documentation read as its own JSON
 every quotation is verbatim. Nothing was compiled. Where a number could only be measured,
 the plan says so and names the phase that measures it.
 
-**Status:** not started. The owner has answered none of the questions in "Decisions this
-plan needs"; Phase 0 cannot end without them, and Phase 1 cannot start.
+**Status:** not started, and unblocked. The owner answered all seven questions in
+"Decisions this plan needs" on 2026-12-07, each as recommended (the dated block at the end
+of that section, which also corrects what has gone stale since this plan was written).
+Phase 0 is next.
 
 **What it answers:** the PRD's standing open question, "Is there a second widget family or
 a Control Center control worth having?" (`docs/PRD.md` §8), which has waited since
@@ -199,6 +201,36 @@ block under this heading.
    `docs/design/lock-screen/` on the established route (a `.dc.html` canvas and a README
    with its open questions answered at the end). *Recommended: transfer, and draw the
    three new things.* What the drawing must settle is in Phase 0.
+
+### The owner's answers (2026-12-07)
+
+Asked one at a time in a local session, each with its cost stated. All seven as
+recommended:
+
+1. **All three shapes:** the inline line, the circle and the rectangle.
+2. **The circle holds the count tile**, with no ＋.
+3. **The − on the rectangle, under ADR-0043's rule, and the same − on the Home Screen
+   widget.** The cost stated in decision 3 is accepted: with Health on, a drink logged in
+   the app is dimmed at once, and one logged from a widget stays removable until the app
+   next comes to the foreground.
+4. **The control: yes, logging while locked** (`.alwaysAllowed`), as Phase 3 with its own
+   ADR. No remove control.
+5. **No session dots** on the Lock Screen.
+6. **The first feature of 1.6.** Since this plan was written, 1.4 shipped as 1.5 (live
+   on 2026-10-19; CLAUDE.md, the bullets "1.4's features ship as 1.5…" and "1.5 is
+   approved and live…"), so "the train after 1.4" is 1.6, and the alternative of folding
+   Phase 4 into 1.4's release phases no longer exists. Phase 1's PR opens 1.6: it bumps
+   `MARKETING_VERSION` to 1.6 in its own commit and opens a 1.6 spec, the way earlier
+   trains were opened.
+7. **The watch face's design transfers.** Phase 0 draws the new parts (the −'s disc
+   beside the ＋, the row's second line, the vibrant grounds, the control's symbol) and
+   renders them for the owner's review; Phase 0 ends with that review.
+
+**Also stale since 2026-09-23, corrected here rather than in the text above:** the next
+free ADR number is 0061, not 0054 (0054 to 0060 have been taken; the spending plan's
+Phase 1 names 0061 too, so take whichever number is free when the ADR is written); and
+ADR-0055's device check, which "Reloads, and what reaches the watch" says comes before
+1.4 ships, has no result recorded and now runs on the App Store build.
 
 ---
 
@@ -556,7 +588,8 @@ person; it is still a new surface App Review will see.
 
 ## ADRs
 
-Three, numbered when written (0054 is the next free number on 2026-09-23; the watch took
+Three, numbered when written (0054 was the next free number on 2026-09-23 and 0061 is on
+2026-12-07; the watch took
 the health plan's reserved numbers once, so take the next free one, not these):
 
 - **The Lock Screen shows what the face shows** — Phase 1. The three families as the
