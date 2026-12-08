@@ -395,6 +395,10 @@ its first change.**
 **On 2026-12-07 a user's request to track money spent on alcohol became a decision plan,
 `docs/tallyist-spending-plan.md`; nothing is accepted or built, and twelve decisions are
 the owner's (the bullet "Spending is planned for a decision…").**
+**The same day the Lock Screen widget's Phase 0 ran, with no product code: the platform
+measured on a scratch build and the owner's review of the renders, which keeps the face's
+design with a 30pt number and 28pt − and ＋ (the bullet "The Lock Screen's Phase 0…",
+`docs/lock-screen-phase-0-findings.md`).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5311,3 +5315,49 @@ Open items for v1.2:
   question. Written from the repository alone: nothing compiled, nothing rendered, and
   Apple's documentation not read; the plan's last section lists what that leaves
   unverified.
+- **The Lock Screen's Phase 0: the platform measured, and the owner's review (2026-12-07;
+  `docs/lock-screen-phase-0-findings.md`, no product code).** A scratch copy of the tree
+  (an `rsync` under `$TMPDIR`) compiled the watch complication's view into the iOS widget
+  extension under a throwaway `Widget` with the three Lock Screen families, a logger, the
+  proposed − and four throwaway controls; it ran signed on a throwaway iPhone 17 Pro
+  simulator on iOS 27.2, placed on the Lock Screen by taps (deleted afterwards). **The
+  answers, with their numbers:** (1) the view gets each family's frame less a layout inset
+  of 6, 7 or 8pt (observed on the 17 Pro: 148×58 and 58×58; every other device read from
+  the system's table, `chrono.sql` `HostConfigs`, host `…::Complications`, families 10, 11
+  and 12), so rectangle boxes run from **136×55** (iPad mini) and **141×56** (SE) to
+  **158×60**, and the plan's "fits every frame with room to spare" is wrong: the 140pt row
+  needs a gap rule for the iPad mini and is 2 to 3pt taller than the SE's and iPad mini's
+  boxes with its words line; (2) every ground lowers the white numeral's contrast in
+  vibrant mode, because opacity brightens the blurred wallpaper — translucent 11.43:1 on
+  dark and 1.52:1 on a pale patch, `AccessoryWidgetBackground` 12.59 and 1.45, opaque grey
+  4.48 and 1.16, outline 17.06 and 1.76, the system's own date 1.40:1 on that patch; (3)
+  and (4) **could not be run**: the simulator cannot hold a passcode ("MCPasscodeManager
+  passcode set check is not supported on this device."), so the locked ＋, the access
+  switch and the control's locked behaviour are the owner's device check; unlocked, the ＋
+  logged a row and the − removed it, both in the widget extension; (5) the inline line sits
+  beside the date in about 216pt, truncates "Recorded as no alcohol today", and draws only
+  text and an image; (6) a control slot draws the symbol alone, a **short tap does nothing
+  and a press-and-hold logs one drink**, and the control's intent runs in the widget
+  extension; (7) the iPads' boxes are 148.8×59.4 to 152×63 and the iPad mini's 136×55,
+  read and emulated, not rendered on an iPad; (8) Lock Screen widgets **do not follow
+  Dynamic Type** — at the largest accessibility size `dynamicTypeSize` still reads `.large`
+  and the pixels are identical; Bold Text not tried. **The owner's verdict on the renders**
+  (boards in `docs/lock-screen-phase-0-evidence/`): the rectangle's layout stands with a
+  **30pt numeral and 28pt − and ＋** (the face's 24 and 22; tile kept, discs 44pt), the
+  translucent ground, **"Recorded as no alcohol"** for the inline marker (copy review in
+  Phase 1), the app's drop for the control, and the circle family kept — the review render
+  had placed a circle beside the rectangle, which read as one widget repeating its count.
+  **Corrections the phase found:** a 375pt simulator exists (the iOS 26.5 and 27.2
+  runtimes offer the SE and the 12 and 13 mini); Xcode on this Mac is **27.2**; the
+  owner's 15 Pro's rectangle frame is 161.67 wide, not the HIG's 160. **Tooling worth
+  keeping:** the Lock Screen editor opens from the cover sheet (swipe down from the top
+  left of the Home Screen, then a press of about two seconds; a press on the locked-state
+  Lock Screen opened nothing); its widget gallery, the inline picker and the control
+  gallery (with a search field) are all reachable by taps; the default wallpaper's
+  "Color" style, picked in the same editor, gives a light and a dark ground without losing
+  the placed widgets; a widget state is reloaded with no tap by launching the app, then
+  Settings over it (the app's leave-foreground reload), then terminating both and pulling
+  the cover sheet down; and `simctl io screenshot` after a two-second wait reads the
+  editor's chrome, which the tool's own screenshot caught mid-transition. **Next: Phase
+  1**, which opens 1.6 by bumping `MARKETING_VERSION` in its own commit and renders the SE
+  and the iPad mini for real.
