@@ -395,6 +395,9 @@ its first change.**
 **On 2026-12-07 a user's request to track money spent on alcohol became a decision plan,
 `docs/tallyist-spending-plan.md`; nothing is accepted or built, and twelve decisions are
 the owner's (the bullet "Spending is planned for a decision…").**
+**The same day the owner answered the Lock Screen plan's seven decisions, all as
+recommended, which makes the Lock Screen widget the first feature of 1.6 and its Phase 0
+the next work (the bullet "The Lock Screen plan's decisions are answered…").**
 **The same day the Lock Screen widget's Phase 0 ran, with no product code: the platform
 measured on a scratch build and the owner's review of the renders, which keeps the face's
 design with a 30pt number and 28pt − and ＋ (the bullet "The Lock Screen's Phase 0…",
@@ -5315,6 +5318,22 @@ Open items for v1.2:
   question. Written from the repository alone: nothing compiled, nothing rendered, and
   Apple's documentation not read; the plan's last section lists what that leaves
   unverified.
+- **The Lock Screen plan's decisions are answered (2026-12-07; records only).** Asked one
+  at a time, each with its cost, the owner chose every recommendation in
+  `docs/tallyist-lock-screen-plan.md`'s "Decisions this plan needs": all three shapes;
+  the circle holds the count tile with no ＋; the − on the rectangle under ADR-0043's
+  rule, and the same − on the Home Screen widget, accepting that a widget drink stays
+  removable until the app next comes forward while an app drink with Health on is dimmed
+  at once; a "Log a drink" control that logs while locked, as Phase 3 with its own ADR,
+  and no remove control; no session dots; the first feature of 1.6; and the watch face's
+  design transferring, with Phase 0 drawing the new parts for the owner's review. The
+  answers are a dated block at the end of that section, which also corrects what went
+  stale after the plan was written: "the train after 1.4" is 1.6 because 1.4 shipped as
+  1.5, the next free ADR number is 0061 (which the spending plan's Phase 1 names too),
+  and ADR-0055's device check now runs on the App Store build. PRD §8's row says the
+  decisions are answered. **Next: Phase 0**, a local session with the toolchain and no
+  product code, ending with its findings document and the owner's review of the new
+  parts. Phase 1's PR opens 1.6 by bumping `MARKETING_VERSION` in its own commit.
 - **The Lock Screen's Phase 0: the platform measured, and the owner's review (2026-12-07;
   `docs/lock-screen-phase-0-findings.md`, no product code).** A scratch copy of the tree
   (an `rsync` under `$TMPDIR`) compiled the watch complication's view into the iOS widget
