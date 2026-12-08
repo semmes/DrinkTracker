@@ -15,6 +15,10 @@ struct CounterComplicationMetrics {
   let plusGlyphSize: CGFloat
   /// The inline family's line on a day recorded as no alcohol.
   let inlineMarker: LocalizedStringKey
+  /// Whether the card sets the no-alcohol sentence's size from its column
+  /// (`LockScreenCard.markerSize`), so "Recorded" is never broken. The Lock
+  /// Screen does; the face keeps the size and scale floor it was drawn with.
+  var fitsMarkerToColumn = false
 
   /// The watch face's: a 24pt numeral and a 22pt ＋ (ADR-0046), and the
   /// reviewed sentence whole.
@@ -176,7 +180,7 @@ struct CounterComplicationView: View {
             .accessibilityHidden(true)
 
           Text(showsMarker ? "Recorded as no alcohol today" : unitWordToday)
-            .font(.system(size: 11))
+            .font(.system(size: wordsSize(forCardWidth: card.size.width)))
             .foregroundStyle(.secondary)
             .lineLimit(ComplicationCard.lineLimit(isMarker: showsMarker, isNarrow: isNarrow))
             .minimumScaleFactor(ComplicationCard.minimumScale)
@@ -300,6 +304,13 @@ struct CounterComplicationView: View {
   /// translucent ground, so the glyph is not drawn in the ink of its disc.
   private var plusGround: AnyShapeStyle {
     isTinted ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color("AccentFill"))
+  }
+
+  /// 11pt, the face's; on the Lock Screen, the no-alcohol sentence at the
+  /// size its column holds "Recorded" at — 8.8 to 11pt (`LockScreenCard`).
+  private func wordsSize(forCardWidth width: CGFloat) -> CGFloat {
+    guard showsMarker, metrics.fitsMarkerToColumn else { return 11 }
+    return LockScreenCard.markerSize(forColumn: ComplicationCard.wordsColumn(forContentWidth: width))
   }
 
   private var unitWordToday: LocalizedStringKey {

@@ -35,6 +35,37 @@ public enum LockScreenCard {
   /// The discs stay 44, the smallest legal target.
   public static let glyphSize: Double = 28
 
+  // MARK: The words
+
+  /// The card's words: 11pt, the face's size, in the iPhone's system font.
+  public static let wordsSize: Double = 11
+
+  /// One line of them: 12.96pt (ascent 10.63, descent 2.32, no leading),
+  /// read with CoreText from the system font on macOS, the same family.
+  public static let wordsLineHeight: Double = 12.96
+
+  /// What "Recorded" — the longest word of the no-alcohol sentence, and the
+  /// one thing on the card that cannot wrap — needs at 11pt: its advance
+  /// width, 50.31 with CoreText (48.33 of ink), drawn on iOS 27.2 at 47.3 of
+  /// ink, so about 49.2 there. Rounded up to 50. The watch's 45 is SF
+  /// Compact's, which the phone does not draw.
+  public static let longestMarkerWordAdvance: Double = 50
+
+  /// The no-alcohol sentence's size in a column: 11pt where the column holds
+  /// "Recorded", and in a narrower one exactly the size at which it does —
+  /// 9.9pt on the SE, 10.3 on the 12 and 13 mini, 8.8 on the iPad mini.
+  ///
+  /// Set, not left to `minimumScaleFactor`: given a four-line limit, SwiftUI
+  /// stops at the largest scale at which a character-wrapped version fits,
+  /// and on the iPad mini it drew "Recorde / d as no / alcohol / today" at
+  /// about 0.82 (rendered, 2026-12-07), where the SE's 45pt column happened
+  /// to land on a whole word at 0.88. A size that fits the word cannot break
+  /// it.
+  public static func markerSize(forColumn column: Double) -> Double {
+    guard column.isFinite, column > 0 else { return wordsSize }
+    return min(wordsSize, wordsSize * column / longestMarkerWordAdvance)
+  }
+
   // MARK: The row
 
   /// The −, the tile and the ＋: one side each, all touch targets but the
@@ -68,6 +99,26 @@ public enum LockScreenCard {
   /// instead of a target.
   public static func rowFits(contentWidth width: Double) -> Bool {
     width.isFinite && width >= rowParts
+  }
+
+  /// Between the row and its line of words.
+  public static let rowWordsSpacing: Double = 1
+
+  /// The row with its words beneath: 44 + 1 + one 11pt line, 57.96pt.
+  public static var rowHeight: Double { discSide + rowWordsSpacing + wordsLineHeight }
+
+  /// How far the row runs past a box's height: nothing in a box of 58pt or
+  /// more, 2pt on the SE's 56, 3pt on the iPad mini's 55.
+  ///
+  /// It is drawn, not clipped. The system draws a widget past its content box
+  /// into the layout inset around it — 6pt on the SE, 7 on the iPad mini —
+  /// and the row was rendered on both for real (a scratch build, 2026-12-07):
+  /// the discs started at the box's top edge and the words line ran 2pt past
+  /// its bottom with every descender whole. So the row keeps its 11pt line
+  /// and its 44pt targets on every box, and needs no smaller variant.
+  public static func rowOverflow(contentHeight height: Double) -> Double {
+    guard height.isFinite else { return 0 }
+    return max(0, rowHeight - height)
   }
 
   // MARK: The fold

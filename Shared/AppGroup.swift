@@ -153,6 +153,21 @@ enum Diagnostics {
     )
   }
 
+  /// `appendTimeline`, except that a line which only repeats the newest one
+  /// — the same event from the same process in the same minute — is not
+  /// written again (`Breadcrumb.repeatsNewest`). For writers that fire in
+  /// bursts: one Lock Screen reload builds every placed family in each of
+  /// the system's rendering modes, four to eight reads in a second.
+  static func appendTimelineCollapsingRepeats(_ event: String) {
+    let line = Breadcrumb.stamped(event, process: processLabel, at: .now)
+    let lines = AppGroup.defaults.stringArray(forKey: timelineKey) ?? []
+    guard !Breadcrumb.repeatsNewest(line, in: lines) else { return }
+    AppGroup.defaults.set(
+      Breadcrumb.appending(line, to: lines, limit: timelineLimit),
+      forKey: timelineKey
+    )
+  }
+
   static var timeline: [String] {
     AppGroup.defaults.stringArray(forKey: timelineKey) ?? []
   }

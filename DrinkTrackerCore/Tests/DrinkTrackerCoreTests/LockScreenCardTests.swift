@@ -19,6 +19,8 @@ struct LockScreenCardTests {
     let height: Double
     /// The circular family's box: its frame less the same inset.
     let circle: Double
+    /// The layout inset the system keeps around the box, on every side.
+    let inset: Double
   }
 
   /// The family's frame less its layout inset, on every device the iOS 27.2
@@ -27,37 +29,34 @@ struct LockScreenCardTests {
   /// iPhone 17 Pro's row was observed by a logging build, 148 × 58 and 58,
   /// exactly frame less 14. iOS 26.5 gives the same frames and insets.
   private let boxes: [Box] = [
-    Box(name: "iPhone SE", width: 141, height: 56, circle: 56),
-    Box(name: "iPhone 12 mini", width: 143, height: 58, circle: 58),
-    Box(name: "iPhone 12", width: 146, height: 58, circle: 58),
-    Box(name: "iPhone 15 Pro", width: 147.67, height: 58, circle: 58),
-    Box(name: "iPhone 17 Pro", width: 148, height: 58, circle: 58),
-    Box(name: "iPhone Air", width: 153, height: 57.5, circle: 57.5),
-    Box(name: "iPhone 11", width: 154, height: 60, circle: 60),
-    Box(name: "iPhone 14 Plus", width: 156, height: 60, circle: 60),
-    Box(name: "iPhone 11 Pro Max", width: 156.5, height: 63.75, circle: 63.75),
-    Box(name: "iPhone 17 Pro Max", width: 158, height: 60, circle: 60),
-    Box(name: "iPad mini", width: 136, height: 55, circle: 55),
-    Box(name: "iPad", width: 152, height: 63, circle: 63),
-    Box(name: "iPad Air 13-inch", width: 148.8, height: 59.4, circle: 59.4),
-    Box(name: "iPad Pro 11-inch", width: 152, height: 61, circle: 61),
-    Box(name: "iPad Pro 13-inch", width: 150.4, height: 60.2, circle: 60.2),
+    Box(name: "iPhone SE", width: 141, height: 56, circle: 56, inset: 6),
+    Box(name: "iPhone 12 mini", width: 143, height: 58, circle: 58, inset: 7),
+    Box(name: "iPhone 12", width: 146, height: 58, circle: 58, inset: 7),
+    Box(name: "iPhone 15 Pro", width: 147.67, height: 58, circle: 58, inset: 7),
+    Box(name: "iPhone 17 Pro", width: 148, height: 58, circle: 58, inset: 7),
+    Box(name: "iPhone Air", width: 153, height: 57.5, circle: 57.5, inset: 8),
+    Box(name: "iPhone 11", width: 154, height: 60, circle: 60, inset: 8),
+    Box(name: "iPhone 14 Plus", width: 156, height: 60, circle: 60, inset: 8),
+    Box(name: "iPhone 11 Pro Max", width: 156.5, height: 63.75, circle: 63.75, inset: 8),
+    Box(name: "iPhone 17 Pro Max", width: 158, height: 60, circle: 60, inset: 8),
+    Box(name: "iPad mini", width: 136, height: 55, circle: 55, inset: 7),
+    Box(name: "iPad", width: 152, height: 63, circle: 63, inset: 7),
+    Box(name: "iPad Air 13-inch", width: 148.8, height: 59.4, circle: 59.4, inset: 8),
+    Box(name: "iPad Pro 11-inch", width: 152, height: 61, circle: 61, inset: 8),
+    Box(name: "iPad Pro 13-inch", width: 150.4, height: 60.2, circle: 60.2, inset: 8),
   ]
 
-  // The words at the card's 11pt, as the watch measured them (2026-09-18),
-  // rounded up to the half point. English, the one language the card ships
-  // in; a translation re-measures these.
+  // The words at the card's 11pt in the iPhone's system font, as advance
+  // widths read with CoreText from the same family on macOS (2026-12-07),
+  // rounded up to the half point. Not the watch's: SF Compact is narrower.
+  // English, the one language the card ships in; a translation re-measures.
 
-  /// "drinks", the longer of the two unit words.
-  private let longestUnitWord = 28.5
-  /// "drinks today" on one line.
-  private let unitWordsOnOneLine = 58.0
-  /// "Recorded", the longest word of the no-alcohol sentence and the one
-  /// thing on the card that cannot wrap.
-  private let longestMarkerWord = 45.0
-  /// One line of 11pt text: 13.13pt in the system font (findings §1 gives
-  /// "about 13.1"), rounded up to the tenth.
-  private let lineHeight = 13.2
+  /// "drinks", the longer of the two unit words: 31.98.
+  private let longestUnitWord = 32.0
+  /// "today": 29.32.
+  private let shorterUnitWord = 29.5
+  /// "drinks today" on one line: 64.46.
+  private let unitWordsOnOneLine = 64.5
 
   @Test("The owner's sizes: a 30pt numeral and 28pt glyphs, larger than the face's, on the same 44pt tile and discs")
   func sizes() {
@@ -80,38 +79,51 @@ struct LockScreenCardTests {
     #expect(boxes.map(\.width).max() == 158)
   }
 
-  @Test("The face's card holds \"drinks\" at full size in every box, and \"Recorded\" above the floor")
+  @Test("The face's card holds both unit words at full size in every box, on two lines")
   func faceCardHoldsTheWords() {
     for box in boxes {
       let column = ComplicationCard.wordsColumn(forContentWidth: box.width)
       let besideTheTwo: Double = box.width - 96
       #expect(column == besideTheTwo, "\(box.name)")
       #expect(column >= longestUnitWord, "\(box.name) leaves \(column)")
-      #expect(column >= longestMarkerWord * ComplicationCard.minimumScale, "\(box.name) leaves \(column)")
+      #expect(column >= shorterUnitWord, "\(box.name) leaves \(column)")
+      // Never on one line: the widest column, the Pro Max's, is 62.
+      #expect(column < unitWordsOnOneLine, "\(box.name) leaves \(column)")
     }
+    #expect(ComplicationCard.lineLimit(isMarker: false, isNarrow: true) == 2)
   }
 
-  @Test("Only the iPad mini shrinks the sentence, to 0.89 of full size")
-  func whereTheSentenceShrinks() {
-    let shrunk = boxes.filter { ComplicationCard.wordsColumn(forContentWidth: $0.width) < longestMarkerWord }
-    #expect(shrunk.map(\.name) == ["iPad mini"])
-    let column = ComplicationCard.wordsColumn(forContentWidth: 136)
-    let scale: Double = column / longestMarkerWord
-    #expect(column == 40)
-    #expect(abs(scale - 0.889) < 0.001)
-  }
-
-  @Test("Where the unit words stay on one line at full size: the three widest phones")
-  func oneLine() {
-    let oneLine = boxes.filter { ComplicationCard.wordsColumn(forContentWidth: $0.width) >= unitWordsOnOneLine + 1 }
-    #expect(oneLine.map(\.name) == ["iPhone 14 Plus", "iPhone 11 Pro Max", "iPhone 17 Pro Max"])
-  }
-
-  @Test("The sentence's four lines fit every box's height at full size")
-  func sentenceFitsTheHeight() {
-    let fourLines: Double = Double(ComplicationCard.lineLimit(isMarker: true, isNarrow: true)) * lineHeight
-    #expect(abs(fourLines - 52.8) < 1e-9)
+  @Test("The sentence takes the size at which its column holds \"Recorded\": smaller on the SE, the minis and the iPad mini")
+  func markerSize() {
+    #expect(LockScreenCard.wordsSize == 11)
+    #expect(LockScreenCard.longestMarkerWordAdvance == 50)
     for box in boxes {
+      let column = ComplicationCard.wordsColumn(forContentWidth: box.width)
+      let size = LockScreenCard.markerSize(forColumn: column)
+      let recorded: Double = LockScreenCard.longestMarkerWordAdvance * size / LockScreenCard.wordsSize
+      #expect(recorded <= column + 1e-9, "\(box.name): \(recorded) in \(column)")
+      #expect(size <= LockScreenCard.wordsSize, "\(box.name)")
+      // Never under the face's own scale floor, 8.8pt.
+      let floor: Double = LockScreenCard.wordsSize * ComplicationCard.minimumScale
+      #expect(size >= floor - 1e-9, "\(box.name): \(size)")
+    }
+    let shrunk = boxes.filter {
+      LockScreenCard.markerSize(forColumn: ComplicationCard.wordsColumn(forContentWidth: $0.width)) < LockScreenCard.wordsSize
+    }
+    #expect(shrunk.map(\.name) == ["iPhone SE", "iPhone 12 mini", "iPad mini"])
+    let miniColumn: Double = 40
+    let seColumn: Double = 45
+    #expect(abs(LockScreenCard.markerSize(forColumn: miniColumn) - 8.8) < 1e-9)
+    #expect(abs(LockScreenCard.markerSize(forColumn: seColumn) - 9.9) < 1e-9)
+  }
+
+  @Test("The sentence's four lines fit every box's height at the size it is drawn at")
+  func sentenceFitsTheHeight() {
+    let lines = Double(ComplicationCard.lineLimit(isMarker: true, isNarrow: true))
+    for box in boxes {
+      let column = ComplicationCard.wordsColumn(forContentWidth: box.width)
+      let size = LockScreenCard.markerSize(forColumn: column)
+      let fourLines: Double = lines * LockScreenCard.wordsLineHeight * size / LockScreenCard.wordsSize
       #expect(fourLines <= box.height, "\(box.name): \(fourLines) in \(box.height)")
       // And the tile beside it, which is the card's height otherwise.
       #expect(ComplicationTile.cardSide <= box.height, "\(box.name)")
@@ -163,6 +175,23 @@ struct LockScreenCardTests {
     }
   }
 
+  @Test("The row and its words run past the SE's and the iPad mini's boxes into the inset, never past the inset")
+  func rowHeight() {
+    #expect(abs(LockScreenCard.rowHeight - 57.96) < 1e-9)
+    for box in boxes {
+      let overflow = LockScreenCard.rowOverflow(contentHeight: box.height)
+      // Rendered for real on the two where it is largest: drawn whole.
+      #expect(overflow <= box.inset, "\(box.name): \(overflow) past a \(box.inset)pt inset")
+    }
+    let past = boxes.filter { LockScreenCard.rowOverflow(contentHeight: $0.height) > 0.5 }
+    #expect(past.map(\.name) == ["iPhone SE", "iPad mini"])
+    let se: Double = 56
+    let mini: Double = 55
+    #expect(abs(LockScreenCard.rowOverflow(contentHeight: se) - 1.96) < 1e-9)
+    #expect(abs(LockScreenCard.rowOverflow(contentHeight: mini) - 2.96) < 1e-9)
+    #expect(LockScreenCard.rowOverflow(contentHeight: .nan) == 0)
+  }
+
   @Test("The row while there is a drink today; the face's card on an empty day, a marked day, and whenever the figure is gone")
   func fold() {
     let width = 148.0
@@ -210,6 +239,7 @@ struct LockScreenCardTests {
     for width in widths {
       #expect(LockScreenCard.rowGap(forContentWidth: width) == 0)
       #expect(!LockScreenCard.rowFits(contentWidth: width))
+      #expect(LockScreenCard.markerSize(forColumn: width) == LockScreenCard.wordsSize)
       #expect(!LockScreenCard.drawsRow(drinkCount: 2, isMarked: false, isFigureless: false, contentWidth: width))
     }
   }

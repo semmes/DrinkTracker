@@ -44,12 +44,15 @@ extension CounterComplicationMetrics {
   /// 2026-12-07); the tile and the ＋'s disc stay 44. The inline line sits
   /// beside the system's date, which already says the day, and has about
   /// 216pt there — the reviewed sentence truncated to "Recorded as no
-  /// alcohol…" — so it drops "today" (copy review, 2026-12-07).
+  /// alcohol…" — so it drops "today" (copy review, 2026-12-07). The card's
+  /// own sentence keeps "today" and takes the size its column holds
+  /// "Recorded" at, where the face leaves it to the scale floor.
   static var lockScreen: CounterComplicationMetrics {
     CounterComplicationMetrics(
       figureSize: LockScreenCard.figureSize,
       plusGlyphSize: LockScreenCard.glyphSize,
-      inlineMarker: "Recorded as no alcohol"
+      inlineMarker: "Recorded as no alcohol",
+      fitsMarkerToColumn: true
     )
   }
 }
