@@ -13,10 +13,10 @@ interface files on this Mac, and from Apple's documentation read as its own JSON
 every quotation is verbatim. Nothing was compiled. Where a number could only be measured,
 the plan says so and names the phase that measures it.
 
-**Status:** not started, and unblocked. The owner answered all seven questions in
-"Decisions this plan needs" on 2026-12-07, each as recommended (the dated block at the end
-of that section, which also corrects what has gone stale since this plan was written).
-Phase 0 is next.
+**Status:** Phases 0 and 1 done (2026-12-07; ADR-0061). The owner answered all seven
+questions in "Decisions this plan needs" on 2026-12-07, each as recommended (the dated
+block at the end of that section, which also corrects what has gone stale since this plan
+was written). Phase 2, the −, is next; Phase 3 can run beside it.
 
 **What it answers:** the PRD's standing open question, "Is there a second widget family or
 a Control Center control worth having?" (`docs/PRD.md` §8), which has waited since
@@ -509,6 +509,27 @@ tile); the inline line; the redacted state of each; the control's symbol (`tally
 is the app's own drop, and custom symbols are allowed).
 
 ### Phase 1 — the shared accessory layer, and the three families
+
+**Done 2026-12-07, ADR-0061** (PR #176; 1.6 opened in its first commit, spec
+`docs/tallyist-1.6-spec.md`). The complication's timeline and view are
+`Shared/CounterProvider.swift` and `Shared/CounterComplicationView.swift`, compiled into
+the iOS widget extension and the watch complication only (`SHARED_EXTRAS`), the corner
+family and the sitting behind `#if os(watchOS)`; `LockScreenCounter` (kind
+`"LockScreenCounter"`, circular, rectangular, inline) is in the iOS bundle; the host passes
+the sizes (`CounterComplicationMetrics`), so the face keeps 24 and 22 and the Lock Screen
+draws the owner's 30 and 28, its circle too (ADR-0046's one tile); the ground is the
+translucent fill. `LockScreenCard` holds the sizes, Phase 2's gap rule
+`min(4, (width − 132) / 2)`, the row's height and overflow, the fold (a redacted card draws
+one shape whatever the count) and the no-alcohol sentence's size per column, tier-1 tested
+against the fifteen boxes. **What rendering found, beyond the plan:** the system draws past
+the content box into the layout inset, so Phase 2's row keeps its 11pt line on the SE and
+the iPad mini (rendered for real from a scratch build: 2pt past the box, whole); on the
+iPad mini `minimumScaleFactor` broke "Recorded" mid-word, so the Lock Screen sets that
+sentence's size from its column (8.8 to 11pt); the iPhone's words are SF Pro, wider than
+the watch's SF Compact the tests first borrowed ("Recorded" needs about 49.2pt at 11pt,
+"drinks today" never fits one line on any Lock Screen); and one reload writes four to eight
+identical timeline lines, now collapsed. Tier 3, observed numbers and what was not
+verified: ADR-0061 and CLAUDE.md's bullet "The Lock Screen widget's Phase 1…".
 
 The move, the second `Widget`, the memberships. ADR-0054 (or the next free number), "the
 Lock Screen shows what the face shows".

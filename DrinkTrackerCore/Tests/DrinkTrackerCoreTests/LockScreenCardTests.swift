@@ -6,10 +6,11 @@ import Testing
 /// ADR-0061, pinned: the counter on the Lock Screen is the face's card and
 /// tile at the owner's sizes, and every box the Lock Screen gives holds them.
 ///
-/// Most of these boxes cannot be rendered here — the table was read from the
-/// system's own host metrics on simulators of every device, and observed only
-/// on the iPhone 17 Pro (and, for this phase, the SE and the iPad mini) — so
-/// this table is what stands in for a render of the rest.
+/// Three of these boxes were rendered with the widget on them — the iPhone 17
+/// Pro, the SE and the iPad mini, the narrowest phone and the narrowest box of
+/// all — and the rest stand on the system's own host metrics, read on a
+/// simulator of every device, so this table is what stands in for a render of
+/// them.
 @Suite("Lock Screen card")
 struct LockScreenCardTests {
 
@@ -23,7 +24,7 @@ struct LockScreenCardTests {
     let inset: Double
   }
 
-  /// The family's frame less its layout inset, on every device the iOS 27.2
+  /// The family's frame less twice its layout inset, on every device the iOS 27.2
   /// runtime offers (`docs/lock-screen-phase-0-findings.md` §1, read from
   /// `chrono.sql`'s `HostConfigs`, host `…::Complications`, 2026-12-07). The
   /// iPhone 17 Pro's row was observed by a logging build, 148 × 58 and 58,

@@ -402,6 +402,10 @@ the next work (the bullet "The Lock Screen plan's decisions are answered…").**
 measured on a scratch build and the owner's review of the renders, which keeps the face's
 design with a 30pt number and 28pt − and ＋ (the bullet "The Lock Screen's Phase 0…",
 `docs/lock-screen-phase-0-findings.md`).**
+**The same day the Lock Screen widget's Phase 1 landed and opened 1.6: the complication's
+counter moved into `Shared/` and drawn on the iPhone's and iPad's Lock Screen in three
+shapes at the owner's sizes, the watch pixel-identical (the bullet "The Lock Screen
+widget's Phase 1…", ADR-0061, `docs/tallyist-1.6-spec.md`).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5380,3 +5384,80 @@ Open items for v1.2:
   editor's chrome, which the tool's own screenshot caught mid-transition. **Next: Phase
   1**, which opens 1.6 by bumping `MARKETING_VERSION` in its own commit and renders the SE
   and the iPad mini for real.
+- **The Lock Screen widget's Phase 1: the complication's counter on the iPhone and iPad
+  Lock Screen, and 1.6 opened (2026-12-07; ADR-0061, PR #176).** `MARKETING_VERSION` is 1.6
+  from the PR's first commit, and `docs/tallyist-1.6-spec.md` opens the train. **What
+  shipped:** the complication's timeline and view moved into `Shared/`
+  (`CounterProvider.swift` with `CounterEntry` and `CounterProvider`;
+  `CounterComplicationView.swift`), compiled into the iOS widget extension and the watch
+  complication only — two memberships each, named in the verifier's `SHARED_EXTRAS` — with
+  the corner family and the sitting behind `#if os(watchOS)`, so on iOS the session is never
+  read; `LockScreenCounter` (kind `"LockScreenCounter"`, circular, rectangular, inline)
+  beside `QuickLogWidget` in the iOS bundle; `CounterComplicationMetrics`, which the host
+  passes: the watch passes none and keeps 24pt and 22pt (now `ComplicationCard.figureSize`
+  and `plusGlyphSize`), the Lock Screen passes the owner's 30 and 28, "Recorded as no
+  alcohol" for the inline line (copy review, 2026-12-07), and a flag that sizes the
+  rectangle's no-alcohol sentence to its column. The circle takes the 30pt numeral too, by
+  ADR-0046's one-tile rule, and its tile is never smaller than the card's 44 on any Lock
+  Screen. The ground is the translucent fill, `isTinted`'s rule unchanged. Phase 1 draws the
+  face's card, tile · words · ＋, on every day; the − is Phase 2's. `LockScreenCard` in the
+  core package holds the sizes, Phase 2's gap rule `min(4, (width − 132) / 2)`, the row's
+  height (57.96) and overflow, the fold (a redacted card draws one shape whatever the count,
+  ADR-0046's marker argument) and the sentence's size per column, thirteen tier-1 tests over
+  the fifteen boxes Phase 0 read. The Lock Screen's builds write `lock: read N` to Settings'
+  widget timeline, collapsed to one line per reload (`Breadcrumb.repeatsNewest`). iOS widget
+  catalog 35 → **37** ("Recorded as no alcohol" new; "Recorded as no alcohol today" arrives
+  with the moved view), synced from a fresh full build into a scratch copy and diffed; the
+  complication's catalog synced byte-identical. **What rendering found, each fixed or
+  recorded:** (a) **"Recorded" broke mid-word on the iPad mini** ("Recorde / d as no /
+  alcohol / today"): in a 40pt column `minimumScaleFactor` stopped at about 0.82 on a
+  character-wrapped version that fit four lines; the Lock Screen now sets the sentence's
+  size from its column (`LockScreenCard.markerSize`: 9.9pt on the SE, 10.3 on the minis,
+  8.8 on the iPad mini) and both render whole. (b) **The tests had borrowed the watch's word
+  widths, which are SF Compact's**; the phone's SF Pro is wider ("Recorded" about 49.2pt of
+  advance at 11pt, "drinks today" 64.5, which no Lock Screen holds on one line), read with
+  CoreText and used now. (c) **The system draws past the content box into the layout
+  inset**: a scratch build drew Phase 2's row on the SE and the iPad mini for real, the discs
+  at the box's top edge and the words line 2pt past its bottom with every descender whole,
+  the iPad mini's gaps measured at exactly 2pt; so the row keeps its 11pt line. (d) **One
+  reload wrote four to eight identical timeline lines** (one per family and rendering mode)
+  into a twenty-line timeline; collapsed. **Tier 3,** on throwaway simulators on iOS 27.2
+  (`LS1 17 Pro`, `LS1 SE`, `LS1 iPad mini`), the three families placed by taps over a
+  seeded store: the 17 Pro in 0, 1, 2, 16, 100, a marked day and the unavailable state (a
+  damaged scratch store; drop, plural words, no figure and no ＋ on all three, `lock: read
+  failed — … 259`) on the dark Color wallpaper, and 0, 1, 2, 16, 100 and marked on the
+  light; the SE and the iPad mini at 2, 100 and marked on dark, before and after (a); the ＋
+  from the rectangle on the unlocked Lock Screen, store 2 → 3 (a beer, the day's template),
+  `intent: entered (one-drink) · Widget`, `saved`, then one `lock: read 3`; the SE's logged
+  boxes, rectangle 141 × 56 and circle 56, exactly the table's. **Contrast** at the owner's
+  sizes (Phase 0's method), dark then light: rectangle numeral 12.29 and 6.83:1, ＋ 13.03 and
+  3.51, circle numeral 8.93 and 1.62 (over the wallpaper's pale region), words 6.16 and 4.18,
+  the inline line 17.77 and 3.78, the system's own date 15.21 and 2.25. **The Home Screen
+  widget is untouched:** small and medium on the SE, `main` (a6790e9) against the branch at 2
+  and 16, 0 pixels differ (a 2-against-16 control differs by 8,051). **The watch is
+  pixel-identical:** a throwaway Series 11 46mm on watchOS 26.5, a Modular face written into
+  its face library with the complication in the centre slot, ten states (0, 1, 3, 6, 16, 100,
+  marked, and 1, 3 and 16 with the sitting's dots): the face 0 pixels in all ten (a control
+  differs by 7,924); and, through instrumented copies of both builds that pad the card to a
+  box named in the App Group's defaults, the 46mm Smart Stack (175 × 58.5), the 40mm Smart
+  Stack (138 × 55.5) and the 44mm face (171 × 65), 0 pixels in all thirty (controls 7,924,
+  7,315 and 7,924). **Not verified, and why:** the locked tap, the "Lock Screen
+  Widgets" access switch and redaction on a locked Lock Screen (the simulator cannot hold a
+  passcode; tier 4); Always-On; VoiceOver; Bold Text; the light wallpaper on the SE and the
+  iPad mini; any iPad but the mini; hardware. **Gates, locally (Xcode 27.2):** 435 domain tests under both SwiftPM build
+  systems, nothing slower than 25ms to type-check in the new tests; both schemes in CI's form
+  with no warning in the changed files; 124 integration tests on the scratch 17 Pro; the
+  verifier 0 failing and 0 pending, with the two new files in `SHARED_EXTRAS`; `plutil -lint`
+  and `xcodebuild -list` after every project-file edit.
+  **Tooling worth keeping:** a scripted state is one Bash call (`seed` with `sqlite3`, then
+  the app launched and Settings put over it, both terminated) plus one swipe to pull the
+  cover sheet down; on the SE and the iPad mini a list in a sheet scrolls only under the
+  simulator tool's slow `touch_path`, not its `swipe`; skip onboarding by writing
+  `hasCompletedOnboarding` into the App Group with `simctl spawn … defaults write`, then
+  launch once so the store exists before seeding; a watch face for a throwaway watch is
+  written with the device shut down (Modular is `whistler-digital`, style 29 on watchOS
+  26.5), from the working watch's own `face.json` read as a specimen; widget word widths on
+  iOS come from CoreText (`CTLineGetTypographicBounds`) on this Mac's system font, not from
+  the watch's measurements. **Phase 2 is next:** the −, through one repository function the
+  watch's − also calls, on the rectangle and the Home Screen widget; `LockScreenCard.drawsRow`
+  and `rowGap` are ready for it.
