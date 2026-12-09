@@ -201,6 +201,47 @@ struct DrinkRepository {
     return removed
   }
 
+  // MARK: - The counter's − (ADR-0043, ADR-0062)
+
+  /// What a − did, read from the store at the moment it ran.
+  enum RemovalOutcome: Equatable {
+    /// Today's newest drink, removed; the value is the row as it was stored.
+    case removed(LoggedDrink)
+    /// Nothing was removed: the day has no drink — or the newest vanished
+    /// between the read and the removal, another process having removed it,
+    /// and nothing older is taken in its place.
+    case nothingToday
+    /// Nothing was removed: today's newest drink is one Health owns — it
+    /// carries the sample the phone app wrote for it, or it mirrors another
+    /// app's Health record. The value is that drink.
+    case keptByHealth(LoggedDrink)
+  }
+
+  /// Removes today's newest drink when it is one the caller may remove
+  /// cleanly, and otherwise removes nothing — never an older drink in its
+  /// place (ADR-0043).
+  ///
+  /// The one implementation of the counter's − for the surfaces with no
+  /// HealthKit of their own: the watch's counter, and the phone's two widgets
+  /// through `RemoveOneDrinkIntent` (ADR-0062). None of them decides from the
+  /// drinks it was drawn with; the day is read here, at the moment of the
+  /// tap, so a widget drawn before the app wrote a drink's Health sample
+  /// still refuses it. The phone's Today goes through `DrinkStore.delete`
+  /// instead, which retires the sample.
+  ///
+  /// Throws when the day cannot be read or the removal cannot be saved,
+  /// having changed nothing: a day that could not be read is never taken for
+  /// an empty one.
+  func removeRemovableNewest(on day: Date = Date(), calendar: Calendar = .current) throws -> RemovalOutcome {
+    let todays = try drinksOrThrow(on: day, calendar: calendar)
+    guard let newest = todays.max(by: { $0.loggedAt < $1.loggedAt }) else { return .nothingToday }
+    guard let target = LoggedDrink.removableNewest(in: todays, on: day, calendar: calendar) else {
+      return .keptByHealth(newest)
+    }
+    guard let removed = try deleteOrThrow(id: target.id) else { return .nothingToday }
+    return .removed(removed)
+  }
+
   func entry(with id: UUID) -> DrinkEntry? {
     try? entryOrThrow(with: id)
   }

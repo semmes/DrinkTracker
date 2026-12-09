@@ -225,18 +225,21 @@ struct LogDrinkIntent: AppIntent {
 /// more*, not a type), and it structurally cannot repeat the resolution failure
 /// that silently broke the typed intent — there is nothing to resolve.
 ///
-/// Where it runs: in the extension that places it (the phone's widget, the
-/// watch's complication card), and neither extension mirrors the store
-/// (ADR-0047, ADR-0055). The drink lands in the App Group store, and the app on
-/// that device exports it from persistent history through its own mirroring.
-/// From the phone's App Shortcut it runs inside the app's own process instead.
+/// Where it runs: in the extension that places it (the phone's Home Screen
+/// widget, the watch's complication card), and neither extension mirrors the
+/// store (ADR-0047, ADR-0055). The drink lands in the App Group store, and the
+/// app on that device exports it from persistent history through its own
+/// mirroring. From the phone's App Shortcut it runs inside the app's own
+/// process instead. The Lock Screen's ＋ is `LockScreenLogOneDrinkIntent`, the
+/// same write under a type of its own, so its breadcrumbs say which surface
+/// ran (ADR-0062).
 ///
-/// Minus deliberately has no widget counterpart. Removing an entry must retire
-/// its HealthKit sample, and only the app process does that reliably; a widget
-/// delete would leave Health holding a sample for a drink that no longer exists.
-/// Adding is safe from here because `backfillHealthKit` sweeps up unsampled
-/// entries on next foreground — the asymmetry is the HealthKit mirror's, not an
-/// oversight.
+/// Adding is safe from an extension because `backfillHealthKit` sweeps up
+/// unsampled entries on the app's next foreground. Removing is not, in
+/// general: a drink the app has already mirrored to Health carries a sample
+/// only the app can retire. So the widgets' − (`RemoveOneDrinkIntent`) removes
+/// only what Health does not own — the watch's rule, ADR-0043 — and is
+/// dimmed for the rest (ADR-0062).
 struct LogOneDrinkIntent: AppIntent {
   static var title: LocalizedStringResource { "Log One Drink" }
   static var description: IntentDescription {
@@ -257,7 +260,41 @@ struct LogOneDrinkIntent: AppIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    Diagnostics.record("entered (one-drink)")
+    let drink = try CounterIntent.logOne(tag: CounterIntent.Tag.homeScreenPlus)
+    return .result(dialog: IntentDialog(LogDrinkIntent.loggedLine([drink])))
+  }
+}
+
+// MARK: - The counter's ＋ and −, as the widgets run them
+
+/// What the phone's widgets and the watch's card do when their ＋ or − is
+/// tapped, written once and run by each surface's own intent type.
+///
+/// **The tag is a type, never a parameter.** The Lock Screen's ＋ and the Home
+/// Screen widget's run in the same extension, so a breadcrumb's process label
+/// cannot tell them apart (ADR-0061, Consequences). An `@Parameter` naming
+/// the surface would — and would put a parameter on the one intent that is
+/// parameterless so that a widget tap has nothing to resolve, and show a
+/// "surface" field in Shortcuts, where `LogOneDrinkIntent` is an App Shortcut.
+/// So each surface places its own parameterless type, and the type passes its
+/// tag here (ADR-0062).
+enum CounterIntent {
+  /// What each surface's intent writes into its breadcrumbs. The Home Screen
+  /// widget's ＋ keeps the tag it has always written, which the phone's App
+  /// Shortcut and the watch's card share; their process labels (`app`,
+  /// `watchkitapp.Widget`) tell those apart.
+  enum Tag {
+    static let homeScreenPlus = "one-drink"
+    static let homeScreenMinus = "remove-one"
+    static let lockScreenPlus = "lock one-drink"
+    static let lockScreenMinus = "lock remove-one"
+  }
+
+  /// One drink by the counter's seed: `entered (tag)`, then `saved (tag)` or
+  /// `failed (tag): …`.
+  @MainActor
+  static func logOne(tag: String) throws -> LoggedDrink {
+    Diagnostics.record("entered (\(tag))")
     do {
       let container = try SharedModelContainer.make()
       let repository = DrinkRepository(context: container.mainContext)
@@ -270,16 +307,110 @@ struct LogOneDrinkIntent: AppIntent {
         seed: AppSettings.storedCounterSeed(),
         region: AppSettings.storedRegion()
       )
-      Diagnostics.record("saved (one-drink)")
+      Diagnostics.record("saved (\(tag))")
 
       WidgetCenter.shared.reloadAllTimelines()
-      return .result(dialog: IntentDialog(LogDrinkIntent.loggedLine([drink])))
+      return drink
     } catch {
-      Diagnostics.record("failed (one-drink): \(error)")
+      Diagnostics.record("failed (\(tag)): \(error)")
+      throw error
+    }
+  }
+
+  /// Today's newest drink removed, when Health does not own it (ADR-0043,
+  /// ADR-0062): `entered (tag)`, then `removed (tag)`, `kept (tag) · health`,
+  /// `nothing to remove (tag)` or `failed (tag): …`.
+  ///
+  /// Decided from the store now, never from the entry the button was drawn
+  /// with: a widget drawn before the app mirrored the drink to Health still
+  /// shows a live −, and the tap must still refuse it. Every outcome but a
+  /// failure reloads the timelines, so a − drawn live over a drink Health now
+  /// owns is redrawn dimmed. No toast and no dialog: a widget has neither, so
+  /// the count is the receipt and the dimmed disc the refusal.
+  @MainActor
+  static func removeOne(tag: String) throws {
+    Diagnostics.record("entered (\(tag))")
+    do {
+      let container = try SharedModelContainer.make()
+      let repository = DrinkRepository(context: container.mainContext)
+      switch try repository.removeRemovableNewest(on: Date()) {
+      case .removed:
+        Diagnostics.record("removed (\(tag))")
+      case .keptByHealth:
+        Diagnostics.record("kept (\(tag)) · health")
+      case .nothingToday:
+        Diagnostics.record("nothing to remove (\(tag))")
+      }
+      WidgetCenter.shared.reloadAllTimelines()
+    } catch {
+      Diagnostics.record("failed (\(tag)): \(error)")
       throw error
     }
   }
 }
+
+#if os(iOS)
+// The phone's widgets' own intents (ADR-0062). iOS only: the watch's card
+// places `LogOneDrinkIntent` and has no −, and the watch's counter removes
+// through the repository directly.
+//
+// None of the three writes `lastIntentBuild`. That key is the Home Screen
+// widget's ＋'s bisect evidence (ADR-0047), and a second writer in the same
+// extension would overwrite it. The Lock Screen's builds leave their own
+// trace, the `lock: read N` lines a timeline build writes, and every tap
+// leaves its tagged `intent:` lines.
+
+/// The Home Screen widget's −: today's newest drink, when Health does not own
+/// it. Parameterless for the reason `LogOneDrinkIntent` is — a widget tap can
+/// answer no question — and not discoverable: it is the widget's, and a
+/// Shortcuts action that removes a drink was not asked for.
+struct RemoveOneDrinkIntent: AppIntent {
+  static var title: LocalizedStringResource { "Remove One Drink" }
+  static var openAppWhenRun: Bool { false }
+  static var isDiscoverable: Bool { false }
+
+  init() {}
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    try CounterIntent.removeOne(tag: CounterIntent.Tag.homeScreenMinus)
+    return .result()
+  }
+}
+
+/// The Lock Screen's ＋: `LogOneDrinkIntent`'s write under a type of its own,
+/// so its breadcrumbs read `(lock one-drink)` and a tap on one surface is not
+/// taken for a tap on the other.
+struct LockScreenLogOneDrinkIntent: AppIntent {
+  static var title: LocalizedStringResource { "Log One Drink" }
+  static var openAppWhenRun: Bool { false }
+  static var isDiscoverable: Bool { false }
+
+  init() {}
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    _ = try CounterIntent.logOne(tag: CounterIntent.Tag.lockScreenPlus)
+    return .result()
+  }
+}
+
+/// The Lock Screen's −: `RemoveOneDrinkIntent`'s rule under a type of its own,
+/// breadcrumbs `(lock remove-one)`.
+struct LockScreenRemoveOneDrinkIntent: AppIntent {
+  static var title: LocalizedStringResource { "Remove One Drink" }
+  static var openAppWhenRun: Bool { false }
+  static var isDiscoverable: Bool { false }
+
+  init() {}
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    try CounterIntent.removeOne(tag: CounterIntent.Tag.lockScreenMinus)
+    return .result()
+  }
+}
+#endif
 
 // MARK: - Conversational logging (Siri)
 

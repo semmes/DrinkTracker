@@ -33,6 +33,12 @@ struct CounterEntry: TimelineEntry {
   /// The store could not be opened: the face shows the glyph and the words
   /// and no figure, rather than a zero it cannot back, and offers no ＋.
   let isUnavailable: Bool
+  /// Whether today's newest drink is one the Lock Screen's − may remove
+  /// (`LoggedDrink.removableNewest`, ADR-0043): read when the timeline is
+  /// built, for the drawing only — the − is dimmed when it is false. The tap
+  /// decides again from the store (`DrinkRepository.removeRemovableNewest`,
+  /// ADR-0062). The watch's card has no −, so it never reads this.
+  var canRemove = false
 
   /// The same fold as the counter's tile and the calendar cell (ADR-0034).
   var band: DayIntensity {
@@ -43,7 +49,8 @@ struct CounterEntry: TimelineEntry {
 
   static let placeholder = CounterEntry(
     date: Date(timeIntervalSince1970: 0), drinkCount: 2, total: 2, region: .unitedStates,
-    isMarkedAlcoholFree: false, session: nil, sessionBand: nil, isUnavailable: false
+    isMarkedAlcoholFree: false, session: nil, sessionBand: nil, isUnavailable: false,
+    canRemove: true
   )
 
   static func unavailable(at date: Date, region: Region) -> CounterEntry {
@@ -65,6 +72,7 @@ struct CounterProvider: TimelineProvider {
     let region: Region
     let isMarkedAlcoholFree: Bool
     let showsSession: Bool
+    var canRemove = false
 
     func entry(at date: Date) -> CounterEntry {
       let session = showsSession ? SessionPace.currentSession(in: recent, now: date) : nil
@@ -73,7 +81,8 @@ struct CounterProvider: TimelineProvider {
         isMarkedAlcoholFree: isMarkedAlcoholFree,
         session: session,
         sessionBand: session == nil ? nil : Self.sessionBand(in: recent, now: date, region: region),
-        isUnavailable: false
+        isUnavailable: false,
+        canRemove: canRemove
       )
     }
 
@@ -206,7 +215,8 @@ struct CounterProvider: TimelineProvider {
         total: total,
         region: region,
         isMarkedAlcoholFree: repository.isMarkedAlcoholFreeOrThrow(now),
-        showsSession: showsSession
+        showsSession: showsSession,
+        canRemove: LoggedDrink.removableNewest(in: todays, on: now) != nil
       )
       note("read \(todays.count) · \(opened.mode)")
       return snapshot
