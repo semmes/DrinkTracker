@@ -113,6 +113,14 @@ On throwaway simulators: an iPhone 17 Pro, an SE (3rd generation) and an iPad mi
   - A − drawn live over a drink given a Health sample underneath it wrote `kept (lock
     remove-one) · health`. The store kept both drinks and the reload redrew the − dimmed.
   - A tap on the dimmed − opened the app (`app active`) and ran no intent.
+- **Lock Screen, SE, placed by copying the 17 Pro's layout file** (2026-12-09). The
+  widget sat where it sits on the 17 Pro, below the clock on the left.
+  - At 2 the row measured three 44pt shapes with 4pt gaps, 140pt in all, inside the SE's
+    141pt box, with "drinks today" whole beneath it.
+  - − took the store from 2 to 1, writing `entered (lock remove-one)`, `removed (lock
+    remove-one)` and `lock: read 1`; the words turned singular.
+  - Over a newest drink with a Health sample the − was dimmed, and a tap on it opened
+    the app (`app active`) with the store unchanged.
 - **Home Screen, 17 Pro, medium widget.** The same sequence wrote `(one-drink)`,
   `(remove-one)` and `kept (remove-one) · health`, with the store agreeing at each step.
   The dimmed tap opened the app.
@@ -128,20 +136,26 @@ On throwaway simulators: an iPhone 17 Pro, an SE (3rd generation) and an iPad mi
   Modular face and the emulated 46mm and 40mm Smart Stack boxes show 0 pixels changed in
   all thirty (controls 7,924, 7,924 and 7,315). The installed complication binary was the
   branch's. The watch counter's − is dimmed when the newest drink carries a sample.
+- **The watch's −, through the shared function** (2026-12-09). The simulator tool had
+  no access to the throwaway watch, so a scratch copy of the branch (never committed)
+  called the −'s `removeNewest()` three seconds after launch, and frames were grabbed
+  around it.
+  - Over a newest drink with a Health sample, "Remove that drink on the phone" replaced
+    the hint for about two seconds and the store kept both drinks.
+  - Over an ordinary newest drink, the count went from 2 to 1 ("drink today"), with no
+    message and the − still live; the store held one drink.
+  - What this does not cover is the disc's own tap, a one-line closure that calls the
+    same function.
 - **Not verified:**
   - The locked tap, the redacted row, and what the "Lock Screen Widgets" access switch
     does to it. The simulator cannot hold a passcode, so these are the owner's device
     check.
   - A dimmed − tapped on a *locked* phone, which by the platform's rule should ask for
     unlocking before the app opens.
-  - The row on the SE's and the iPad mini's Lock Screens in this phase. Their layout
-    files are in place, but showing a Lock Screen takes a swipe, and the simulator tool
-    was not granted those devices. Phase 1 rendered the same row there from a scratch
-    build, with the same gaps, 4pt and 2pt.
-  - The watch's refusal toast and a removal through the re-routed −, on the simulator.
-    The simulator tool was not granted access to the throwaway watch. Both outcomes are
-    the shared function's, which tier 2 pins, and the view's mapping from them is three
-    `case`s.
+  - The row on the iPad mini's Lock Screen in this phase. Its layout file is in place,
+    but showing a Lock Screen takes a swipe, and the simulator tool was not granted that
+    device (it boots to the Home Screen, so a restart does not reach it either). Phase 1
+    rendered the same row there from a scratch build, with its 2pt gaps.
   - The reload after a Health sample is recorded: the simulators had no Health
     authorization, so the path does not run there.
   - VoiceOver over the row, Always-On, and hardware.

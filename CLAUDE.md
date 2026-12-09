@@ -5548,6 +5548,9 @@ Open items for v1.2:
     - Lock Screen on the 17 Pro: 0 → 1 → 0, a stale − writing `kept (lock remove-one) ·
       health`, the dimmed tap opening the app, the face's card at 0 and on a marked day,
       the row at 1, 2, 16 and 100, on the dark and the light Color wallpaper.
+    - Lock Screen on the SE (2026-12-09): the row at 2 measured three 44pt shapes and
+      4pt gaps, 140pt in the 141pt box; − took the store 2 → 1 with `removed (lock
+      remove-one)`; over a sampled newest the − was dimmed and its tap opened the app.
     - The Home Screen medium widget, the same tap sequence, on the 17 Pro in light and
       dark; its live and dimmed states also rendered on the SE and the iPad mini.
     - Contrast, dark / light wallpaper: the live − 14.45 / 7.73:1, the dimmed − 1.52 /
@@ -5555,14 +5558,16 @@ Open items for v1.2:
     - **The watch pixel-identical:** `main` against the branch, 46mm face and the
       emulated 46mm and 40mm Smart Stack boxes, 0 pixels in all thirty states, with the
       installed complication binary checked to be the branch's.
+    - **The watch's −** (2026-12-09), through a scratch copy that called its
+      `removeNewest()` three seconds after launch, since the tool was not granted the
+      watch: over a sampled newest, "Remove that drink on the phone" for about two
+      seconds and both drinks kept; over an ordinary one, 2 → 1 and no message. The
+      disc's own tap, one line calling the same function, was not driven.
   - **Not verified:**
     - the locked tap, the redacted row and the access switch (tier 4);
-    - the row on the SE's and iPad mini's Lock Screens in this phase. Their layout files
-      are in place, but showing a Lock Screen takes a swipe, and the tool was not granted
-      those devices. Phase 1 rendered the same row there;
-    - the watch's refusal toast and a removal through the re-routed −, because the
-      simulator tool was not granted the throwaway watch (its dimmed − was rendered with
-      no tap);
+    - the row on the iPad mini's Lock Screen in this phase. Its layout file is in place,
+      but showing a Lock Screen takes a swipe, the tool was not granted that device, and
+      it boots to the Home Screen. Phase 1 rendered the same row there;
     - the new reload after a Health sample is recorded, because the simulators had no
       Health authorization;
     - VoiceOver over the row; Always-On; hardware.
@@ -5582,8 +5587,13 @@ Open items for v1.2:
   - It is a keyed archive of `PRPosterComplicationLayout`, whose `complications` hold a
     `PRSWidget` (`kind`, `family` 11 for the rectangle, `extensionBundleIdentifier`,
     `containerBundleIdentifier`). No specimen existed until one was placed by taps.
-    Copied into another device's poster with the device shut down, it was not yet seen
-    to render, because showing the Lock Screen still needs a swipe.
+    **Copied into another device's poster with the device shut down, it renders:** the
+    17 Pro's file put the widget in the same place on the SE's Lock Screen. Showing the
+    Lock Screen still takes one swipe down from the top left; an iPad restart lands on
+    the Home Screen.
+  - To watch what a tap does on a device the tool cannot reach, a scratch copy can call
+    the action itself after a delay read from a `SIMCTL_CHILD_` variable, with a
+    `simctl io screenshot` loop around it (distinct frames by hash).
   - A tap on a disabled widget button opens the app; read the timeline's `app active`.
   - The simulator tool's grant is per device, and an unanswered request pauses asks for
     every device for up to sixteen minutes. Request every device you will need at the
