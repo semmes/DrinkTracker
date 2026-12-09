@@ -1,33 +1,36 @@
 import Foundation
 
-/// The home-screen widget's row (`QuickLogWidget`, ADR-0057 and its
-/// amendment): the day's count over its words, and the ＋ — and on the
-/// medium family, the − before it (ADR-0062).
+/// The home-screen widget's layout (`QuickLogWidget`, ADR-0057 and its
+/// amendment, ADR-0062 and its amendment): the day's count over its words,
+/// with the ＋ and the −.
 ///
-/// The small family is not one size. iOS 26 gives it from 146pt on an iPhone
-/// SE to 176.67 on a 17 Pro Max, and draws the content inside margins that
-/// grow with it, so the content is 114 to 138pt wide. The row as it was built
-/// left the words the content less the ＋ and *two* gaps of 12, because the
-/// Spacer that pushed the ＋ to the trailing edge keeps a gap on each side of
-/// itself: 38 to 62pt. "drinks today" is 64.5pt on one line — 74.7 on the
-/// Plus and Pro Max phones, which draw the widget's text larger — so on every
-/// iPhone iOS 26 supports the words were cut short or shrunk: "drinks tod…" in
-/// the owner's screenshot from a 17 Pro-size simulator.
+/// **The medium family** is a row: the count's column, then the − and the ＋,
+/// 60pt discs one 12pt gap apart.
 ///
-/// The count and the ＋ keep their sizes, so the words give: they take the
-/// whole column beside the ＋ — the Spacer goes, and its second gap with it —
-/// and they may take a second line. They wrap before they shrink, and the
-/// floor stays 0.8. Where the words fit on one line, which is every medium
-/// widget, nothing moves.
+/// **The small family** is not one size. iOS 26 gives it from 146pt on an
+/// iPhone SE to 176.67 on a 17 Pro Max, and draws the content inside margins
+/// that grow with it, so the content is a square 114 to 138pt across. Until
+/// 2026-12-09 it was a row too, the ＋ beside the count, and the count's column
+/// was the content less the ＋ and a gap, 50 to 74pt: "drinks today" (64.5pt
+/// on one line, 74.7 on the Plus and Pro Max phones, which draw the widget's
+/// text larger) took two lines, and every count from 20 shrank on an SE
+/// (ADR-0057 and its amendment). Beside the count the row cannot hold a −
+/// as well on any iPhone, so the small family now puts the count and its
+/// words across the top, on one line and the whole width, and the − and the
+/// ＋ in a row beneath, 44pt each, at the leading and trailing edges (the
+/// owner's option B, ADR-0062's amendment). The − stands well away from where
+/// the ＋ used to be, so a tap from habit there never removes a drink.
 ///
 /// Arithmetic only, and here rather than in the widget so it is pinned at
-/// tier 1 against every iPhone's real width; most of those widths can only
-/// be seen on hardware or a simulator of that size. Points throughout.
+/// tier 1 against every iPhone's real size; most of those sizes can only be
+/// seen on hardware or a simulator of that size. Points throughout.
 public enum QuickLogWidgetRow {
-  /// The ＋'s disc on the small family, a touch target, unchanged.
-  public static let smallPlusSide: Double = 52
+  /// The small family's − and ＋: 44pt discs, Apple's minimum touch target,
+  /// in a row under the count and its words (ADR-0062's amendment). The ＋
+  /// was 52pt beside the count until 2026-12-09.
+  public static let smallButtonSide: Double = 44
 
-  /// …and on the medium, unchanged.
+  /// The medium's ＋, unchanged.
   public static let mediumPlusSide: Double = 60
 
   /// The medium family's −, the ＋'s twin (ADR-0062): the same 60pt disc,
@@ -38,15 +41,40 @@ public enum QuickLogWidgetRow {
   /// stepper gives its − at zero.
   public static let dimmedMinusOpacity: Double = 0.4
 
-  /// Whether a family draws the −. The medium does. The small family does
-  /// not yet: beside the count, its row cannot hold a second disc on any
-  /// iPhone — at the ＋'s own 52pt and 12pt gap the count's column would be
-  /// −14 to 10pt, and even at 44pt discs and 4pt gaps the SE's 18pt would be
-  /// under "drinks" at its floor — and how it should is the owner's question
-  /// (ADR-0062; the tests pin the arithmetic).
-  public static func drawsMinus(isSmall: Bool) -> Bool { !isSmall }
+  /// Whether the − and the ＋ stand in a row under the count and its words
+  /// rather than beside them. On the small family they do: beside the count
+  /// its row cannot hold a second disc on any iPhone — at the ＋'s former
+  /// 52pt and the 12pt gap the count's column would be −14 to 10pt, and even
+  /// at 44pt discs and 4pt gaps the SE's 18pt would be under "drinks" at its
+  /// floor. The medium has the width for both beside the count.
+  public static func buttonsUnderWords(isSmall: Bool) -> Bool { isSmall }
 
-  /// Between the count's column and the ＋: the row's own spacing, unchanged.
+  /// The ＋'s side in the family the widget is drawn in.
+  public static func plusSide(isSmall: Bool) -> Double {
+    isSmall ? smallButtonSide : mediumPlusSide
+  }
+
+  /// The −'s side in the family the widget is drawn in.
+  public static func minusSide(isSmall: Bool) -> Double {
+    isSmall ? smallButtonSide : mediumMinusSide
+  }
+
+  /// The least space the small family leaves between the − and the ＋, side
+  /// by side at its leading and trailing edges. Every iPhone's small widget
+  /// leaves far more: 25.95pt on an SE.
+  public static let smallButtonMinimumSpacing: Double = 4
+
+  /// The least space between the small family's words and its buttons. None:
+  /// the space between them stretches on every widget larger than an SE's,
+  /// and on an SE's the layout fits only without it (the tests' heights).
+  public static let smallRowMinimumSpacing: Double = 0
+
+  /// The small family's words take one line: with the whole width they fit
+  /// one at full size on every iPhone, even at the largest text the widget
+  /// draws, and a second line would only push the buttons down.
+  public static let smallWordsLineLimit = 1
+
+  /// Between the medium's count column and its buttons: the row's spacing.
   public static let gap: Double = 12
 
   /// The floor the words may shrink to. Wrapping comes first; this is what is
@@ -54,14 +82,16 @@ public enum QuickLogWidgetRow {
   /// column is at any text size the widget draws (the tests' table).
   public static let minimumScale: Double = 0.8
 
-  /// "drinks" over "today", on a small widget too narrow for one line. The
-  /// medium family never needs the second line, so it never takes it.
+  /// The medium family's words: two lines allowed, as ADR-0057 built the row,
+  /// though no medium widget ever needs the second.
   public static let wordsLineLimit = 2
 
   /// The count is one line, never broken over two (ADR-0057's amendment of
-  /// 2026-09-26). It shares the words' column, and a small widget's column is
-  /// 50 to 74pt: before, every count from 20 on an iPhone SE drew as "…",
-  /// and 100 on every other iPhone as "1…".
+  /// 2026-09-26): before, when a small widget's column was 50 to 74pt, every
+  /// count from 20 on an iPhone SE drew as "…", and 100 on every other iPhone
+  /// as "1…". With the whole width the small family's count is full size to
+  /// three digits on every iPhone, and by the digits' measured advances to
+  /// four (the tests' table; 8000 leaves an SE 0.44pt).
   public static let countLineLimit = 1
 
   /// The floor the count may shrink to where it is wider than its column:
@@ -86,21 +116,11 @@ public enum QuickLogWidgetRow {
     return scale >= countMinimumScale ? scale : nil
   }
 
-  /// The ＋'s side in the family the widget is drawn in.
-  public static func plusSide(isSmall: Bool) -> Double {
-    isSmall ? smallPlusSide : mediumPlusSide
-  }
-
-  /// What the row as it was left the words: the content less the ＋ and two
-  /// gaps — the Spacer between them keeps one on each side of itself.
-  public static func spacerRowColumn(forContentWidth width: Double, isSmall: Bool) -> Double {
-    width - plusSide(isSmall: isSmall) - 2 * gap
-  }
-
-  /// What the row leaves the words now: everything but the ＋ and its one
-  /// gap, and on the medium the − and its gap too.
+  /// What the layout leaves the count and its words across: on the small
+  /// family the whole content, since the buttons are beneath; on the medium
+  /// everything but the − and the ＋ and their two gaps.
   public static func wordsColumn(forContentWidth width: Double, isSmall: Bool) -> Double {
-    let minus = drawsMinus(isSmall: isSmall) ? mediumMinusSide + gap : 0
-    return width - plusSide(isSmall: isSmall) - gap - minus
+    if buttonsUnderWords(isSmall: isSmall) { return width }
+    return width - minusSide(isSmall: isSmall) - gap - plusSide(isSmall: isSmall) - gap
   }
 }

@@ -12,12 +12,13 @@ import WidgetKit
 /// (ADR-0009's amendment, ADR-0034), and the widget follows
 /// the same count-first model — one mental model on both surfaces.
 ///
-/// The medium family has a − beside the ＋ (ADR-0062): it removes today's
-/// newest drink when Health does not own it — the watch's rule, ADR-0043 —
-/// and is dimmed otherwise, because a drink the app has already mirrored to
-/// Health carries a sample only the app can retire. The small family has no −
-/// yet: its row cannot hold a second disc beside the count on any iPhone, and
-/// how it should is the owner's question (ADR-0062).
+/// Both families have a − (ADR-0062): it removes today's newest drink when
+/// Health does not own it — the watch's rule, ADR-0043 — and is dimmed
+/// otherwise, because a drink the app has already mirrored to Health carries
+/// a sample only the app can retire. On the medium it stands before the ＋.
+/// On the small family the count and its words go across the top and the −
+/// and the ＋ in a row beneath, because beside the count the row cannot hold a
+/// second disc on any iPhone (the owner's option B, ADR-0062's amendment).
 ///
 /// Tone matches the rest of the app: today's numbers and nothing else. No goal,
 /// no streak, no colour that reads as a verdict.
@@ -45,7 +46,7 @@ struct QuickLogEntry: TimelineEntry {
   let total: Double
   let region: Region
   /// The store could not be read, so there is no count to show. Drawn as the
-  /// drop glyph and the words with no figure and no ＋ — never as a zero,
+  /// drop glyph and the words with no figure, no ＋ and no − — never as a zero,
   /// which would be indistinguishable from a day with nothing logged
   /// (ADR-0004, ADR-0047; the watch complication's Phase 6 treatment).
   var isUnavailable = false
@@ -173,11 +174,18 @@ struct QuickLogWidgetView: View {
     QuickLogWidgetRow.plusSide(isSmall: family == .systemSmall)
   }
 
-  /// The words under the count. On a small widget they may take a second line
-  /// and wrap before they shrink (ADR-0057): iOS 26 gives the small family
-  /// 114 to 138pt of content, and "drinks today" on one line needed more than
-  /// the row left it on every iPhone — "drinks tod…" on a 17 Pro. The medium
-  /// family never needs the second line.
+  private var minusSide: CGFloat {
+    QuickLogWidgetRow.minusSide(isSmall: family == .systemSmall)
+  }
+
+  /// The ＋'s and the −'s glyph: the same size, so the pair reads as one
+  /// control. 20 on the small family's 44pt discs, 24 on the medium's 60.
+  private var buttonGlyphSize: CGFloat { family == .systemSmall ? 20 : 24 }
+
+  /// The words under the count in the row layout: the medium's, and either
+  /// family's unavailable state. Two lines are allowed, as ADR-0057 built the
+  /// small family's row, and none of these needs the second. The small
+  /// family's own layout gives its words one line and the whole width.
   private func unitWords(_ words: LocalizedStringKey) -> some View {
     Text(words)
       .font(.caption2)
@@ -190,12 +198,16 @@ struct QuickLogWidgetView: View {
     .system(size: numeralSize, weight: .semibold, design: .rounded)
   }
 
-  /// The day's count, on one line. Where it is wider than its column — from
-  /// 20 on an iPhone SE, from 100 on every small widget — it shrinks, to 0.6
-  /// at the least, the floor Today's hero, the watch counter and the
-  /// complication use (ADR-0057's amendment). It used to break over two lines
-  /// where the widget had the height and be cut short where it did not: "…"
-  /// for every count from 20 on an SE, "1…" for 100 on the other phones.
+  /// The day's count, on one line. Where it is wider than its column it
+  /// shrinks, to 0.6 at the least, the floor Today's hero, the watch counter
+  /// and the complication use (ADR-0057's amendment). It used to break over
+  /// two lines where the widget had the height and be cut short where it did
+  /// not: "…" for every count from 20 on an SE, "1…" for 100 on the other
+  /// phones, when the small family's count shared a column with the ＋. Since
+  /// ADR-0062's amendment it has the small widget's whole width, where every
+  /// count to three digits fits at full size on every iPhone, and by the
+  /// digits' measured advances every count to four digits too, with as little
+  /// as 0.44pt to spare on an SE.
   ///
   /// A count that fits is drawn exactly as it always was. One that does not
   /// keeps its full-size line: it is drawn over a hidden "0" as wide as the
@@ -228,6 +240,47 @@ struct QuickLogWidgetView: View {
   }
 
   var body: some View {
+    if QuickLogWidgetRow.buttonsUnderWords(isSmall: family == .systemSmall) && !entry.isUnavailable {
+      smallLayout
+    } else {
+      rowLayout
+    }
+  }
+
+  /// The small family (ADR-0062's amendment, the owner's option B): the count
+  /// and its words across the top, on one line and the whole width, and the −
+  /// and the ＋ in a row beneath at the leading and trailing edges. Beside the
+  /// count, its row cannot hold a second disc on any iPhone; and stacking the
+  /// − under the ＋ (option A) put the − where the ＋ used to be, so a tap from
+  /// habit removed a drink. Here the − is nowhere near the old ＋.
+  private var smallLayout: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      VStack(alignment: .leading, spacing: 2) {
+        countFigure
+        Text(countLabel)
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+          .lineLimit(QuickLogWidgetRow.smallWordsLineLimit)
+          .minimumScaleFactor(QuickLogWidgetRow.minimumScale)
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel(accessibilityCountLabel)
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      Spacer(minLength: QuickLogWidgetRow.smallRowMinimumSpacing)
+
+      HStack(spacing: 0) {
+        removeButton
+        Spacer(minLength: QuickLogWidgetRow.smallButtonMinimumSpacing)
+        logButton
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  /// The medium family's row, and either family's unavailable state, which
+  /// has no buttons.
+  private var rowLayout: some View {
     HStack(alignment: .center, spacing: QuickLogWidgetRow.gap) {
       VStack(alignment: .leading, spacing: 2) {
         if entry.isUnavailable {
@@ -269,26 +322,24 @@ struct QuickLogWidgetView: View {
       // tap that logs a duplicate (the complication's rule, Phase 6). The −
       // likewise: it would remove a drink nobody can see go.
       if !entry.isUnavailable {
-        if QuickLogWidgetRow.drawsMinus(isSmall: family == .systemSmall) {
-          removeButton
-        }
+        removeButton
         logButton
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
   }
 
-  /// The medium family's −, the ＋'s twin: today's newest drink, when Health
-  /// does not own it (ADR-0062), decided again from the store at the tap.
-  /// Dimmed and disabled when there is nothing it may remove — an empty day,
-  /// or a newest drink that carries a Health sample or mirrors another app's —
-  /// at the opacity Today's stepper gives its − at zero, so the row keeps its
-  /// shape whatever the count.
+  /// The −, the ＋'s twin: today's newest drink, when Health does not own it
+  /// (ADR-0062), decided again from the store at the tap. Dimmed and disabled
+  /// when there is nothing it may remove — an empty day, or a newest drink
+  /// that carries a Health sample or mirrors another app's — at the opacity
+  /// Today's stepper gives its − at zero, so the widget keeps its shape
+  /// whatever the count.
   private var removeButton: some View {
     Button(intent: RemoveOneDrinkIntent()) {
       Image(systemName: "minus")
-        .font(.system(size: 24, weight: .semibold))
-        .frame(width: QuickLogWidgetRow.mediumMinusSide, height: QuickLogWidgetRow.mediumMinusSide)
+        .font(.system(size: buttonGlyphSize, weight: .semibold))
+        .frame(width: minusSide, height: minusSide)
         .background(.quaternary, in: .circle)
         .contentShape(.circle)
     }
@@ -304,7 +355,7 @@ struct QuickLogWidgetView: View {
     // handling entirely, which cost real debugging time once.
     Button(intent: LogOneDrinkIntent()) {
       Image(systemName: "plus")
-        .font(.system(size: family == .systemSmall ? 22 : 24, weight: .semibold))
+        .font(.system(size: buttonGlyphSize, weight: .semibold))
         .frame(width: plusSide, height: plusSide)
         .background(.quaternary, in: .circle)
         .contentShape(.circle)
@@ -316,6 +367,13 @@ struct QuickLogWidgetView: View {
 }
 
 #Preview(as: .systemMedium) {
+  QuickLogWidget()
+} timeline: {
+  QuickLogEntry.placeholder
+  QuickLogEntry.unavailable(at: .now, region: .unitedStates)
+}
+
+#Preview(as: .systemSmall) {
   QuickLogWidget()
 } timeline: {
   QuickLogEntry.placeholder
