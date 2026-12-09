@@ -1,7 +1,8 @@
 import Foundation
 
 /// The home-screen widget's row (`QuickLogWidget`, ADR-0057 and its
-/// amendment): the day's count over its words, and the ＋.
+/// amendment): the day's count over its words, and the ＋ — and on the
+/// medium family, the − before it (ADR-0062).
 ///
 /// The small family is not one size. iOS 26 gives it from 146pt on an iPhone
 /// SE to 176.67 on a 17 Pro Max, and draws the content inside margins that
@@ -28,6 +29,22 @@ public enum QuickLogWidgetRow {
 
   /// …and on the medium, unchanged.
   public static let mediumPlusSide: Double = 60
+
+  /// The medium family's −, the ＋'s twin (ADR-0062): the same 60pt disc,
+  /// before it, one gap apart.
+  public static let mediumMinusSide: Double = 60
+
+  /// The −'s opacity while there is nothing it may remove: the 0.4 Today's
+  /// stepper gives its − at zero.
+  public static let dimmedMinusOpacity: Double = 0.4
+
+  /// Whether a family draws the −. The medium does. The small family does
+  /// not yet: beside the count, its row cannot hold a second disc on any
+  /// iPhone — at the ＋'s own 52pt and 12pt gap the count's column would be
+  /// −14 to 10pt, and even at 44pt discs and 4pt gaps the SE's 18pt would be
+  /// under "drinks" at its floor — and how it should is the owner's question
+  /// (ADR-0062; the tests pin the arithmetic).
+  public static func drawsMinus(isSmall: Bool) -> Bool { !isSmall }
 
   /// Between the count's column and the ＋: the row's own spacing, unchanged.
   public static let gap: Double = 12
@@ -80,8 +97,10 @@ public enum QuickLogWidgetRow {
     width - plusSide(isSmall: isSmall) - 2 * gap
   }
 
-  /// What the row leaves the words now: everything but the ＋ and its one gap.
+  /// What the row leaves the words now: everything but the ＋ and its one
+  /// gap, and on the medium the − and its gap too.
   public static func wordsColumn(forContentWidth width: Double, isSmall: Bool) -> Double {
-    width - plusSide(isSmall: isSmall) - gap
+    let minus = drawsMinus(isSmall: isSmall) ? mediumMinusSide + gap : 0
+    return width - plusSide(isSmall: isSmall) - gap - minus
   }
 }

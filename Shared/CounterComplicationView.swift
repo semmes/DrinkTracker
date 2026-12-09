@@ -35,8 +35,10 @@ struct CounterComplicationMetrics {
 /// on the Lock Screen, ADR-0061): today's count in the day's band on every
 /// family — one tile on the rectangular card and in the circular slot, a disc
 /// in the watch's corner — with the sitting's dots on the watch's card while a
-/// session runs and the watch's own "Show session pace" is on, and a ＋ there
-/// that logs one drink through `LogOneDrinkIntent` without opening the app.
+/// session runs and the watch's own "Show session pace" is on, and a ＋ on the
+/// card that logs one drink without opening the app — `LogOneDrinkIntent` on
+/// the watch, `LockScreenLogOneDrinkIntent` on the Lock Screen, where the card
+/// also carries a − on a day with a drink (ADR-0062).
 ///
 /// Every count is `.privacySensitive()`, and redacted — the watch off the
 /// wrist, a locked phone — each family shows the drop glyph and the plural
@@ -148,8 +150,8 @@ struct CounterComplicationView: View {
   }
 
   /// The card: the tile, the unit word, the sitting's dots while one runs and
-  /// the watch's switch shows it, and the ＋ that runs `LogOneDrinkIntent` —
-  /// parameterless, so it structurally cannot repeat the home-screen dispatch
+  /// the watch's switch shows it, and the ＋ (`plusButton`, the host's own
+  /// intent) — parameterless, so it structurally cannot repeat the home-screen dispatch
   /// bug a promptable parameter once caused (the watch plan, Phase 6).
   ///
   /// The real family is about 177 × 80pt on a 46mm watch, not the 264 × 118
@@ -167,65 +169,161 @@ struct CounterComplicationView: View {
   /// of its contexts — is drawn exactly as it always was. The width is the
   /// system's, so it is read, never assumed. Every box the Lock Screen gives
   /// is narrow, 136 to 158pt (`LockScreenCard`).
+  ///
+  /// On the Lock Screen, a day with a drink draws the row instead (ADR-0062):
+  /// − · tile · ＋ over one line of the day's words, the − removing today's
+  /// newest drink when Health does not own it and dimmed when it does. An empty
+  /// day, a day recorded as no alcohol and every figureless state keep the
+  /// face's card, with nothing to remove (`LockScreenCard.drawsRow`). The
+  /// watch's card has no −; its path below is the face's, unchanged.
   private var rectangular: some View {
     GeometryReader { card in
-      let isNarrow = ComplicationCard.isNarrow(contentWidth: card.size.width)
-
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: isNarrow ? ComplicationCard.narrowGap : ComplicationCard.gap) {
-          tile(side: ComplicationTile.cardSide)
-            // The words beside it carry the count to VoiceOver; the tile would
-            // otherwise speak it a second time, which the circular and corner
-            // families avoid by being one element.
-            .accessibilityHidden(true)
-
-          Text(showsMarker ? "Recorded as no alcohol today" : unitWordToday)
-            .font(.system(size: wordsSize(forCardWidth: card.size.width)))
-            .foregroundStyle(.secondary)
-            .lineLimit(ComplicationCard.lineLimit(isMarker: showsMarker, isNarrow: isNarrow))
-            .minimumScaleFactor(ComplicationCard.minimumScale)
-            // Narrow, the words fill the column themselves, so the Spacer —
-            // and the second gap it keeps — can go.
-            .frame(maxWidth: isNarrow ? .infinity : nil, alignment: .leading)
-            .accessibilityLabel(spokenLabel)
-
-          if !isNarrow {
-            Spacer(minLength: 0)
-          }
-
-          // No `.buttonStyle(.plain)` — in a widget that suppresses interaction
-          // handling entirely (the home-screen widget's lesson). No ＋ while
-          // the store cannot be opened: the intent would fail against it.
-          if !entry.isUnavailable {
-            Button(intent: LogOneDrinkIntent()) {
-              Image(systemName: "plus")
-                .font(.system(size: metrics.plusGlyphSize, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: ComplicationCard.plusSide, height: ComplicationCard.plusSide)
-                .background(plusGround, in: .circle)
-                .contentShape(.circle)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Log one drink")
-          }
-        }
-
-        #if os(watchOS)
-        if let session = entry.session {
-          let row = SessionPace.dotRow(forCount: session.count)
-          SessionDots(
-            count: isFigureless ? SessionPace.dotMaximum : row.dots,
-            band: entry.sessionBand,
-            ringed: entry.sessionBand == nil || isFigureless,
-            size: 6, gap: 4
-          )
-          .accessibilityHidden(true)
-        }
-        #endif
+      #if os(iOS)
+      if LockScreenCard.drawsRow(
+        drinkCount: entry.drinkCount, isMarked: isMarked, isFigureless: isFigureless,
+        contentWidth: card.size.width
+      ) {
+        removalRow(contentWidth: card.size.width)
+      } else {
+        faceCard(card)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      #else
+      faceCard(card)
+      #endif
     }
     .containerBackground(.fill.tertiary, for: .widget)
+  }
+
+  /// The face's card: tile · words · ＋ — on the watch always, on the Lock
+  /// Screen whenever there is nothing to remove.
+  private func faceCard(_ card: GeometryProxy) -> some View {
+    let isNarrow = ComplicationCard.isNarrow(contentWidth: card.size.width)
+
+    return VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: isNarrow ? ComplicationCard.narrowGap : ComplicationCard.gap) {
+        tile(side: ComplicationTile.cardSide)
+          // The words beside it carry the count to VoiceOver; the tile would
+          // otherwise speak it a second time, which the circular and corner
+          // families avoid by being one element.
+          .accessibilityHidden(true)
+
+        Text(showsMarker ? "Recorded as no alcohol today" : unitWordToday)
+          .font(.system(size: wordsSize(forCardWidth: card.size.width)))
+          .foregroundStyle(.secondary)
+          .lineLimit(ComplicationCard.lineLimit(isMarker: showsMarker, isNarrow: isNarrow))
+          .minimumScaleFactor(ComplicationCard.minimumScale)
+          // Narrow, the words fill the column themselves, so the Spacer —
+          // and the second gap it keeps — can go.
+          .frame(maxWidth: isNarrow ? .infinity : nil, alignment: .leading)
+          .accessibilityLabel(spokenLabel)
+
+        if !isNarrow {
+          Spacer(minLength: 0)
+        }
+
+        // No ＋ while the store cannot be opened: the intent would fail
+        // against it.
+        if !entry.isUnavailable {
+          plusButton
+        }
+      }
+
+      #if os(watchOS)
+      if let session = entry.session {
+        let row = SessionPace.dotRow(forCount: session.count)
+        SessionDots(
+          count: isFigureless ? SessionPace.dotMaximum : row.dots,
+          band: entry.sessionBand,
+          ringed: entry.sessionBand == nil || isFigureless,
+          size: 6, gap: 4
+        )
+        .accessibilityHidden(true)
+      }
+      #endif
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  #if os(iOS)
+  /// The Lock Screen's row: − · tile · ＋, three 44s, over one line of the
+  /// day's words centred under them — the layout the owner kept on Phase 0's
+  /// renders, at the 30pt numeral and 28pt glyphs. The gaps are 4pt where the
+  /// box holds 140 and 2 in the iPad mini's 136; the row runs a little past
+  /// the shorter boxes' height into the layout inset, which the system draws
+  /// rather than clips (`LockScreenCard`, rendered on the SE and the iPad mini).
+  private func removalRow(contentWidth width: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: LockScreenCard.rowWordsSpacing) {
+      HStack(spacing: LockScreenCard.rowGap(forContentWidth: width)) {
+        minusButton
+        tile(side: ComplicationTile.cardSide)
+          // The words carry the count to VoiceOver, as on the face's card.
+          .accessibilityHidden(true)
+        plusButton
+      }
+      Text(unitWordToday)
+        .font(.system(size: LockScreenCard.wordsSize))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(ComplicationCard.minimumScale)
+        .frame(width: LockScreenCard.rowWidth(forContentWidth: width), alignment: .center)
+        .accessibilityLabel(spokenLabel)
+        // The count first, then the two buttons, rather than "Remove one
+        // drink" before the reader has heard what there is to remove.
+        .accessibilitySortPriority(1)
+    }
+    .accessibilityElement(children: .contain)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  /// The −: today's newest drink, when Health does not own it, through the
+  /// Lock Screen's own intent (ADR-0062) — decided again from the store at the
+  /// tap. Dimmed and disabled when the timeline read a drink it may not remove:
+  /// the glyph in tertiary ink at half opacity, 1.51:1 on its disc on a dark
+  /// wallpaper (Phase 0's measurement of exactly this treatment) — plainly
+  /// inactive, which is what it is for. No toast: a widget has none, so the
+  /// count is the receipt and the dimmed disc the refusal (ADR-0043's cost).
+  private var minusButton: some View {
+    Button(intent: LockScreenRemoveOneDrinkIntent()) {
+      Image(systemName: "minus")
+        // The ＋'s glyph size: the two discs are one pair.
+        .font(.system(size: metrics.plusGlyphSize, weight: .semibold))
+        .foregroundStyle(entry.canRemove ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tertiary))
+        .frame(width: ComplicationCard.plusSide, height: ComplicationCard.plusSide)
+        .background(plusGround, in: .circle)
+        .opacity(entry.canRemove ? 1 : 0.5)
+        .contentShape(.circle)
+    }
+    .buttonStyle(.borderless)
+    .disabled(!entry.canRemove)
+    .accessibilityLabel("Remove one drink")
+  }
+  #endif
+
+  /// The ＋. On the Lock Screen it is the Lock Screen's own intent, so its
+  /// breadcrumbs say which surface ran (ADR-0062); on the watch's card, the
+  /// counter's mirror as always. No `.buttonStyle(.plain)` — in a widget that
+  /// suppresses interaction handling entirely (the home-screen widget's
+  /// lesson).
+  @ViewBuilder
+  private var plusButton: some View {
+    #if os(iOS)
+    Button(intent: LockScreenLogOneDrinkIntent()) { plusGlyph }
+      .buttonStyle(.borderless)
+      .accessibilityLabel("Log one drink")
+    #else
+    Button(intent: LogOneDrinkIntent()) { plusGlyph }
+      .buttonStyle(.borderless)
+      .accessibilityLabel("Log one drink")
+    #endif
+  }
+
+  private var plusGlyph: some View {
+    Image(systemName: "plus")
+      .font(.system(size: metrics.plusGlyphSize, weight: .semibold))
+      .foregroundStyle(.white)
+      .frame(width: ComplicationCard.plusSide, height: ComplicationCard.plusSide)
+      .background(plusGround, in: .circle)
+      .contentShape(.circle)
   }
 
   // MARK: Parts

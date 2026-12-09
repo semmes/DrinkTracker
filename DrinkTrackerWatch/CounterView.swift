@@ -616,7 +616,10 @@ struct CounterView: View {
   }
 
   /// Removes today's newest entry when the watch may (ADR-0043); otherwise
-  /// refuses, and says why once, in the hint's slot.
+  /// refuses, and says why once, in the hint's slot. The decision is the
+  /// repository's, read from the store at the tap — the one implementation the
+  /// phone's widgets share (ADR-0062); what the wrist feels and reads stays
+  /// here.
   private func removeNewest() {
     let context = modelContext
     enqueue {
@@ -625,15 +628,16 @@ struct CounterView: View {
       // saved" like any other write here — never an empty day refused in
       // silence, and never the acknowledging haptic for a drink still there.
       do {
-        let today = try repository.drinksOrThrow(on: Date())
-        guard let target = LoggedDrink.removableNewest(in: today, on: Date()) else {
+        switch try repository.removeRemovableNewest(on: Date()) {
+        case .removed:
+          WatchHaptics.acknowledged()
+          WidgetCenter.shared.reloadAllTimelines()
+        case .keptByHealth:
           WatchHaptics.refused()
-          if !today.isEmpty { show(.removeOnPhone) }
-          return
+          show(.removeOnPhone)
+        case .nothingToday:
+          WatchHaptics.refused()
         }
-        try repository.deleteOrThrow(id: target.id)
-        WatchHaptics.acknowledged()
-        WidgetCenter.shared.reloadAllTimelines()
       } catch {
         Diagnostics.record("watch − failed: \(error)")
         WatchHaptics.refused()

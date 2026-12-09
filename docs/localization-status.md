@@ -96,8 +96,15 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **558 keys across six catalogs** — 404 app, 37 widget, 28 core, 4
-shortcuts, 50 watch app, 35 complication (re-counted 2026-12-07 after the Lock Screen
+Current: **561 keys across six catalogs** — 405 app, 39 widget, 28 core, 4
+shortcuts, 50 watch app, 35 complication (re-counted 2026-12-08 after the Lock Screen
+widget's Phase 2, ADR-0062: "Remove one drink", the −'s spoken label, into the widget
+catalog, and "Remove One Drink", the title of the two non-discoverable remove intents,
+into the widget and app catalogs, since `Shared/LogDrinkIntent.swift` compiles into
+both; none out, none changed; synced from a fresh full generic build into scratch copies
+and diffed, and both watch catalogs, synced the same way, came out unchanged. The new
+keys carry no translator comment, since sync added them. The count before that was 558,
+404 app and 37 widget, re-counted 2026-12-07 after the Lock Screen
 widget's Phase 1, ADR-0061: two widget keys in, "Recorded as no alcohol" — the Lock
 Screen's inline marker, new — and "Recorded as no alcohol today", which the
 complication's view brings with it into the iOS widget extension; none out, none

@@ -50,8 +50,10 @@ public enum BundleIdentity {
   /// app itself, otherwise the suffixes it carries past the host — `Widget`,
   /// `watchkitapp`, `watchkitapp.Widget`.
   ///
-  /// Each device keeps its own App Group, so on a phone `Widget` can only be
-  /// the home-screen widget and on a watch only the complication.
+  /// Each device keeps its own App Group, so on a phone `Widget` is the widget
+  /// extension — the Home Screen widget and, since ADR-0061, the Lock Screen
+  /// widget, which an intent's own tag tells apart (ADR-0062) — and on a watch
+  /// `watchkitapp.Widget` is the complication.
   public static func processLabel(bundleID: String) -> String {
     let host = hostBundleID(from: bundleID)
     guard bundleID.count > host.count, bundleID.hasPrefix(host) else { return "app" }

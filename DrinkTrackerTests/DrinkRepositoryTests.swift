@@ -54,6 +54,83 @@ struct DrinkRepositoryTests {
     try context.fetch(FetchDescriptor<DrinkEntry>())
   }
 
+  // MARK: - The counter's − (ADR-0043, ADR-0062)
+
+  // `removeRemovableNewest` is the one implementation of the − for the watch's
+  // counter and the phone's two widgets. Noon today, so no case sits near a
+  // day boundary.
+  private var noon: Date {
+    Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 60 * 60)
+  }
+
+  @Test("− on a day with no drink removes nothing, and leaves other days alone")
+  func removalOnAnEmptyDay() throws {
+    let yesterday = drink(at: noon.addingTimeInterval(-24 * 60 * 60))
+    try repository.saveOrThrow(yesterday)
+
+    #expect(try repository.removeRemovableNewest(on: noon) == .nothingToday)
+    #expect(try allEntries().map(\.logged.id) == [yesterday.id])
+  }
+
+  @Test("− keeps a newest drink that carries a Health sample, and the drink before it")
+  func removalKeepsASampledNewest() throws {
+    let older = drink(at: noon.addingTimeInterval(-60))
+    let newest = drink(at: noon, sample: UUID())
+    try repository.saveOrThrow(older)
+    try repository.saveOrThrow(newest)
+
+    #expect(try repository.removeRemovableNewest(on: noon) == .keptByHealth(newest))
+    #expect(Set(try allEntries().map(\.logged.id)) == [older.id, newest.id])
+  }
+
+  @Test("− keeps a newest drink that mirrors another app's Health record")
+  func removalKeepsAnImportedNewest() throws {
+    let older = drink(at: noon.addingTimeInterval(-60))
+    let imported = LoggedDrink.importedFromHealth(sampleID: UUID(), count: 1, loggedAt: noon)
+    try repository.saveOrThrow(older)
+    try repository.saveOrThrow(imported)
+
+    #expect(try repository.removeRemovableNewest(on: noon) == .keptByHealth(imported))
+    #expect(Set(try allEntries().map(\.logged.id)) == [older.id, imported.id])
+  }
+
+  @Test("− removes a removable newest drink and leaves the older sampled one, whatever the order they were saved in")
+  func removalTakesTheNewestOnly() throws {
+    for newestFirst in [false, true] {
+      for entry in try allEntries() { context.delete(entry) }
+      try context.save()
+      let sampled = drink(at: noon.addingTimeInterval(-60), sample: UUID())
+      let newest = drink(at: noon)
+      for item in newestFirst ? [newest, sampled] : [sampled, newest] {
+        try repository.saveOrThrow(item)
+      }
+
+      #expect(try repository.removeRemovableNewest(on: noon) == .removed(newest), "newest first: \(newestFirst)")
+      #expect(try allEntries().map(\.logged.id) == [sampled.id], "newest first: \(newestFirst)")
+    }
+  }
+
+  @Test("A second − stops at the sampled drink rather than reaching past it")
+  func removalNeverSkips() throws {
+    let oldest = drink(at: noon.addingTimeInterval(-120))
+    let sampled = drink(at: noon.addingTimeInterval(-60), sample: UUID())
+    let newest = drink(at: noon)
+    for item in [oldest, sampled, newest] { try repository.saveOrThrow(item) }
+
+    #expect(try repository.removeRemovableNewest(on: noon) == .removed(newest))
+    #expect(try repository.removeRemovableNewest(on: noon) == .keptByHealth(sampled))
+    #expect(Set(try allEntries().map(\.logged.id)) == [oldest.id, sampled.id])
+  }
+
+  @Test("− answers with the drink as it was stored")
+  func removalReturnsTheStoredDrink() throws {
+    let stored = drink(at: noon, type: .wine, ounces: 5, abv: 12)
+    try repository.saveOrThrow(stored)
+
+    #expect(try repository.removeRemovableNewest(on: noon) == .removed(stored))
+    #expect(try allEntries().isEmpty)
+  }
+
   // MARK: - Overwrite by id
 
   @Test("Saving a new drink inserts one entry")

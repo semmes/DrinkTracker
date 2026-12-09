@@ -166,12 +166,62 @@ struct QuickLogWidgetRowTests {
     }
   }
 
-  @Test("The medium family never needs the second line, even at the largest text")
+  @Test("The medium family never needs the second line, even at the largest text, beside the −")
   func mediumIsOneLine() {
     let column = QuickLogWidgetRow.wordsColumn(forContentWidth: narrowestMedium, isSmall: false)
-    let expected: Double = 214.95
+    // 286.95 less the − and the ＋, 60 each, and their two gaps (ADR-0062);
+    // 214.95 before the −.
+    let expected: Double = 142.95
     #expect(close(column, expected))
     #expect(column >= pluralAtLargest)
+  }
+
+  // MARK: - The − (ADR-0062)
+
+  @Test("The medium draws a − the ＋'s size, dimmed at Today's stepper's 0.4; the small family draws none")
+  func minusConstants() {
+    let side: Double = 60
+    let dimmed: Double = 0.4
+    #expect(QuickLogWidgetRow.mediumMinusSide == side)
+    #expect(QuickLogWidgetRow.mediumMinusSide == QuickLogWidgetRow.mediumPlusSide)
+    #expect(QuickLogWidgetRow.dimmedMinusOpacity == dimmed)
+    #expect(QuickLogWidgetRow.drawsMinus(isSmall: false))
+    #expect(!QuickLogWidgetRow.drawsMinus(isSmall: true))
+  }
+
+  /// The ≈ line, caption2 on one line with a 0.8 floor, measured with
+  /// CoreText in SF Pro (2026-12-08; "drinks today" read 64.46 by the same
+  /// method, the 64.5 above), rounded up. Its widest form is a two-digit
+  /// figure with a decimal; at the largest text it grows as "drinks today"
+  /// does, to 1.45 times.
+  private let estimateLine = 118.5
+  private let estimateLineAtLargest = 171.75
+  private let estimateFloor = 0.8
+
+  @Test("The ≈ line keeps one line in the narrowest medium beside the −: whole at the default text, above its floor at the largest")
+  func estimateLineFitsBesideTheMinus() {
+    let column = QuickLogWidgetRow.wordsColumn(forContentWidth: narrowestMedium, isSmall: false)
+    #expect(estimateLine <= column)
+    // At the largest text it shrinks, to about 0.83, and stays one line.
+    #expect(estimateLineAtLargest > column)
+    #expect(estimateLineAtLargest * estimateFloor <= column)
+  }
+
+  /// The finding that holds the small family's − for the owner's answer:
+  /// no small widget's row holds a second disc beside the count.
+  @Test("No small widget's row holds a second disc beside the count, at the ＋'s size or at the smallest target")
+  func smallRowCannotHoldTheMinus() {
+    let smallestDigit: Double = 20.90  // "1" at 44pt, the narrowest digit
+    let target: Double = 44            // the smallest legal touch target
+    let tightGap: Double = 4           // the watch counter's and the Lock Screen row's
+    for phones in small {
+      // Two 52pt discs and two 12pt gaps: −14.05 on the SE, 9.88 on a 17 Pro Max.
+      let atPlusSize = phones.width - 2 * QuickLogWidgetRow.smallPlusSide - 2 * QuickLogWidgetRow.gap
+      #expect(atPlusSize < smallestDigit, "\(phones.names) leaves \(atPlusSize)")
+    }
+    // Two 44s and two 4pt gaps leave the SE 17.95, under "drinks" at its floor.
+    let seAtTarget = small[0].width - 2 * target - 2 * tightGap
+    #expect(seAtTarget < longerWord(.plain) * QuickLogWidgetRow.minimumScale)
   }
 
   // MARK: - The count (ADR-0057's amendment of 2026-09-26)

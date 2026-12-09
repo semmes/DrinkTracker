@@ -12,8 +12,12 @@ import WidgetKit
 /// (ADR-0009's amendment, ADR-0034), and the widget follows
 /// the same count-first model — one mental model on both surfaces.
 ///
-/// There is deliberately no − here. Removing an entry must retire its HealthKit
-/// sample, which only the app process does reliably; see `LogOneDrinkIntent`.
+/// The medium family has a − beside the ＋ (ADR-0062): it removes today's
+/// newest drink when Health does not own it — the watch's rule, ADR-0043 —
+/// and is dimmed otherwise, because a drink the app has already mirrored to
+/// Health carries a sample only the app can retire. The small family has no −
+/// yet: its row cannot hold a second disc beside the count on any iPhone, and
+/// how it should is the owner's question (ADR-0062).
 ///
 /// Tone matches the rest of the app: today's numbers and nothing else. No goal,
 /// no streak, no colour that reads as a verdict.
@@ -45,12 +49,17 @@ struct QuickLogEntry: TimelineEntry {
   /// which would be indistinguishable from a day with nothing logged
   /// (ADR-0004, ADR-0047; the watch complication's Phase 6 treatment).
   var isUnavailable = false
+  /// Whether today's newest drink is one the − may remove
+  /// (`LoggedDrink.removableNewest`, ADR-0043), read with the count, for the
+  /// drawing only: the tap decides again from the store (ADR-0062).
+  var canRemove = false
 
   static let placeholder = QuickLogEntry(
     date: Date(timeIntervalSince1970: 0),
     drinkCount: 2,
     total: 2,
-    region: .unitedStates
+    region: .unitedStates,
+    canRemove: true
   )
 
   static func unavailable(at date: Date, region: Region) -> QuickLogEntry {
@@ -123,7 +132,10 @@ struct QuickLogProvider: TimelineProvider {
       let todays = try repository.drinksOrThrow(on: now)
       let total = todays.reduce(0) { $0 + $1.standardDrinks(in: region) }
       Diagnostics.appendTimeline("widget: read \(todays.count) · \(opened.mode)")
-      return QuickLogEntry(date: now, drinkCount: todays.count, total: total, region: region)
+      return QuickLogEntry(
+        date: now, drinkCount: todays.count, total: total, region: region,
+        canRemove: LoggedDrink.removableNewest(in: todays, on: now) != nil
+      )
     } catch {
       Diagnostics.appendTimeline("widget: read failed — \(error)")
       return .unavailable(at: now, region: region)
@@ -254,12 +266,37 @@ struct QuickLogWidgetView: View {
 
       // Not offered while the store cannot be read: a ＋ beside no figure
       // logs blind, and a tap whose effect cannot be seen invites the second
-      // tap that logs a duplicate (the complication's rule, Phase 6).
+      // tap that logs a duplicate (the complication's rule, Phase 6). The −
+      // likewise: it would remove a drink nobody can see go.
       if !entry.isUnavailable {
+        if QuickLogWidgetRow.drawsMinus(isSmall: family == .systemSmall) {
+          removeButton
+        }
         logButton
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  /// The medium family's −, the ＋'s twin: today's newest drink, when Health
+  /// does not own it (ADR-0062), decided again from the store at the tap.
+  /// Dimmed and disabled when there is nothing it may remove — an empty day,
+  /// or a newest drink that carries a Health sample or mirrors another app's —
+  /// at the opacity Today's stepper gives its − at zero, so the row keeps its
+  /// shape whatever the count.
+  private var removeButton: some View {
+    Button(intent: RemoveOneDrinkIntent()) {
+      Image(systemName: "minus")
+        .font(.system(size: 24, weight: .semibold))
+        .frame(width: QuickLogWidgetRow.mediumMinusSide, height: QuickLogWidgetRow.mediumMinusSide)
+        .background(.quaternary, in: .circle)
+        .contentShape(.circle)
+    }
+    .buttonStyle(.borderless)
+    .tint(.accentColor)
+    .disabled(!entry.canRemove)
+    .opacity(entry.canRemove ? 1 : QuickLogWidgetRow.dimmedMinusOpacity)
+    .accessibilityLabel("Remove one drink")
   }
 
   private var logButton: some View {

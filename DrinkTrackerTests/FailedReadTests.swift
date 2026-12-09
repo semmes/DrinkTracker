@@ -149,6 +149,37 @@ struct FailedReadTests {
     #expect(entries.map(\.logged.id) == [wine.id])
   }
 
+  // MARK: - The counter's − (ADR-0043, ADR-0062)
+
+  /// A day that cannot be read is never taken for an empty one, nor for a
+  /// day whose newest drink may go: the watch's − and the widgets' −
+  /// (`RemoveOneDrinkIntent`) report a failure and remove nothing.
+  @Test("A − on a day it cannot read throws and removes nothing, now or once the store recovers")
+  func removalRefusesAnUnreadableDay() throws {
+    let store = try DamageableStore()
+    let context = ModelContext(store.container)
+    let repository = DrinkRepository(context: context)
+    let older = beer(at: day.addingTimeInterval(-60))
+    let newest = beer(at: day)
+    try repository.saveOrThrow(older)
+    try repository.saveOrThrow(newest)
+
+    try store.damage()
+    #expect(throws: (any Error).self) {
+      try repository.removeRemovableNewest(on: day)
+    }
+    #expect(!context.hasChanges)
+
+    try store.restore()
+    try context.save()
+    let fresh = DrinkRepository(context: ModelContext(store.container))
+    #expect(Set(fresh.drinks(on: day).map(\.id)) == [older.id, newest.id])
+
+    // The control: read again, the same − removes the newest and only it.
+    #expect(try repository.removeRemovableNewest(on: day) == .removed(newest))
+    #expect(DrinkRepository(context: ModelContext(store.container)).drinks(on: day).map(\.id) == [older.id])
+  }
+
   // MARK: - Helpers
 
   private func beer(at date: Date) -> LoggedDrink {

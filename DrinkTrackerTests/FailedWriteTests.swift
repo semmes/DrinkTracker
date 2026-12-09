@@ -258,6 +258,23 @@ struct FailedWriteReadTests {
     #expect(DrinkRepository(context: ModelContext(store.container)).drinks(on: day).map(\.id) == [drink.id])
   }
 
+  @Test("A − whose save fails removes nothing, and nothing is removed later")
+  func counterRemovalWhoseSaveFails() throws {
+    let store = try DamageableStore()
+    let context = ModelContext(store.container)
+    let repository = DrinkRepository(context: context)
+    let drink = beer(at: day)
+    try repository.saveOrThrow(drink)
+
+    store.damageOnNextSave(of: context)
+    #expect(throws: (any Error).self) { try repository.removeRemovableNewest(on: day) }
+    #expect(!context.hasChanges)
+    try store.restore()
+    try context.save()
+
+    #expect(DrinkRepository(context: ModelContext(store.container)).drinks(on: day).map(\.id) == [drink.id])
+  }
+
   @Test("A removal returns the entry as stored, sample id included")
   func removalReturnsTheStoredEntry() throws {
     let store = try DamageableStore()

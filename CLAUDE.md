@@ -406,6 +406,11 @@ design with a 30pt number and 28pt − and ＋ (the bullet "The Lock Screen's Ph
 counter moved into `Shared/` and drawn on the iPhone's and iPad's Lock Screen in three
 shapes at the owner's sizes, the watch pixel-identical (the bullet "The Lock Screen
 widget's Phase 1…", ADR-0061, `docs/tallyist-1.6-spec.md`).**
+**On 2026-12-08 the Lock Screen widget's Phase 2 landed: the − on the Lock Screen
+rectangle and on the Home Screen widget's medium family, through one repository function
+the watch's − now shares, and each surface's taps tagged in Diagnostics. The small Home
+Screen widget's − waits on the owner, who has three rendered options (the bullet "The Lock
+Screen widget's Phase 2…", ADR-0062).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5476,3 +5481,120 @@ Open items for v1.2:
   the watch's measurements. **Phase 2 is next:** the −, through one repository function the
   watch's − also calls, on the rectangle and the Home Screen widget; `LockScreenCard.drawsRow`
   and `rowGap` are ready for it.
+- **The Lock Screen widget's Phase 2: the −, on the Lock Screen and the Home Screen widget
+  (2026-12-08; ADR-0062, PR #177).** The owner's decision 3, built.
+  **What shipped.**
+  - `DrinkRepository.removeRemovableNewest(on:)` is the one implementation of the
+    counter's − for every surface without HealthKit. It reads today's drinks at the tap
+    and removes the newest when it has no Health sample and is not an import, otherwise
+    nothing, never an older drink (ADR-0043). It answers `.removed`, `.nothingToday` or
+    `.keptByHealth`, and throws, having changed nothing, on a failed read or save. The
+    watch's − calls it and keeps its haptics and toasts.
+  - Three parameterless, non-discoverable intents, iOS only, behind `#if os(iOS)`:
+    `RemoveOneDrinkIntent` (the Home Screen −), `LockScreenLogOneDrinkIntent` and
+    `LockScreenRemoveOneDrinkIntent`.
+  - **The surface tag is the type, never a parameter.** `LogOneDrinkIntent` is also a
+    discoverable App Shortcut, so a parameter would show in Shortcuts and would end the
+    widget intent's "nothing to resolve" guarantee.
+  - Breadcrumbs: `(one-drink)` and `(remove-one)` on the Home Screen, `(lock one-drink)`
+    and `(lock remove-one)` on the Lock Screen. A − writes `entered`, then `removed`,
+    `kept … · health`, `nothing to remove` or `failed …`.
+  - None of the three writes `lastIntentBuild`, so only `LogOneDrinkIntent` does again:
+    the Home Screen ＋, and the App Shortcut, whose value names the app (ADR-0047). The
+    Lock Screen's builds show as `lock: read N`.
+  - The Lock Screen rectangle draws the row (− · tile · ＋ over the day's words,
+    `LockScreenCard`'s gaps) on a day with a drink, and the face's card otherwise. The −
+    is dimmed (tertiary at half opacity) and disabled when the timeline read a drink it
+    may not remove.
+  - The Home Screen widget's **medium** family has a 60pt − before the ＋, dimmed at 0.4
+    whenever there is nothing it may remove, including an empty day.
+  - Widget catalog 37 → 39, app 404 → 405 ("Remove one drink", the label; "Remove One
+    Drink", the never-shown intent title); both watch catalogs unchanged; 561 in all.
+  - `DrinkStore.save` and `backfillHealthKit` now reload the widgets once a Health sample
+    is recorded on the row. Before, a phone locked within one Health round trip kept a
+    live − over a drink Health owned (found in review; the tap re-read and refused anyway).
+
+  **Held for the owner: the small Home Screen widget's −.** Its row cannot hold a second
+  disc beside the count on any iPhone. At the ＋'s 52pt and 12pt gap the count's column
+  would be −14 to 10pt; at 44pt discs and 4pt gaps the SE's 18pt is under "drinks" at its
+  floor (tier 1 pins it). Three options were rendered from a scratch build on an SE and a
+  17 Pro Max at 2 and 16 drinks:
+  - A: the − under the ＋, both 52pt, with the count's column unchanged (recommended);
+  - B: − and ＋ along the bottom at 44pt;
+  - C: none.
+
+  C needs no change. A and B each need their own layout in `QuickLogWidgetView` and their
+  own arithmetic in `QuickLogWidgetRow`. Turning `drawsMinus(isSmall:)` on as the code
+  stands would put the medium's 60pt − beside the count, which is neither.
+
+  **What rendering found.**
+  - **A tap on a dimmed (`.disabled`) − opens the app** on both surfaces and runs no
+    intent. The plan expected a `kept` line from it. That line comes only from a − drawn
+    live over a drink that Health came to own before the next reload, which was made with
+    `sqlite3` and rendered.
+  - The fall-through is kept, because the app is where such a drink can be removed;
+    ADR-0062 has the reopen.
+  - The Home Screen widget still writes four identical `widget: read N` lines per reload,
+    which push intent lines out of the twenty-line timeline. Phase 1 collapsed only the
+    Lock Screen's lines. Found, not fixed.
+
+  **Verified.**
+  - 438 domain tests under both SwiftPM build systems (3 new).
+  - 132 integration tests on a throwaway 17 Pro, iOS 27.2 (8 new: the outcomes, order
+    independence, never skipping, a failed read in `FailedReadTests`' shape, a failed save).
+  - Both schemes built in CI's form with no warning in the changed files; the verifier
+    reports 0 failing and 0 pending; CI green.
+  - Tier 3 on throwaway simulators, every store and timeline read after each tap:
+    - Lock Screen on the 17 Pro: 0 → 1 → 0, a stale − writing `kept (lock remove-one) ·
+      health`, the dimmed tap opening the app, the face's card at 0 and on a marked day,
+      the row at 1, 2, 16 and 100, on the dark and the light Color wallpaper.
+    - Lock Screen on the SE (2026-12-09): the row at 2 measured three 44pt shapes and
+      4pt gaps, 140pt in the 141pt box; − took the store 2 → 1 with `removed (lock
+      remove-one)`; over a sampled newest the − was dimmed and its tap opened the app.
+    - The Home Screen medium widget, the same tap sequence, on the 17 Pro in light and
+      dark; its live and dimmed states also rendered on the SE and the iPad mini.
+    - Contrast, dark / light wallpaper: the live − 14.45 / 7.73:1, the dimmed − 1.52 /
+      1.64:1 (Phase 0 measured 14.18, 7.60 and 1.51).
+    - **The watch pixel-identical:** `main` against the branch, 46mm face and the
+      emulated 46mm and 40mm Smart Stack boxes, 0 pixels in all thirty states, with the
+      installed complication binary checked to be the branch's.
+    - **The watch's −** (2026-12-09), through a scratch copy that called its
+      `removeNewest()` three seconds after launch, since the tool was not granted the
+      watch: over a sampled newest, "Remove that drink on the phone" for about two
+      seconds and both drinks kept; over an ordinary one, 2 → 1 and no message. The
+      disc's own tap, one line calling the same function, was not driven.
+  - **Not verified:**
+    - the locked tap, the redacted row and the access switch (tier 4);
+    - the row on the iPad mini's Lock Screen in this phase. Its layout file is in place,
+      but showing a Lock Screen takes a swipe, the tool was not granted that device, and
+      it boots to the Home Screen. Phase 1 rendered the same row there;
+    - the new reload after a Health sample is recorded, because the simulators had no
+      Health authorization;
+    - VoiceOver over the row; Always-On; hardware.
+  - **The adversarial review** (two lenses; each finding put to two skeptics) found no
+    defect that removes the wrong drink. It did find the reload gap above, stale
+    diagnostics comments (fixed), a claim that one line would build the small family's −
+    (corrected), and three record gaps, now in ADR-0062: the read-then-delete window, a
+    second device's widget −, and the undeclared `authenticationPolicy`, which is left to
+    Phase 3.
+
+  **Tooling worth keeping.**
+  - **A placed Lock Screen widget is a file.** It lives in the Lock Screen poster's live
+    version folder, `PRBPosterExtensionDataStore/*/Extensions/com.apple.MercuryPoster/
+    configurations/<uuid>/versions/<n>/com.apple.posterkit.provider.instance.complicationLayout.plist`
+    (the poster whose `com.apple.posterkit.role.identifier` reads `PRPosterRoleLockScreen`;
+    the `*` was `61` on every iOS 27.2 simulator here).
+  - It is a keyed archive of `PRPosterComplicationLayout`, whose `complications` hold a
+    `PRSWidget` (`kind`, `family` 11 for the rectangle, `extensionBundleIdentifier`,
+    `containerBundleIdentifier`). No specimen existed until one was placed by taps.
+    **Copied into another device's poster with the device shut down, it renders:** the
+    17 Pro's file put the widget in the same place on the SE's Lock Screen. Showing the
+    Lock Screen still takes one swipe down from the top left; an iPad restart lands on
+    the Home Screen.
+  - To watch what a tap does on a device the tool cannot reach, a scratch copy can call
+    the action itself after a delay read from a `SIMCTL_CHILD_` variable, with a
+    `simctl io screenshot` loop around it (distinct frames by hash).
+  - A tap on a disabled widget button opens the app; read the timeline's `app active`.
+  - The simulator tool's grant is per device, and an unanswered request pauses asks for
+    every device for up to sixteen minutes. Request every device you will need at the
+    start, while the owner is there.
