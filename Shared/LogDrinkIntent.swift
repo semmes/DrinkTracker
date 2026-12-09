@@ -237,8 +237,9 @@ struct LogDrinkIntent: AppIntent {
 /// Adding is safe from an extension because `backfillHealthKit` sweeps up
 /// unsampled entries on the app's next foreground. Removing is not, in
 /// general: a drink the app has already mirrored to Health carries a sample
-/// only the app can retire. So the widgets' − (`RemoveOneDrinkIntent`) removes
-/// only what Health does not own — the watch's rule, ADR-0043 — and is
+/// only the app can retire. So the widgets' −s (`RemoveOneDrinkIntent` on the
+/// Home Screen, `LockScreenRemoveOneDrinkIntent` on the Lock Screen) remove
+/// only what Health does not own — the watch's rule, ADR-0043 — and are
 /// dimmed for the rest (ADR-0062).
 struct LogOneDrinkIntent: AppIntent {
   static var title: LocalizedStringResource { "Log One Drink" }

@@ -35,8 +35,10 @@ struct CounterComplicationMetrics {
 /// on the Lock Screen, ADR-0061): today's count in the day's band on every
 /// family — one tile on the rectangular card and in the circular slot, a disc
 /// in the watch's corner — with the sitting's dots on the watch's card while a
-/// session runs and the watch's own "Show session pace" is on, and a ＋ there
-/// that logs one drink through `LogOneDrinkIntent` without opening the app.
+/// session runs and the watch's own "Show session pace" is on, and a ＋ on the
+/// card that logs one drink without opening the app — `LogOneDrinkIntent` on
+/// the watch, `LockScreenLogOneDrinkIntent` on the Lock Screen, where the card
+/// also carries a − on a day with a drink (ADR-0062).
 ///
 /// Every count is `.privacySensitive()`, and redacted — the watch off the
 /// wrist, a locked phone — each family shows the drop glyph and the plural
@@ -148,8 +150,8 @@ struct CounterComplicationView: View {
   }
 
   /// The card: the tile, the unit word, the sitting's dots while one runs and
-  /// the watch's switch shows it, and the ＋ that runs `LogOneDrinkIntent` —
-  /// parameterless, so it structurally cannot repeat the home-screen dispatch
+  /// the watch's switch shows it, and the ＋ (`plusButton`, the host's own
+  /// intent) — parameterless, so it structurally cannot repeat the home-screen dispatch
   /// bug a promptable parameter once caused (the watch plan, Phase 6).
   ///
   /// The real family is about 177 × 80pt on a 46mm watch, not the 264 × 118

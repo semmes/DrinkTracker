@@ -13,10 +13,11 @@ interface files on this Mac, and from Apple's documentation read as its own JSON
 every quotation is verbatim. Nothing was compiled. Where a number could only be measured,
 the plan says so and names the phase that measures it.
 
-**Status:** Phases 0 and 1 done (2026-12-07; ADR-0061). The owner answered all seven
-questions in "Decisions this plan needs" on 2026-12-07, each as recommended (the dated
-block at the end of that section, which also corrects what has gone stale since this plan
-was written). Phase 2, the −, is next; Phase 3 can run beside it.
+**Status:** Phases 0 and 1 done (2026-12-07; ADR-0061), and Phase 2 (2026-12-08;
+ADR-0062) except one part the owner decides: the small Home Screen widget's −. The owner
+answered all seven questions in "Decisions this plan needs" on 2026-12-07, each as
+recommended (the dated block at the end of that section, which also corrects what has
+gone stale since this plan was written). Phase 3, the control, is next; Phase 4 is last.
 
 **What it answers:** the PRD's standing open question, "Is there a second widget family or
 a Control Center control worth having?" (`docs/PRD.md` §8), which has waited since
@@ -558,6 +559,48 @@ Lock Screen shows what the face shows".
 - The iPad simulator, once, for fit.
 
 ### Phase 2 — the −
+
+**Done 2026-12-08, ADR-0062** (PR #177), except the small Home Screen widget's −, which
+waits on the owner.
+
+**What was built.**
+- `DrinkRepository.removeRemovableNewest(on:)` answers `.removed`, `.nothingToday` or
+  `.keptByHealth`. It reads the day from the store at the tap and throws, having changed
+  nothing, on a failed read or save. The watch's − calls it and keeps its haptics and
+  toasts in the view.
+- Three parameterless, non-discoverable intents, iOS only: `RemoveOneDrinkIntent` (the
+  Home Screen −), `LockScreenLogOneDrinkIntent` and `LockScreenRemoveOneDrinkIntent`.
+  The surface tag is the type: the Lock Screen's breadcrumbs read `(lock one-drink)` and
+  `(lock remove-one)`, the Home Screen's `(one-drink)` and `(remove-one)`.
+- None of the three writes `lastIntentBuild`, so that key is the Home Screen ＋'s alone
+  again. On the watch, the card path is the face's, unchanged.
+- The rectangle draws the row on a day with a drink (`LockScreenCard`'s gaps) and the
+  face's card otherwise. The medium Home Screen widget has a 60pt − before the ＋, dimmed
+  at 0.4 whenever there is nothing it may remove.
+- Catalogs: widget 37 → 39 and app 404 → 405 (copy review, 2026-12-08); both watch
+  catalogs unchanged.
+
+**What rendering found, beyond the plan.**
+- **A tap on a dimmed −, which is `.disabled`, does not run the intent.** It falls
+  through to the widget's own tap and opens the app, on the Home Screen and on the
+  unlocked Lock Screen alike. The plan's expected `kept … · health` line comes only from
+  a − drawn live over a drink Health came to own before the next reload. That case was
+  made with `sqlite3` and gave exactly that line, with the store unchanged and the −
+  redrawn dimmed.
+- **The small family cannot hold the − beside the count.** At the ＋'s own 52pt and 12pt
+  gap, the count's column would be −14 to 10pt. Even at 44pt discs and 4pt gaps, the SE
+  has 18pt, under "drinks" at its floor. Options A (the − under the ＋, both 52pt), B
+  (− and ＋ along the bottom at 44pt) and C (none) were rendered on an SE and a 17 Pro Max
+  for the owner.
+- **The medium's column is 142.95pt on the SE with the −.** The ≈ line fits whole at the
+  default text size and shrinks to about 0.83 at the largest.
+- **The review found that the app never redrew the widgets once Health answered.** So a
+  phone locked within one Health round trip of a save kept a live − over a drink Health
+  owned. `DrinkStore.save` and `backfillHealthKit` now reload once a sample is recorded
+  on the row.
+
+**Tier 3, observed numbers, and what was not verified:** ADR-0062's "Verified" section and
+CLAUDE.md's bullet "The Lock Screen widget's Phase 2…".
 
 `RemoveOneDrinkIntent`, `DrinkRepository.removeRemovableNewest(on:)`, the watch's −
 re-routed through it, the − on the rectangle, and — by decision 3 — the same − on

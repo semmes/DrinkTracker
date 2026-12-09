@@ -118,6 +118,12 @@ struct DrinkStore {
         await health.deleteSample(id: orphan)
       }
       drink.healthKitSampleID = written
+    } else {
+      // The widgets drew this drink a moment ago, before Health answered, with
+      // a − that could remove it. Now that Health owns it, their − is dimmed
+      // (ADR-0062), so they redraw — otherwise a phone locked within one
+      // Health round trip shows a live − over it until the next write.
+      WidgetReloads.reload(because: "Health sample recorded")
     }
     return drink
   }
@@ -221,6 +227,13 @@ struct DrinkStore {
   /// compare rather than a write to a deleted model.
   func backfillHealthKit() async {
     guard health.authorization == .authorized else { return }
+    // Each drink stamped here becomes one the widgets' − may no longer remove
+    // (ADR-0062), so they redraw once the sweep has stamped any — at the end,
+    // or where it stops.
+    var stamped = 0
+    defer {
+      if stamped > 0 { WidgetReloads.reload(because: "Health samples recorded") }
+    }
     for id in repository.awaitingHealthKitSync().map(\.entryID) {
       // Read again at its turn, never from the list above: an earlier turn's
       // Health write suspends, and meanwhile a save may have mirrored this
@@ -237,6 +250,7 @@ struct DrinkStore {
           await health.deleteSample(id: sampleID)
           continue
         }
+        stamped += 1
       } catch {
         await health.deleteSample(id: sampleID)
         Diagnostics.appendTimeline("Health backfill stopped: \(error)")

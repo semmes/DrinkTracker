@@ -9,15 +9,18 @@ import WidgetKit
 /// offers — a line beside the date above the clock, and a circle and a
 /// rectangle below it — so a reader places whichever fits their Lock Screen.
 ///
-/// Today's count and nothing else, resetting at midnight: no session, no
-/// total, no ≈ figure (the Lock Screen plan's rule 3 and decision 5). The
-/// circle holds the count's tile; the rectangle is the face's card, tile ·
-/// words · ＋, whose ＋ runs `LogOneDrinkIntent` like every other ＋. On a
-/// locked phone the platform runs no widget button until the phone is
-/// unlocked (Apple's rule), and every count is privacy-sensitive, so the
-/// system can draw its redacted form; that lock is the privacy argument, and
-/// nothing here works around it. What a locked Lock Screen shows is the
-/// owner's device check: the simulator cannot hold a passcode.
+/// Today's count and nothing else, resetting at midnight: no session, no total,
+/// no ≈ figure (the Lock Screen plan's rule 3 and decision 5). The circle holds
+/// the count's tile; the rectangle draws the row, − · tile · ＋, on a day with a
+/// drink, and the face's card, tile · words · ＋, otherwise (ADR-0062). Its ＋
+/// and − are the Lock Screen's own intents, `LockScreenLogOneDrinkIntent` and
+/// `LockScreenRemoveOneDrinkIntent`: the counter's seed rule and the watch's
+/// removal rule, under types that tag their breadcrumbs `(lock …)`. On a locked
+/// phone the platform runs no widget button until the phone is unlocked
+/// (Apple's rule), and every count is privacy-sensitive, so the system can draw
+/// its redacted form; that lock is the privacy argument, and nothing here works
+/// around it. What a locked Lock Screen shows is the owner's device check: the
+/// simulator cannot hold a passcode.
 ///
 /// The Lock Screen draws in its vibrant mode, which keeps no colour, so the
 /// day's band is not shown and the grounds are the face's translucent ones —

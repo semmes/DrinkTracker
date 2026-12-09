@@ -223,11 +223,12 @@ struct DrinkRepository {
   ///
   /// The one implementation of the counter's − for the surfaces with no
   /// HealthKit of their own: the watch's counter, and the phone's two widgets
-  /// through `RemoveOneDrinkIntent` (ADR-0062). None of them decides from the
-  /// drinks it was drawn with; the day is read here, at the moment of the
-  /// tap, so a widget drawn before the app wrote a drink's Health sample
-  /// still refuses it. The phone's Today goes through `DrinkStore.delete`
-  /// instead, which retires the sample.
+  /// through `CounterIntent.removeOne` — `RemoveOneDrinkIntent` on the Home
+  /// Screen, `LockScreenRemoveOneDrinkIntent` on the Lock Screen (ADR-0062).
+  /// None of them decides from the drinks it was drawn with; the day is read
+  /// here, at the moment of the tap, so a widget drawn before the app wrote a
+  /// drink's Health sample still refuses it. The phone's Today goes through
+  /// `DrinkStore.delete` instead, which retires the sample.
   ///
   /// Throws when the day cannot be read or the removal cannot be saved,
   /// having changed nothing: a day that could not be read is never taken for

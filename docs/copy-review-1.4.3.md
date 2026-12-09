@@ -2916,3 +2916,27 @@ extension unchanged.
   reviewer notes will say in Phase 4. Pass.
 - **No copy changed for size.** On the narrowest boxes the rectangle's sentence is drawn
   smaller rather than reworded, so that "Recorded" is never broken mid-word (ADR-0061).
+
+## 2026-12-08 — The −, on the Lock Screen and the Home Screen widget (ADR-0062)
+
+Two new strings, neither of them visible text.
+
+- **"Remove one drink"**, the spoken label of the − on the Lock Screen rectangle and on
+  the Home Screen widget's medium family. It mirrors "Log one drink", the ＋'s label beside
+  it, so VoiceOver reads the pair as one control's two halves. "One" is the truth of every
+  tap: the − removes today's newest drink and nothing more, never a count. The disc is
+  dimmed, and disabled, when there is nothing it may remove: on both surfaces a newest
+  drink Health owns, and on the medium widget also an empty or marked day. The label
+  stays the same, because the system reads a disabled button as dimmed. The app's own counter is one
+  adjustable element with no separate − label, so there is no phone string to match. A
+  plain verb phrase with no judgment, no celebration, no exclamation mark and no em dash.
+  Pass.
+- **"Remove One Drink"**, the title of `RemoveOneDrinkIntent` and
+  `LockScreenRemoveOneDrinkIntent`, in title case like "Log One Drink". Neither intent is
+  discoverable, so the title never appears in Shortcuts, Siri or Spotlight. App Intents
+  requires a title, and it reaches the app's and the widget's catalogs. Pass.
+- **Reused verbatim:** "Log One Drink" as the title of `LockScreenLogOneDrinkIntent`, and
+  every word the Lock Screen's row and the medium widget already drew ("drinks today",
+  "drink today", the counts, "Log one drink").
+- **Nothing new on screen.** The row's line of words under − · tile · ＋ is the face's own
+  "drinks today" or "drink today". The medium widget's − is a glyph.

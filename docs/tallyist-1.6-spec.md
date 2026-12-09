@@ -30,7 +30,7 @@ where it and the plan disagree.
 |---|---|
 | 0 — the platform, measured, and the design | **Done 2026-12-07.** No product code: the content boxes, vibrant contrast, the inline line, a control, the iPad, Dynamic Type; the owner's verdict on the renders. |
 | 1 — the shared accessory layer, and the three families | **Done 2026-12-07, ADR-0061.** The complication's timeline and view in `Shared/`; `LockScreenCounter` (circular, rectangular, inline) at the owner's sizes; `LockScreenCard` in the core package; the watch pixel-identical. Recorded at the head of the plan's Phase 1. |
-| 2 — the − | Next. `RemoveOneDrinkIntent`, `DrinkRepository.removeRemovableNewest(on:)` shared with the watch, the − on the rectangle and on the Home Screen widget. |
+| 2 — the − | **Done 2026-12-08, ADR-0062**, but for one part the owner decides. `DrinkRepository.removeRemovableNewest(on:)` is shared by the watch and both widgets. The − is on the Lock Screen rectangle and on the Home Screen widget's medium family. Each surface has its own parameterless intent type, so Diagnostics can tell them apart. **The small Home Screen widget has no − yet:** its row cannot hold a second disc beside the count, and three options were rendered for the owner. Recorded at the head of the plan's Phase 2. |
 | 3 — the control | After Phase 1. "Log a drink" with `.alwaysAllowed`, its own ADR. |
 | 4 — release | Last. The privacy policy's widget bullet, the listing, reviewer notes, design-system. |
 
