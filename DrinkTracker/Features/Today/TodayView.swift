@@ -129,6 +129,7 @@ struct TodayView: View {
     .scrollContentBackground(.hidden)
     .scrollBounceBehavior(.basedOnSize)
     .navigationTitle("Today")
+    .tabRootTitle()
     .safeAreaInset(edge: .bottom) {
       // Not while today cannot be read: Undo writes the drink back, and this
       // screen offers nothing that acts on a day it could not read.

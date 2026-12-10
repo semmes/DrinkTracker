@@ -40,7 +40,7 @@ struct SettingsView: View {
       .padding(.vertical, GlassTokens.Spacing.section)
     }
     .navigationTitle("Settings")
-    .navigationBarTitleDisplayMode(.large)
+    .tabRootTitle()
   }
 
   // MARK: - Appearance

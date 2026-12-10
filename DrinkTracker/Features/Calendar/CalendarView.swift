@@ -149,7 +149,7 @@ struct CalendarView: View {
       today = calendar.startOfDay(for: Date())
     }
     .navigationTitle("Calendar")
-    .navigationBarTitleDisplayMode(.large)
+    .tabRootTitle()
     // No toolbar since ADR-0064: Share is a labelled control under each
     // page's card, and the year is the switch's second page rather than a
     // pushed screen behind a toolbar button (ADR-0040's Year button).
