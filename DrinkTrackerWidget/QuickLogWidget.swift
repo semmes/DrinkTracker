@@ -87,6 +87,10 @@ struct QuickLogProvider: TimelineProvider {
     // tries again in fifteen minutes rather than holding its glyph until
     // midnight, the complication's policy.
     let entry = currentEntry()
+    // The build that runs after midnight is also when the control's count
+    // goes stale, and nothing else asks it to read again (ADR-0063's
+    // amendment).
+    CounterSurfaces.reloadControlIfStale(now: entry.date)
     let nextMidnight = Calendar.current.nextDate(
       after: entry.date,
       matching: DateComponents(hour: 0, minute: 0),

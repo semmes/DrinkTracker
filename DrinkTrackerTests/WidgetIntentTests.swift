@@ -17,6 +17,9 @@ import Testing
 ///   `LogOneDrinkIntent` records its construction, so the key stays the Home
 ///   Screen ＋'s evidence when the other surfaces' intents are built in the
 ///   same extension.
+/// - **Every widget reload reaches the control** (ADR-0063's amendment): the
+///   control keeps the count it last read until it is asked, so a write that
+///   redraws the widgets must go through `CounterSurfaces`, which asks it too.
 @Suite("Widget and control intents")
 struct WidgetIntentTests {
   private var repository: URL {
@@ -31,10 +34,14 @@ struct WidgetIntentTests {
 
   /// The source with every line that is only a comment removed.
   private func code(of url: URL) throws -> String {
-    try String(contentsOf: url, encoding: .utf8)
-      .split(separator: "\n", omittingEmptySubsequences: false)
-      .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-      .joined(separator: "\n")
+    // In typed steps: as one chain it took 29ms to type-check, over the 25ms
+    // this project builds new tests against, and CI's older compiler is slower.
+    let source: String = try String(contentsOf: url, encoding: .utf8)
+    let lines: [Substring] = source.split(separator: "\n", omittingEmptySubsequences: false)
+    let kept: [Substring] = lines.filter { line in
+      !line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+    }
+    return kept.joined(separator: "\n")
   }
 
   private func swiftFiles(in folder: String) throws -> [URL] {
@@ -154,5 +161,23 @@ struct WidgetIntentTests {
     }
     #expect(callers == ["LogDrinkIntent.swift": 1])
     #expect(try body(of: "LogOneDrinkIntent").contains("Diagnostics.recordIntentBuild("))
+  }
+
+  @Test("Every reload of the phone's widgets goes through CounterSurfaces, which reloads the control too")
+  func widgetReloadsReachTheControl() throws {
+    var callers: [String: Int] = [:]
+    for folder in ["Shared", "DrinkTracker", "DrinkTrackerWidget"] {
+      for url in try swiftFiles(in: folder) {
+        let calls = try code(of: url).components(separatedBy: "WidgetCenter.shared.reloadAllTimelines()").count - 1
+        if calls > 0 { callers[url.lastPathComponent] = calls }
+      }
+    }
+    // `CounterSurfaces.reload()` itself, and a region change, which redraws
+    // the medium widget's ≈ line in the new unit and leaves today's count,
+    // the control's one figure, as it was. `AppSettings` is compiled into the
+    // test bundle, which `CounterSurfaces` is not.
+    #expect(callers == ["LogDrinkIntent.swift": 1, "AppSettings.swift": 1])
+    let surfaces = try code(of: repository.appendingPathComponent("Shared/LogDrinkIntent.swift"))
+    #expect(surfaces.contains("ControlCenter.shared.reloadAllControls()"))
   }
 }

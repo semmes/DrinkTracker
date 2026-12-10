@@ -74,8 +74,13 @@ enum WidgetReloads {
   /// Every reload the app process asks for goes through here, so each one
   /// leaves its reason in the timeline. A widget build with no reason beside
   /// it is then one the app did not ask for — the system's own, or an intent's.
+  ///
+  /// It reloads the "Log a drink" control too, through `CounterSurfaces`:
+  /// a control keeps the count it last read until it is asked, so every
+  /// moment that redraws a widget is a moment its number could be stale
+  /// (ADR-0063's amendment).
   static func reload(because reason: String) {
     Diagnostics.appendTimeline("reload widget — \(reason)")
-    WidgetCenter.shared.reloadAllTimelines()
+    CounterSurfaces.reload()
   }
 }
