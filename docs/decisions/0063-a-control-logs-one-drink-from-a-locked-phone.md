@@ -361,6 +361,13 @@ removed failed that test on exactly those two expectations.
   and how long it stays without one.
 - Whether the smaller drop still reads as the same control.
 
+**The owner's device pass, the same day,** on their iPhone 15 Pro: *"Device pass done,
+badge works on lock screen. The only change is the text on the widget"*, which is the Lock
+Screen card's sentence, now "No alcohol today" (ADR-0061's amendment). So the badge was seen
+working on hardware, and the owner asked for no change to the control itself. The report
+names only the Lock Screen, so the locked phone's redaction, Control Center from a locked
+phone, the first look after midnight and VoiceOver stay open as listed above.
+
 **For Phase 4:** the privacy policy's widget bullet, which Phase 4 rewrites to name the
 control, and the reviewer notes should say the control shows today's count.
 

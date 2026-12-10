@@ -45,24 +45,29 @@ public enum LockScreenCard {
   /// here; CoreText on macOS reads the same family's 11pt line as 12.96).
   public static let wordsLineHeight: Double = 13.1
 
-  /// What "Recorded" — the longest word of the no-alcohol sentence, and the
-  /// one thing on the card that cannot wrap — needs at 11pt: its advance
-  /// width, 50.31 with CoreText (48.33 of ink), drawn on iOS 27.2 at 47.3 of
-  /// ink, so about 49.2 there. Rounded up to 50. The watch's 45 is SF
-  /// Compact's, which the phone does not draw.
-  public static let longestMarkerWordAdvance: Double = 50
+  /// What "alcohol" — the longest word of the Lock Screen's no-alcohol
+  /// sentence, "No alcohol today", and the one thing in it that cannot wrap —
+  /// needs at 11pt: its advance width, 37.71 with CoreText on macOS (36.20 of
+  /// ink; iOS draws the family a little narrower), rounded up to 38. Under
+  /// the narrowest column, the iPad mini's 40, so the sentence is drawn at the
+  /// full 11pt in every box. Until the owner's device pass (2026-12-10,
+  /// ADR-0061's amendment) the sentence was "Recorded as no alcohol today",
+  /// whose "Recorded" needed 50 and shrank it on the SE, the 12 and 13 mini
+  /// and the iPad mini. The sentence itself is the widget extension's
+  /// (`CounterComplicationMetrics.lockScreen`): change the two together.
+  public static let longestMarkerWordAdvance: Double = 38
 
   /// The no-alcohol sentence's size in a column: 11pt where the column holds
-  /// "Recorded", and in a narrower one exactly the size at which it does —
-  /// 9.9pt on the SE, 10.3 on the 12 mini, 13 mini and 11 Pro, 8.8 on the
-  /// iPad mini.
+  /// its longest word, and in a narrower one exactly the size at which it
+  /// does. With "No alcohol today" every Lock Screen box holds it at 11pt, so
+  /// this is the guard against a longer word, not a size anyone sees today.
   ///
-  /// Set, not left to `minimumScaleFactor`, which did not keep the word
-  /// whole: on the iPad mini it drew "Recorde / d as no / alcohol / today" at
-  /// about 0.82 of full size (rendered once, 2026-12-07), where the SE's 45pt
-  /// column drew a whole word at 0.88. Read from those two renders, a scale
-  /// factor with a line limit does not promise whole words; a size at which
-  /// the word fits its column cannot break it.
+  /// Set, not left to `minimumScaleFactor`, which did not keep a word whole:
+  /// on the iPad mini it drew the old sentence as "Recorde / d as no / alcohol
+  /// / today" at about 0.82 of full size (rendered once, 2026-12-07), where
+  /// the SE's 45pt column drew a whole word at 0.88. Read from those two
+  /// renders, a scale factor with a line limit does not promise whole words; a
+  /// size at which the word fits its column cannot break it.
   public static func markerSize(forColumn column: Double) -> Double {
     guard column.isFinite, column > 0 else { return wordsSize }
     return min(wordsSize, wordsSize * column / longestMarkerWordAdvance)

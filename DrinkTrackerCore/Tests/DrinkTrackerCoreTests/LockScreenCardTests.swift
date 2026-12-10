@@ -98,28 +98,41 @@ struct LockScreenCardTests {
     #expect(ComplicationCard.lineLimit(isMarker: false, isNarrow: true) == 2)
   }
 
-  @Test("The sentence takes the size at which its column holds \"Recorded\": smaller on the SE, the minis and the iPad mini")
+  @Test("The sentence takes the size at which its column holds \"alcohol\", its longest word: the full 11pt in every box")
   func markerSize() {
     #expect(LockScreenCard.wordsSize == 11)
-    #expect(LockScreenCard.longestMarkerWordAdvance == 50)
+    #expect(LockScreenCard.longestMarkerWordAdvance == 38)
     for box in boxes {
       let column = ComplicationCard.wordsColumn(forContentWidth: box.width)
       let size = LockScreenCard.markerSize(forColumn: column)
-      let recorded: Double = LockScreenCard.longestMarkerWordAdvance * size / LockScreenCard.wordsSize
-      #expect(recorded <= column + 1e-9, "\(box.name): \(recorded) in \(column)")
-      #expect(size <= LockScreenCard.wordsSize, "\(box.name)")
-      // Never under the face's own scale floor, 8.8pt.
-      let floor: Double = LockScreenCard.wordsSize * ComplicationCard.minimumScale
-      #expect(size >= floor - 1e-9, "\(box.name): \(size)")
+      let longest: Double = LockScreenCard.longestMarkerWordAdvance * size / LockScreenCard.wordsSize
+      #expect(longest <= column + 1e-9, "\(box.name): \(longest) in \(column)")
+      #expect(size == LockScreenCard.wordsSize, "\(box.name): \(size)")
     }
-    let shrunk = boxes.filter {
-      LockScreenCard.markerSize(forColumn: ComplicationCard.wordsColumn(forContentWidth: $0.width)) < LockScreenCard.wordsSize
+    // The rule still shrinks a column too narrow for the word, in proportion.
+    let halfColumn: Double = 19
+    let exactColumn: Double = 38
+    #expect(abs(LockScreenCard.markerSize(forColumn: halfColumn) - 5.5) < 1e-9)
+    #expect(LockScreenCard.markerSize(forColumn: exactColumn) == LockScreenCard.wordsSize)
+  }
+
+  @Test("\"No alcohol today\" takes two or three lines at 11pt, and three fit every box's height")
+  func sentenceLines() {
+    // At 11pt, read with CoreText on macOS (2026-12-10) and rounded up to the
+    // half point; iOS draws the family a little narrower.
+    let alcohol: Double = 38  // 37.71
+    let today: Double = 29.5  // 29.32
+    let noAlcohol: Double = 56  // 55.66, "No alcohol" with its space
+    let lineLimit = ComplicationCard.lineLimit(isMarker: true, isNarrow: true)
+    for box in boxes {
+      let column = ComplicationCard.wordsColumn(forContentWidth: box.width)
+      #expect(alcohol <= column, "\(box.name): \(column)")
+      #expect(today <= column, "\(box.name): \(column)")
+      let lines: Int = noAlcohol <= column ? 2 : 3
+      #expect(lines <= lineLimit, "\(box.name)")
+      let height: Double = Double(lines) * LockScreenCard.wordsLineHeight
+      #expect(height <= box.height, "\(box.name): \(height) in \(box.height)")
     }
-    #expect(shrunk.map(\.name) == ["iPhone SE", "iPhone 12 mini", "iPad mini"])
-    let miniColumn: Double = 40
-    let seColumn: Double = 45
-    #expect(abs(LockScreenCard.markerSize(forColumn: miniColumn) - 8.8) < 1e-9)
-    #expect(abs(LockScreenCard.markerSize(forColumn: seColumn) - 9.9) < 1e-9)
   }
 
   @Test("The sentence's four lines fit every box's height at the size it is drawn at")

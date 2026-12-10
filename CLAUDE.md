@@ -437,6 +437,10 @@ drawn on a design canvas: Share is a labelled control under each page's card, th
 and the window picker are gone, and the five tabs' titles moved into the navigation bar. The
 owner tested it on their phone the same day and asked for it on `main`, and the contract
 followed as 3.0.0 (the bullet "The calendar shows a month or a year…", ADR-0064).**
+**The same day the owner's device pass found the badge working on the Lock Screen and asked
+for one change, which shipped: the Lock Screen card's no-alcohol sentence reads "No alcohol
+today" (the bullet "The Lock Screen card says "No alcohol today"…", ADR-0061's amendment).
+Phase 4, the release, is next.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5958,3 +5962,36 @@ Open items for v1.2:
   `v3.0.0` as `VERSIONING.md` asks (2.0.0, d5ed6e5, was never tagged); the app's `contract/`
   pin moved from d5ed6e5 to it. The contract's open draft #7 now needs a number above
   3.0.0. **Open, the owner's:** the calendar's App Store screenshot candidates, now stale.
+- **The Lock Screen card says "No alcohol today" (2026-12-10; ADR-0061's amendment).** The
+  owner's device pass of the control's count, on their iPhone 15 Pro: *"Device pass done,
+  badge works on lock screen. The only change is the text on the widget should just say 'No
+  alcohol today' instead of 'Recorded as no alcohol today' just due to the small space let's
+  tighten it up."* ADR-0063's amendment records the pass: the badge seen on hardware, no
+  change asked for the control, and its other tier-4 items still open.
+  - **What shipped:**
+    - `CounterComplicationMetrics.cardMarker`: the rectangle's marked-day sentence and what
+      the card and the circle speak then. The face's `.face` keeps "Recorded as no alcohol today", so
+      the watch is unchanged. The Lock Screen's `.lockScreen` passes "No alcohol today".
+    - `LockScreenCard.longestMarkerWordAdvance` is now "alcohol", 38 (37.71 by CoreText),
+      under the narrowest column (40, iPad mini), so the sentence draws at the full 11pt in
+      every box. The old sentence drew at 8.8 to 10.3pt on the SE, the minis, the 11 Pro and
+      the iPad mini, on four lines.
+    - The inline line keeps "Recorded as no alcohol" (Phase 0's choice), so the Lock Screen's
+      two marked-day texts now differ. Bringing it, or the watch card, in line is one line
+      each and the owner's call; ADR-0061's reopen names both.
+    - Widget catalog 40 → 41, synced and diffed (one in, none out); the complication catalog
+      is unchanged. Copy review entry the same day.
+  - **Verified:** 442 domain tests under both build systems, a new `LockScreenCardTests`
+    case pinning two or three lines in every box; 136 integration tests; the CI-form iOS and
+    watch builds; the verifier, policy dates and generator clean. Rendered on throwaway iOS
+    27.2 simulators, `main` against the branch, with today recorded as no alcohol: the 17 Pro
+    and the SE went from four lines to "No / alcohol / today" at 11pt, and the 17 Pro Max
+    draws "No alcohol / today". The board is `no-alcohol-today-board.png` in the session
+    notes folder. Not rendered: the iPad mini, VoiceOver, hardware.
+  - **Tooling:** the plist trick worked from a never-placed device. A fresh simulator needs
+    one boot for its Lock Screen poster to exist; then, shut down, the placed device's
+    `complicationLayout.plist` copied into the poster's version `0` folder draws the widget
+    on the next boot. The simulator tool's input connection can refuse a swipe for about ten
+    seconds after a boot, so wait and retry. A simulator build's catalog sync drops the watch
+    catalogs' Siri phrase key, which only a device build extracts, so it is not a change to
+    commit.
