@@ -96,8 +96,14 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **561 keys across six catalogs** — 405 app, 39 widget, 28 core, 4
-shortcuts, 50 watch app, 35 complication (re-counted 2026-12-08 after the Lock Screen
+Current: **562 keys across six catalogs**, 405 app, 40 widget, 28 core, 4 shortcuts, 50
+watch app, 35 complication (re-counted 2026-12-10 after the Lock Screen's Phase 3,
+ADR-0063: "Log a drink", the control's name, title and Action button hint, into the
+widget catalog; none out, none changed; synced from a fresh full generic build into a
+scratch copy and diffed, and the app catalog, synced the same way, came out
+byte-identical. The control and its intent are iOS only, so no string reaches a watch
+target. The new key carries no translator comment, since sync added it. The count before
+that was 561, 405 app and 39 widget, re-counted 2026-12-08 after the Lock Screen
 widget's Phase 2, ADR-0062: "Remove one drink", the −'s spoken label, into the widget
 catalog, and "Remove One Drink", the title of the two non-discoverable remove intents,
 into the widget and app catalogs, since `Shared/LogDrinkIntent.swift` compiles into

@@ -15,10 +15,11 @@ the plan says so and names the phase that measures it.
 
 **Status:** Phases 0 and 1 done (2026-12-07; ADR-0061), and Phase 2 (2026-12-08;
 ADR-0062), whose last part, the small Home Screen widget's −, followed on 2026-12-09 as
-the owner's option B (ADR-0062's amendment). The owner
+the owner's option B (ADR-0062's amendment), and Phase 3, the control (2026-12-10;
+ADR-0063). The owner
 answered all seven questions in "Decisions this plan needs" on 2026-12-07, each as
 recommended (the dated block at the end of that section, which also corrects what has
-gone stale since this plan was written). Phase 3, the control, is next; Phase 4 is last.
+gone stale since this plan was written). Phase 4, the release, is next and last.
 
 **What it answers:** the PRD's standing open question, "Is there a second widget family or
 a Control Center control worth having?" (`docs/PRD.md` §8), which has waited since
@@ -632,6 +633,45 @@ comment and cites ADR-0043 rather than re-arguing it.
   labelled buttons, so there is no phone string to match — the review settles the wording).
 
 ### Phase 3 — the control (optional, decision 4)
+
+**Done 2026-12-10, ADR-0063.** Where this section and the ADR disagree, the ADR wins.
+
+**What was built.**
+- `LogDrinkControl`, kind `"LogDrinkControl"`, third in `DrinkTrackerWidgetBundle`: a
+  `StaticControlConfiguration` around a `ControlWidgetButton`, the drop and "Log a drink",
+  the Action button hint "Log a drink", and the gallery description reused from
+  `LogOneDrinkIntent` ("Logs one drink, the same way the app's counter does."). No value
+  provider. Widget catalog 39 → 40 ("Log a drink"; copy review, 2026-12-10); the app and
+  watch catalogs unchanged.
+- **Not `LogOneDrinkIntent`, as this section says below**, but `ControlLogOneDrinkIntent`,
+  a parameterless, non-discoverable type of its own declaring `.alwaysAllowed`, tagged
+  `(control one-drink)`. This section was written before Phase 2 made the surface the
+  intent's type (ADR-0062). Declaring the policy on `LogOneDrinkIntent` would also not have
+  changed what it says: Apple documents `.alwaysAllowed` as every intent's default, and the
+  compiled metadata records the same value for an intent that declares it and one that
+  does not. And a control builds its action on every load, so placing
+  `LogOneDrinkIntent` would have overwritten `lastIntentBuild` (ADR-0047) each time.
+- The widgets' intents keep the default and declare nothing, which settles the
+  consequence ADR-0062 left open: the platform's lock rule governs a widget's button.
+- `WidgetIntentTests` (tier 2, a source scan): every intent a widget, complication or
+  control places takes no parameter; the control's declares `.alwaysAllowed` and is not
+  discoverable; only `LogOneDrinkIntent` writes `lastIntentBuild`. A scratch copy that
+  broke all three failed all three.
+
+**Tier 3, observed** on a throwaway iPhone 17 Pro on iOS 27.2: the control in the Lock
+Screen's, Control Center's and the Action button's galleries; a single tap in Control
+Center logging one row; on the Lock Screen a short tap doing nothing and a press-and-hold
+logging one row (3 to 4) with `entered (control one-drink) · Widget` and `saved`, the Lock
+Screen rectangle redrawing to 4 in the same second, and `lastIntentBuild` untouched; the
+Action button accepting it. **What rendering found:** with the flashlight in the leading
+slot the simulator draws no Lock Screen controls at all (no torch), so the next session
+replaces it first, as Phase 0 did.
+
+**Tier 4, the owner's:** a press-and-hold on a passcode-locked phone; Control Center from
+a locked phone; the Action button's hint and press; a press before the first unlock after
+a restart, where the store is expected to be unreadable (ADR-0063, "Verified").
+
+The plan as written:
 
 `LogDrinkControl: ControlWidget` in the iOS bundle: `StaticControlConfiguration(kind:
 "LogDrinkControl")` around a `ControlWidgetButton(action: LogOneDrinkIntent())` labelled

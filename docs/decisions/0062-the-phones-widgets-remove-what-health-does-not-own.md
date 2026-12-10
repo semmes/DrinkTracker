@@ -187,7 +187,9 @@ On throwaway simulators: an iPhone 17 Pro, an SE (3rd generation) and an iPad mi
 - **No intent declares an `authenticationPolicy`.** The platform keeps widget buttons
   inactive on a locked phone whatever the policy says, and the SDK interface does not
   show the default. Phase 3, which builds a control that runs while locked, settles the
-  policy for these intents too.
+  policy for these intents too. *(Settled by ADR-0063: Apple documents the default as
+  `.alwaysAllowed`, so these intents keep it and declare nothing; only the control's own
+  intent declares it.)*
 - Three more intent types for two actions. Each is a few lines over `CounterIntent`, and
   the type is what carries the tag.
 - The medium widget's column narrows from 214.95pt to 142.95pt on the SE. The ≈ line

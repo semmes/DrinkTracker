@@ -2948,3 +2948,27 @@ beside the ＋'s "Log one drink", and its words are the same "drinks today" or "
 today", now on one line above the − and the ＋. The entry above holds for it: the label
 mirrors the ＋'s, and the disc is dimmed and disabled on an empty or marked day and for a
 newest drink Health owns, as on the medium. Pass.
+
+## 2026-12-10 — The "Log a drink" control (ADR-0063)
+
+One new string, used three times, and one reused.
+
+- **"Log a drink"**: the control's name in the Lock Screen's, Control Center's and the
+  Action button's galleries, its title beside the drop in Control Center, and its Action
+  button hint. The name is the owner's from decision 4 and Phase 0. It is a verb phrase in
+  sentence case. It says what a press does and nothing about how much, so the control
+  carries no figure and needs no `privacySensitive`. "A drink" rather than "one drink"
+  because it names the action, as Apple's own controls do ("Flashlight", "Scan Code"),
+  where the ＋'s spoken "Log one drink" describes one tap of a counter. As the Action
+  button's hint it follows the HIG ("Use verbs to construct the hint text"); whether the
+  system shows it as written or wraps it in words of its own ("Hold to…") is the owner's
+  device check, because the simulator has no Action button. No judgment, no celebration,
+  no exclamation mark, no em dash. Pass.
+- **Reused verbatim:** "Logs one drink, the same way the app's counter does.", the
+  description `LogOneDrinkIntent` has carried in Shortcuts since 1.2, as the control's
+  gallery description. It is true of a press on a locked phone too: the control runs the
+  same seed rule as Today's ＋. The simulator's galleries showed the name alone, so where
+  the system shows the description is unverified. "Log One Drink" is the title of
+  `ControlLogOneDrinkIntent`, which is not discoverable, so it is never shown.
+- **Nothing says the control works on a locked phone.** That is a fact for the reviewer
+  notes and the privacy policy in Phase 4, not for a gallery label.
