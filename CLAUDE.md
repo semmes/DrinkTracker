@@ -438,9 +438,9 @@ and the window picker are gone, and the five tabs' titles moved into the navigat
 owner tested it on their phone the same day and asked for it on `main`, and the contract
 followed as 3.0.0 (the bullet "The calendar shows a month or a year…", ADR-0064).**
 **The same day the owner's device pass found the badge working on the Lock Screen and asked
-for one change, which shipped: the Lock Screen card's no-alcohol sentence reads "No alcohol
-today" (the bullet "The Lock Screen card says "No alcohol today"…", ADR-0061's amendment).
-Phase 4, the release, is next.**
+for one change, which shipped and passed on their phone: the Lock Screen card's no-alcohol
+sentence reads "No alcohol today" (the bullet "The Lock Screen card says "No alcohol
+today"…", ADR-0061's amendment). Phase 4, the release, is next.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5987,7 +5987,9 @@ Open items for v1.2:
     27.2 simulators, `main` against the branch, with today recorded as no alcohol: the 17 Pro
     and the SE went from four lines to "No / alcohol / today" at 11pt, and the 17 Pro Max
     draws "No alcohol / today". The board is `no-alcohol-today-board.png` in the session
-    notes folder. Not rendered: the iPad mini, VoiceOver, hardware.
+    notes folder. Not rendered: the iPad mini, VoiceOver. **Confirmed on the owner's
+    phone the same day, after #183 merged as af05924,** in their words: *"Confirmed on
+    device, thank you!"*
   - **Tooling:** the plist trick worked from a never-placed device. A fresh simulator needs
     one boot for its Lock Screen poster to exist; then, shut down, the placed device's
     `complicationLayout.plist` copied into the poster's version `0` folder draws the widget

@@ -213,7 +213,11 @@ against this one, today recorded as no alcohol:
 
 The widget was placed by taps on the 17 Pro and its `complicationLayout.plist` copied into
 the other two posters with each device shut down. **Not rendered:** the iPad mini, the
-tightest column, which tier 1 covers; VoiceOver; hardware.
+tightest column, which tier 1 covers; VoiceOver.
+
+**Confirmed on the owner's phone the same day**, after the change merged (PR #183,
+af05924), in their words: *"Confirmed on device, thank you!"* The report gives no detail
+beyond that, so the iPad mini and VoiceOver stay as stated.
 
 ## How to reopen
 
