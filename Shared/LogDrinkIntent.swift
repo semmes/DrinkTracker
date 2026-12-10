@@ -232,7 +232,8 @@ struct LogDrinkIntent: AppIntent {
 /// mirroring. From the phone's App Shortcut it runs inside the app's own
 /// process instead. The Lock Screen's ＋ is `LockScreenLogOneDrinkIntent`, the
 /// same write under a type of its own, so its breadcrumbs say which surface
-/// ran (ADR-0062).
+/// ran (ADR-0062), and the "Log a drink" control's is
+/// `ControlLogOneDrinkIntent`, which also runs on a locked phone (ADR-0063).
 ///
 /// Adding is safe from an extension because `backfillHealthKit` sweeps up
 /// unsampled entries on the app's next foreground. Removing is not, in
@@ -289,6 +290,7 @@ enum CounterIntent {
     static let homeScreenMinus = "remove-one"
     static let lockScreenPlus = "lock one-drink"
     static let lockScreenMinus = "lock remove-one"
+    static let controlPlus = "control one-drink"
   }
 
   /// One drink by the counter's seed: `entered (tag)`, then `saved (tag)` or
@@ -351,15 +353,21 @@ enum CounterIntent {
 }
 
 #if os(iOS)
-// The phone's widgets' own intents (ADR-0062). iOS only: the watch's card
-// places `LogOneDrinkIntent` and has no −, and the watch's counter removes
-// through the repository directly.
+// The phone's widgets' and control's own intents (ADR-0062, ADR-0063). iOS
+// only: the watch's card places `LogOneDrinkIntent` and has no −, the watch's
+// counter removes through the repository directly, and the watch has no
+// control (watchOS 26 offers them; none was asked for).
 //
-// None of the three writes `lastIntentBuild`. That key is the Home Screen
+// None of the four writes `lastIntentBuild`. That key is the Home Screen
 // widget's ＋'s bisect evidence (ADR-0047), and a second writer in the same
 // extension would overwrite it. The Lock Screen's builds leave their own
 // trace, the `lock: read N` lines a timeline build writes, and every tap
 // leaves its tagged `intent:` lines.
+//
+// None declares an `authenticationPolicy` but the control's. Apple documents
+// the default as `.alwaysAllowed`; for a widget's button the platform's own
+// rule governs instead, keeping it inactive on a locked phone whatever the
+// intent says (ADR-0063).
 
 /// The Home Screen widget's −: today's newest drink, when Health does not own
 /// it. Parameterless for the reason `LogOneDrinkIntent` is — a widget tap can
@@ -408,6 +416,43 @@ struct LockScreenRemoveOneDrinkIntent: AppIntent {
   @MainActor
   func perform() async throws -> some IntentResult {
     try CounterIntent.removeOne(tag: CounterIntent.Tag.lockScreenMinus)
+    return .result()
+  }
+}
+
+/// The "Log a drink" control's action (ADR-0063): `LogOneDrinkIntent`'s
+/// write, the counter's seed rule, under a type of its own, breadcrumbs
+/// `(control one-drink)`.
+///
+/// **It runs on a locked phone**, by the owner's decision: the one route that
+/// logs a drink without unlocking. A widget's button cannot, because the
+/// platform keeps it inactive until the phone is unlocked; a control's intent
+/// runs under its own `authenticationPolicy`. `.alwaysAllowed` is Apple's
+/// documented default, and it is declared anyway, so the decision is written
+/// here rather than inherited. A press-and-hold is what runs it from the Lock
+/// Screen (a short tap does nothing; Phase 0, on the simulator), and the
+/// Action button is a press-and-hold too.
+///
+/// Its own type rather than `LogOneDrinkIntent`: a control builds its action
+/// every time the system loads it, and `LogOneDrinkIntent`'s initializer
+/// writes `lastIntentBuild`, the Home Screen ＋'s evidence (ADR-0047). Parameterless,
+/// because a press can answer no question, and not discoverable: it is the
+/// control's, and Shortcuts already has `LogOneDrinkIntent`.
+///
+/// Before the first unlock after a restart the store is not readable, so the
+/// open throws and nothing is written (inferred from the default file
+/// protection, which this project does not change; the owner's device check).
+struct ControlLogOneDrinkIntent: AppIntent {
+  static var title: LocalizedStringResource { "Log One Drink" }
+  static var openAppWhenRun: Bool { false }
+  static var isDiscoverable: Bool { false }
+  static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
+
+  init() {}
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    _ = try CounterIntent.logOne(tag: CounterIntent.Tag.controlPlus)
     return .result()
   }
 }

@@ -1,0 +1,158 @@
+import Foundation
+import Testing
+
+/// The rules every intent a widget, a complication or a control places must
+/// keep, read from the source because no test tier reaches an intent: the
+/// test bundle does not compile `Shared/LogDrinkIntent.swift`, and a widget's
+/// or a control's button runs in its extension. The way `InkTests` reads the
+/// app's views.
+///
+/// - **No parameter.** A widget's tap, and a control's press, can answer no
+///   question, and an intent the system cannot resolve without asking is
+///   abandoned before `perform()` with no error at all: the widget's
+///   dispatch bug (README, "The widget's one-tap logging — resolved").
+/// - **The control runs on a locked phone** (ADR-0063): its intent declares
+///   `.alwaysAllowed` rather than inheriting it, and is not discoverable.
+/// - **One writer of `lastIntentBuild`** (ADR-0047, ADR-0062): only
+///   `LogOneDrinkIntent` records its construction, so the key stays the Home
+///   Screen ＋'s evidence when the other surfaces' intents are built in the
+///   same extension.
+@Suite("Widget and control intents")
+struct WidgetIntentTests {
+  private var repository: URL {
+    URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent()  // DrinkTrackerTests
+      .deletingLastPathComponent()  // the repository
+  }
+
+  /// The folders whose views place intents on a widget, a complication or a
+  /// control.
+  private static let surfaceFolders = ["Shared", "DrinkTrackerWidget", "DrinkTrackerWatchWidget"]
+
+  /// The source with every line that is only a comment removed.
+  private func code(of url: URL) throws -> String {
+    try String(contentsOf: url, encoding: .utf8)
+      .split(separator: "\n", omittingEmptySubsequences: false)
+      .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+      .joined(separator: "\n")
+  }
+
+  private func swiftFiles(in folder: String) throws -> [URL] {
+    let root = repository.appendingPathComponent(folder)
+    let walk = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+    return walk.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+  }
+
+  /// Every intent type passed as an `intent:` or `action:` argument in the
+  /// surfaces' folders, whatever the initializer around it — `Button(intent:)`,
+  /// `Button(role:intent:)`, `Toggle(isOn:intent:)`,
+  /// `ControlWidgetButton(_:action:)` — written as `X(` or `X.init(`.
+  private func placedIntents() throws -> Set<String> {
+    let pattern = try Regex(#"\b(?:intent|action):\s*([A-Z][A-Za-z0-9]*)(?:\.init)?\("#)
+    var names: Set<String> = []
+    for folder in Self.surfaceFolders {
+      for url in try swiftFiles(in: folder) {
+        for match in try code(of: url).matches(of: pattern) {
+          if let name = match.output[1].substring { names.insert(String(name)) }
+        }
+      }
+    }
+    return names
+  }
+
+  /// The body of `struct <name>`, from its opening brace to the one that
+  /// closes it, in `Shared/LogDrinkIntent.swift`, with string literals and
+  /// comments left out, so a brace or a word inside one cannot end the body
+  /// early or be read as code. An intent that is not a plain `AppIntent` in
+  /// that file (a toggle's `SetValueIntent`, say) fails here, loudly, and
+  /// needs a rule of its own.
+  private func body(of name: String) throws -> String {
+    let source = try String(
+      contentsOf: repository.appendingPathComponent("Shared/LogDrinkIntent.swift"),
+      encoding: .utf8
+    )
+    let header = try #require(
+      source.range(of: "struct \(name): AppIntent {"),
+      "No `struct \(name): AppIntent` in Shared/LogDrinkIntent.swift"
+    )
+    var body = ""
+    var depth = 1
+    var inString = false
+    var inLineComment = false
+    var inBlockComment = false
+    var previous: Character = " "
+    var index = header.upperBound
+    while index < source.endIndex, depth > 0 {
+      let character = source[index]
+      if inLineComment {
+        if character == "\n" { inLineComment = false; body.append(character) }
+      } else if inBlockComment {
+        if previous == "*" && character == "/" { inBlockComment = false }
+      } else if inString {
+        if character == "\"" && previous != "\\" { inString = false }
+      } else if previous == "/" && character == "/" {
+        body.removeLast()
+        inLineComment = true
+      } else if previous == "/" && character == "*" {
+        body.removeLast()
+        inBlockComment = true
+      } else if character == "\"" {
+        inString = true
+      } else {
+        if character == "{" { depth += 1 }
+        if character == "}" { depth -= 1 }
+        if depth > 0 { body.append(character) }
+      }
+      previous = character
+      index = source.index(after: index)
+    }
+    return body
+  }
+
+  @Test("Every intent a widget, complication or control places takes no parameter")
+  func placedIntentsAreParameterless() throws {
+    let placed = try placedIntents()
+    // The walk found the surfaces, not an empty or wrong directory: the five
+    // intents the phone's widgets, the watch's card and the control place.
+    #expect(placed == [
+      "LogOneDrinkIntent",
+      "RemoveOneDrinkIntent",
+      "LockScreenLogOneDrinkIntent",
+      "LockScreenRemoveOneDrinkIntent",
+      "ControlLogOneDrinkIntent",
+    ])
+    for name in placed {
+      let body = try body(of: name)
+      // `@IntentParameter` is the same property wrapper under its own name.
+      #expect(
+        !body.contains("@Parameter") && !body.contains("IntentParameter"),
+        "\(name) is placed on a widget or a control and must take no parameter"
+      )
+    }
+  }
+
+  @Test("The control's intent runs on a locked phone and stays out of Shortcuts")
+  func controlIntentIsAlwaysAllowed() throws {
+    let control = try body(of: "ControlLogOneDrinkIntent")
+    #expect(control.contains("static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }"))
+    #expect(control.contains("static var isDiscoverable: Bool { false }"))
+    #expect(control.contains("static var openAppWhenRun: Bool { false }"))
+    #expect(!control.contains("recordIntentBuild"))
+  }
+
+  @Test("Only LogOneDrinkIntent records that it was built")
+  func oneWriterOfTheIntentBuild() throws {
+    // The app's folder too: its process writes to the same App Group.
+    var callers: [String: Int] = [:]
+    for folder in Self.surfaceFolders + ["DrinkTracker"] {
+      for url in try swiftFiles(in: folder) {
+        let source = try code(of: url)
+        let calls = source.components(separatedBy: "recordIntentBuild(").count
+          - source.components(separatedBy: "func recordIntentBuild(").count
+        if calls > 0 { callers[url.lastPathComponent] = calls }
+      }
+    }
+    #expect(callers == ["LogDrinkIntent.swift": 1])
+    #expect(try body(of: "LogOneDrinkIntent").contains("Diagnostics.recordIntentBuild("))
+  }
+}

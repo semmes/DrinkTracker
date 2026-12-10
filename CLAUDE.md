@@ -415,6 +415,11 @@ Screen widget's Phase 2…", ADR-0062).**
 and its words across the top, the − and the ＋ in a row beneath. Option A, the − under the
 ＋, was built first and set aside when a tap where the ＋ used to be removed a drink (the
 bullet "The small widget's − and ＋ go under its count…", ADR-0062 amended).**
+**On 2026-12-10 the Lock Screen's Phase 3 landed: "Log a drink", a control for the Lock
+Screen, Control Center and the Action button, built to log one drink on a locked phone
+through an intent of its own declaring `.alwaysAllowed` (the locked press is the owner's
+device check); Phase 4, the release, is next (the bullet "The Lock Screen's Phase 3: the
+control…", ADR-0063).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5687,3 +5692,102 @@ Open items for v1.2:
   - Xcode's agent skills, `app-resizability` among them, come from
     `xcrun agent skills export --output-dir ~/.claude/skills`, which the owner ran on
     2026-12-09; they loaded in this session at once.
+- **The Lock Screen's Phase 3: the control (2026-12-10; ADR-0063).** The owner's decision
+  4, built: "Log a drink" for the Lock Screen, Control Center and the Action button, which
+  is built to log one drink on a locked phone. Being a control, not a widget's button, is
+  what lets it run there. A press on a day recorded as no alcohol clears that record, as
+  every ＋ does, and removing the drink does not restore it (ADR-0063).
+  **What shipped.**
+  - `LogDrinkControl` (`DrinkTrackerWidget/LogDrinkControl.swift`), kind
+    `"LogDrinkControl"`, third in the widget bundle: a `StaticControlConfiguration` around
+    a `ControlWidgetButton`, the drop (`tally.standard`) and "Log a drink", the Action
+    button hint "Log a drink", and `LogOneDrinkIntent`'s reviewed description as the
+    gallery's. No value provider, so no count. No remove control (decision 4).
+  - **Its intent is its own type, `ControlLogOneDrinkIntent`, not `LogOneDrinkIntent`,
+    which the plan named before Phase 2.** It is parameterless and not discoverable, and
+    tags its breadcrumbs `(control one-drink)` through `CounterIntent.logOne`, so it runs
+    the counter's seed rule. A control builds its action on every load, and
+    `LogOneDrinkIntent`'s initializer writes `lastIntentBuild`, the Home Screen ＋'s
+    evidence (ADR-0047). It declares `.alwaysAllowed`, the owner's decision. This was
+    settled without asking the owner, as clear-cut: decision 4 is kept exactly, and the
+    App Shortcut is not touched.
+  - **Apple documents `.alwaysAllowed` as every intent's default** ("The default value of
+    this property is alwaysAllowed", `AppIntent.authenticationPolicy`). The compiled
+    `Metadata.appintents/extract.actionsdata` agrees: 0 for the control's declared value
+    and for the seven intents that declare nothing, 1 for a scratch
+    `.requiresAuthentication`. The plan had called the default unknowable, and ADR-0062
+    left the widgets' policy to this phase. Settled: they keep the default and declare
+    nothing, because the platform keeps a widget's button inactive on a locked phone
+    whatever the intent says.
+  - The store is expected to be writable on a locked phone, because the project sets no
+    file protection and Apple's documented default is "Complete until first user
+    authentication". Before the first unlock after a restart, the open is expected to
+    throw and nothing to be written. Both are documented, not seen (tier 4).
+  - `WidgetIntentTests` (tier 2, source scan, `InkTests`' pattern) pins three rules:
+    1. every intent passed as an `intent:` or `action:` argument (any initializer, `X(` or
+       `X.init(`) in `Shared/`, `DrinkTrackerWidget/` or `DrinkTrackerWatchWidget/` has no
+       `@Parameter` or `@IntentParameter`, read with string literals and comments left out;
+    2. the control's intent declares `.alwaysAllowed` and is not discoverable;
+    3. only `LogOneDrinkIntent` calls `recordIntentBuild`, the app's folder included.
+
+    A scratch copy breaking all three failed all three, with four issues. A second, after
+    the review widened the test, failed only rule 1 for a
+    `Button(role:intent: X.init())` placement carrying an `@IntentParameter`, and ignored a
+    `}` in a comment.
+  - Widget catalog 39 → **40** ("Log a drink"), synced from a fresh full generic build into
+    a scratch copy and diffed. The app catalog synced byte-identical (405); the watch
+    catalogs are unchanged. Copy review, 2026-12-10. No project-file change (the folders
+    are synchronized), no schema, no CloudKit step, no setting.
+
+  **Verified.**
+  - The CI-form iOS and watch builds, with no warning in the changed files.
+  - 135 integration tests on a throwaway iPhone 17 Pro, iOS 27.2 (3 new), with
+    `-warn-long-expression-type-checking=25` and nothing slow in the new file. The
+    verifier reported 0 failing and 0 pending; the policy dates and glyph generator are
+    clean. The domain tests were not run, since the package did not change.
+  - **Reviewed** by two adversarial lenses (code, records), each finding argued against
+    before it was kept: no defect in the control or its intent. The test was widened (more
+    placement forms, `@IntentParameter`, strings and comments), a comment's "watchOS has
+    no controls" corrected, and the records corrected: the marker the press clears, the
+    gallery description that was configured but not seen, the locked press stated as
+    expected rather than done, and stale lines in the plan.
+  - **Tier 3** on that simulator, by the simulator tool's taps over a store holding two
+    drinks:
+    - the control in the Lock Screen's, Control Center's and the Action button's galleries,
+      the drop over "Log a drink";
+    - in Control Center, one tap took the store from 2 to 3, with
+      `entered (control one-drink) · Widget` then `saved`;
+    - on the Lock Screen, a short tap wrote nothing. A 1.2-second press-and-hold took the
+      store from 3 to 4, and in the same second the Lock Screen rectangle redrew
+      (`lock: read 4`);
+    - `lastIntentBuild` was unchanged throughout;
+    - Settings → Action Button → Controls assigned "Log a drink".
+
+    The frames went to the owner in the session.
+  - **Not verified, tier 4:**
+    - a press-and-hold on a passcode-locked phone, which the simulator cannot hold;
+    - Control Center on a locked phone;
+    - the Action button's hint and press on the owner's 15 Pro;
+    - a press before the first unlock after a restart;
+    - VoiceOver.
+
+  **The trap that cost most of the render:** with Apple's flashlight in the Lock Screen's
+  leading slot, the simulator drew no bottom controls at all, on iOS 27.2 (through a
+  reboot and a SpringBoard restart) and on iOS 26.5. SpringBoard logged
+  `transition completion not called adding <CSQuickActionsViewController…>` while calling
+  the control's session `VisibleSettled`. Replacing the flashlight with a second copy of
+  the control drew both at once. Phase 0 had done the same without saying why. The cause
+  is not known; the simulator has no torch.
+
+  **Tooling worth keeping.**
+  - A placed control is the Lock Screen poster's
+    `com.apple.posterkit.provider.instance.quickActions.plist`, beside
+    `complicationLayout.plist`: a keyed archive with `leadingControl` and
+    `trailingControl`, each naming an extension and a `kind`.
+  - Control Center on an iOS 27.2 simulator starts empty, and a control is added through
+    its ＋, "Add a Control" and the search field.
+  - The Lock Screen editor sometimes opens straight into Customize on a long press.
+  - `simctl spawn … launchctl kickstart -k system/com.apple.SpringBoard` restarts
+    SpringBoard on a throwaway simulator.
+  - SpringBoard's `com.apple.chrono:controlSession` log lines say what the system thinks
+    of a control: its configuration, visibility, and "Control action: asked to perform".

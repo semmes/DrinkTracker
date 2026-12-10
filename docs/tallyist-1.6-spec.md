@@ -31,7 +31,7 @@ where it and the plan disagree.
 | 0 — the platform, measured, and the design | **Done 2026-12-07.** No product code: the content boxes, vibrant contrast, the inline line, a control, the iPad, Dynamic Type; the owner's verdict on the renders. |
 | 1 — the shared accessory layer, and the three families | **Done 2026-12-07, ADR-0061.** The complication's timeline and view in `Shared/`; `LockScreenCounter` (circular, rectangular, inline) at the owner's sizes; `LockScreenCard` in the core package; the watch pixel-identical. Recorded at the head of the plan's Phase 1. |
 | 2 — the − | **Done 2026-12-08, ADR-0062**, and the small widget's − 2026-12-09. `DrinkRepository.removeRemovableNewest(on:)` is shared by the watch and both widgets. The − is on the Lock Screen rectangle and on both Home Screen widget families. Each surface has its own parameterless intent type, so Diagnostics can tell them apart. **The small Home Screen widget's − followed on 2026-12-09** (the owner's option B, ADR-0062's amendment): its row cannot hold a second disc beside the count, so the count and its words go across the top and the − and the ＋ in a row beneath, 44pt each, the − well away from where the ＋ used to be. Option A, the − under the ＋, was built first and set aside when a tap where the ＋ used to be removed a drink. Recorded at the head of the plan's Phase 2. |
-| 3 — the control | After Phase 1. "Log a drink" with `.alwaysAllowed`, its own ADR. |
+| 3 — the control | **Done 2026-12-10, ADR-0063.** `LogDrinkControl`, "Log a drink" with the drop, for the Lock Screen, Control Center and the Action button. Its intent, `ControlLogOneDrinkIntent`, is its own parameterless type declaring `.alwaysAllowed` (Apple's default, written down). Being a control rather than a widget's button is what lets it log one drink by the counter's seed rule on a locked phone: a press-and-hold on the Lock Screen, a tap in Control Center. The locked press itself is the owner's device check. No count in it and no remove control. Recorded at the head of the plan's Phase 3. |
 | 4 — release | Last. The privacy policy's widget bullet, the listing, reviewer notes, design-system. |
 
 **What it must not become:** a standing number on the most public surface the phone has
@@ -42,8 +42,9 @@ iCloud container, ADR-0047); a Health writer (the extension has no HealthKit).
 
 ## App Review consistency
 
-Nothing in Phase 1 changes what was said to Apple: no new permission, no new data, no
-network, no entitlement. The privacy policy's "Widgets and complications" bullet ("The
+Nothing in Phases 1 to 3 changes what was said to Apple: no new permission, no new data,
+no network, no entitlement. Phase 3's control logs a drink from a locked phone, which the
+reviewer notes say in Phase 4 (ADR-0063). The privacy policy's "Widgets and complications" bullet ("The
 home-screen widget shares the app's storage on the same iPhone or iPad, and the watch
 complications share the watch app's storage on your watch. Nothing about that sharing
 leaves the device.") stays true of the Lock Screen widget, which is a second widget in the

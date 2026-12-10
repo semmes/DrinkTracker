@@ -90,9 +90,10 @@ enum Diagnostics {
   }
 
   /// The last step any widget intent took, if one has ever run: the Home
-  /// Screen widget's ＋ and −, the Lock Screen's ＋ and −, the watch card's ＋
-  /// (on the watch's own App Group), and the phone's App Shortcut. The tag in
-  /// the step says which (ADR-0062), the process label where it ran.
+  /// Screen widget's ＋ and −, the Lock Screen's ＋ and −, the "Log a drink"
+  /// control, the watch card's ＋ (on the watch's own App Group), and the
+  /// phone's App Shortcut. The tag in the step says which (ADR-0062,
+  /// ADR-0063), the process label where it ran.
   static var lastWidgetLog: String? {
     AppGroup.defaults.string(forKey: lastWidgetLogKey)
   }
@@ -113,8 +114,9 @@ enum Diagnostics {
   ///
   /// Written by `LogOneDrinkIntent` alone: the Home Screen widget's ＋, and the
   /// phone's App Shortcut, whose value names the app's bundle. The Lock
-  /// Screen's ＋ and both −s are types of their own that never write it
-  /// (ADR-0062), so it stays the Home Screen ＋'s evidence. The Lock Screen's
+  /// Screen's ＋, both −s and the "Log a drink" control are types of their own
+  /// that never write it (ADR-0062, ADR-0063), so it stays the Home Screen
+  /// ＋'s evidence. The Lock Screen's
   /// equivalent of "build present" is a `lock: read N` line in the timeline,
   /// which each of its timeline builds writes.
   ///
@@ -143,8 +145,10 @@ enum Diagnostics {
   /// **How to read a ＋ or − tap that seemed to do nothing** (ADR-0047). A tap
   /// that ran shows `intent: entered (<tag>) · Widget` at the time of the tap:
   /// `one-drink` and `remove-one` for the Home Screen widget, `lock one-drink`
-  /// and `lock remove-one` for the Lock Screen (ADR-0062). A tap on a dimmed −,
-  /// which is disabled, runs no intent and opens the app.
+  /// and `lock remove-one` for the Lock Screen (ADR-0062), and `control
+  /// one-drink` for the "Log a drink" control, which runs on a locked phone
+  /// too (ADR-0063). A tap on a dimmed −, which is disabled, runs no intent
+  /// and opens the app.
   /// A tap that landed outside the ＋ and opened the app shows `app active`
   /// at that time and no `intent:` line — and *not* the absence of a widget
   /// build, because the app asks the widget to redraw for several reasons of
