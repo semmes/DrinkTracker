@@ -52,24 +52,31 @@ struct ControlCountTests {
     #expect(!ControlCount.isStale(lastRead: nil, now: afterMidnight, calendar: calendar))
   }
 
-  @Test("A stale count asks once a day: not again the same day, again the next")
-  func onceADay() throws {
+  @Test("A stale count is asked for again an hour after an unanswered ask, and not before")
+  func askAgainHourly() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
-    let yesterday = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 22)))
-    let morning = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 0, minute: 0, second: 30)))
+    let lateYesterday = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 23, minute: 59)))
+    let midnight = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 0, minute: 0, second: 30)))
+    let halfPast = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 0, minute: 30)))
+    let anHourOn = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 1, minute: 0, second: 30)))
     let noon = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12)))
-    let tomorrow = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 11, hour: 0, minute: 1)))
+    let laterNoon = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12, minute: 30)))
     // Read yesterday, never asked: ask.
-    #expect(ControlCount.needsReload(lastRead: yesterday, lastAsked: nil, now: morning, calendar: calendar))
-    // Asked this morning and nothing answered: not again today.
-    #expect(!ControlCount.needsReload(lastRead: yesterday, lastAsked: morning, now: noon, calendar: calendar))
-    // Still unanswered the next day: ask once more.
-    #expect(ControlCount.needsReload(lastRead: yesterday, lastAsked: morning, now: tomorrow, calendar: calendar))
+    #expect(ControlCount.needsReload(lastRead: lateYesterday, lastAsked: nil, now: midnight, calendar: calendar))
+    // Asked at midnight, nothing answered: not again within the hour...
+    #expect(!ControlCount.needsReload(lastRead: lateYesterday, lastAsked: midnight, now: halfPast, calendar: calendar))
+    // ...and again once it has passed.
+    #expect(ControlCount.needsReload(lastRead: lateYesterday, lastAsked: midnight, now: anHourOn, calendar: calendar))
+    // Asked a minute before midnight, so on an earlier day: ask.
+    #expect(ControlCount.needsReload(lastRead: lateYesterday, lastAsked: lateYesterday, now: midnight, calendar: calendar))
+    // An ask dated after now, by a clock change, counts as none.
+    #expect(ControlCount.needsReload(lastRead: lateYesterday, lastAsked: laterNoon, now: noon, calendar: calendar))
     // Read today, whenever last asked: nothing to do.
     #expect(!ControlCount.needsReload(lastRead: noon, lastAsked: nil, now: noon, calendar: calendar))
-    #expect(!ControlCount.needsReload(lastRead: morning, lastAsked: yesterday, now: noon, calendar: calendar))
+    #expect(!ControlCount.needsReload(lastRead: midnight, lastAsked: lateYesterday, now: noon, calendar: calendar))
     // Never read: no control to ask.
     #expect(!ControlCount.needsReload(lastRead: nil, lastAsked: nil, now: noon, calendar: calendar))
+    #expect(ControlCount.staleRetryInterval == 3600)
   }
 }

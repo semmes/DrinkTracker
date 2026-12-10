@@ -1,9 +1,11 @@
 # The control's count figures
 
-The ten outlines the "Log a drink" control's numbered drops are drawn with
+The eleven outlines the "Log a drink" control's numbered drops are drawn with
 (ADR-0063's amendment): `0.svg` to `9.svg` and `plus.svg`, one filled path
-each in a 24-unit frame, every figure 10 units tall on a baseline at y 20,
-its ink starting at x 0.
+each in a 24-unit frame, on a baseline at y 20, each one's ink starting at
+x 0. They are scaled so the 0, its overshoot included, is 10 units tall:
+flat figures such as 1 and 4 stand 9.69 units, and round ones dip 0.16
+below the baseline, as type does.
 
 They are Inter Display Bold's own outlines, lifted by
 `scripts/export-count-glyphs.swift` from the font the App Store art already

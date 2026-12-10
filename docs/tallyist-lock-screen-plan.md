@@ -16,10 +16,11 @@ the plan says so and names the phase that measures it.
 **Status:** Phases 0 and 1 done (2026-12-07; ADR-0061), and Phase 2 (2026-12-08;
 ADR-0062), whose last part, the small Home Screen widget's −, followed on 2026-12-09 as
 the owner's option B (ADR-0062's amendment), and Phase 3, the control (2026-12-10;
-ADR-0063). The owner
+ADR-0063), which gained today's count the same day (ADR-0063's amendment). The owner
 answered all seven questions in "Decisions this plan needs" on 2026-12-07, each as
 recommended (the dated block at the end of that section, which also corrects what has
-gone stale since this plan was written). Phase 4, the release, is next and last.
+gone stale since this plan was written). Phase 4, the release, is next and last, after
+the owner's device pass of the control's count.
 
 **What it answers:** the PRD's standing open question, "Is there a second widget family or
 a Control Center control worth having?" (`docs/PRD.md` §8), which has waited since
@@ -642,10 +643,12 @@ and the owner asked for the count at the drop's top right. The Lock Screen draws
 as its symbol alone and takes only symbols, so `scripts/make-drink-symbols.py` draws ten,
 `tally.control.1` to `.9` and `.9plus`, into the widget extension's own catalog;
 `LogDrinkControl` reads today's count through a value provider and draws the plain drop for
-0 or an unreadable store; every write reloads the control with the widgets
-(`CounterSurfaces`); and each widget timeline build after midnight asks it once to read
-again. The count is concealed when locked. The badged symbol draws the drop at about 77% of
-its plain size, which the owner has yet to see. "No value provider" below no longer holds.
+0 or an unreadable store; every write that changes the count reloads the control with the
+widgets (`CounterSurfaces`); and, with a widget placed, its timeline builds after midnight
+ask the control to read again, and again an hour later while unanswered. The count is
+concealed on a locked phone's Lock Screen; Control Center from a locked phone is the
+owner's to check. The badged symbol draws the drop at about 77% of its plain size, which
+the owner has yet to see. "No value provider" below no longer holds.
 
 **What was built.**
 - `LogDrinkControl`, kind `"LogDrinkControl"`, third in `DrinkTrackerWidgetBundle`: a
@@ -700,7 +703,9 @@ anyway, and Shortcuts). ADR-0056 (or next), "a control logs one drink from a loc
   store and a reload after every write — a second surface printing the count, and its own
   decision. *(The owner wanted it after the first device pass: ADR-0063's amendment.)*
 - Copy review for the name, description and hint; the control's `privacySensitive` for
-  its title is moot (the title is a verb phrase), stated in the ADR.
+  its title is moot (the title is a verb phrase), stated in the ADR. *(No longer moot
+  once the control drew the count: its template is `privacySensitive`, ADR-0063's
+  amendment.)*
 
 ### Phase 4 — release
 

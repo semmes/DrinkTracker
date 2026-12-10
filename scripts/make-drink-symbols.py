@@ -67,7 +67,7 @@ TAB_SOURCE = ROOT / "docs" / "design" / "bottom-nav" / "icons"
 # (watch Phase 1): the symbols have one home, and every target reads it.
 CATALOG = ROOT / "Shared" / "Assets.xcassets"
 # The control's numbered drops are drawn only by the widget extension, so they
-# live in its own catalog: in the shared one they would add about 260 KB to
+# live in its own catalog: in the shared one they would add about 264 KB to
 # the app, the watch app and the complication, none of which draws them.
 CONTROL_CATALOG = ROOT / "DrinkTrackerWidget" / "Assets.xcassets"
 
@@ -725,7 +725,7 @@ def badge_text(text):
     """The figures of `text` ("7", "9+"), scaled to the badge, laid side by
     side with their ink `BADGE_TRACKING` apart, and the plus centred on the
     figures' height rather than its own baseline."""
-    scale = BADGE_FIGURE_HEIGHT / 10.0  # the source draws figures 10 units tall
+    scale = BADGE_FIGURE_HEIGHT / 10.0  # the source draws the 0 10 units tall
     pieces = []
     x = 0.0
     for character in text:
@@ -787,7 +787,7 @@ def numbered_drop(text):
     if gap < BADGE_GAP_MIN:
         raise SystemExit(f"the badge for {text!r} is {gap:.2f} units from the drop, under {BADGE_GAP_MIN}")
     # Inside the badge the figures are holes (depth one) and their own
-    # counters, in 0, 6, 8 and 9, are solid again (depth two).
+    # counters, in 4, 6, 8 and 9, are solid again (depth two).
     return normalise_winding(drop + shape + figures)
 
 

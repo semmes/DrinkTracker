@@ -10,7 +10,9 @@
 // It reads Inter Display Bold (SIL Open Font License 1.1, the font the App
 // Store art already uses, `scripts/app-store-creative/fonts/`) and writes
 // `docs/design/control-count/<name>.svg`, one path each, in a 24-unit frame
-// whose figures stand 10 units tall on a baseline at y 20. The generator
+// where the 0, its overshoot included, is 10 units tall on a baseline at y 20.
+// Flat figures such as 1 and 4 come out 9.69 units tall and round ones dip
+// 0.16 below the baseline, as type does. The generator
 // scales and places them; this script only lifts the outlines, so the
 // symbols can be regenerated anywhere Python runs without the font.
 //
@@ -46,7 +48,8 @@ func glyph(for character: Character) -> CGGlyph {
   return glyphs[0]
 }
 
-// The height of the figures, from "0", which every digit shares in Inter.
+// The scale, from the 0's height with its overshoot: the flat figures are a
+// little shorter, which keeps the font's own proportions between them.
 let zeroBounds = CTFontCreatePathForGlyph(font, glyph(for: "0"), nil)!.boundingBoxOfPath
 let scale = figureHeight / Double(zeroBounds.height)
 

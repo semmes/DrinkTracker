@@ -5707,7 +5707,8 @@ Open items for v1.2:
     `"LogDrinkControl"`, third in the widget bundle: a `StaticControlConfiguration` around
     a `ControlWidgetButton`, the drop (`tally.standard`) and "Log a drink", the Action
     button hint "Log a drink", and `LogOneDrinkIntent`'s reviewed description as the
-    gallery's. No value provider, so no count. No remove control (decision 4).
+    gallery's. No value provider, so no count *(it has one since the bullet "The control
+    carries today's count…")*. No remove control (decision 4).
   - **Its intent is its own type, `ControlLogOneDrinkIntent`, not `LogOneDrinkIntent`,
     which the plan named before Phase 2.** It is parameterless and not discoverable, and
     tags its breadcrumbs `(control one-drink)` through `CounterIntent.logOne`, so it runs
@@ -5826,12 +5827,14 @@ Open items for v1.2:
       264 KB unused. CI's `drink-symbols` job diffs both catalogs.
     - `.privacySensitive()` on the template, ADR-0045's rule.
     - `CounterSurfaces.reload()` in place of every direct widget reload, so every
-      write reloads the control too; only a region change reloads the widgets alone.
-      A tier-2 test pins it.
-    - Each widget timeline build asks the control to read again once after midnight,
-      `reload control — a new day`.
-    - No catalog, schema, CloudKit, setting or project-file change (the folders are
-      synchronized).
+      write that changes today's count reloads the control too; only a region change
+      reloads the widgets alone. A tier-2 test pins it, reading `reload()`'s own body.
+    - With a widget placed, its timeline builds ask the control to read again after
+      midnight, `reload control — a new day`, and again an hour later while the ask
+      goes unanswered (the review's change: a reload is a request the system can defer
+      or merge, and two saves a second apart gave one read).
+    - No string catalog, schema, CloudKit, setting or project-file change (the folders
+      are synchronized).
   - **Verified:** 441 domain tests under both build systems; 136 integration tests; the
     CI-form iOS and watch builds; and tier 3 on a throwaway iPhone 17 Pro, iOS 27.2,
     deleted after:
@@ -5841,19 +5844,24 @@ Open items for v1.2:
     - 8, 9 and "9+", and "9+" in Control Center;
     - the new-day path twice, through a region change after setting
       `lastControlCountRead` to yesterday.
-    The board is `control-count-board.png` in the session notes folder.
-  - **Found by rendering, for the owner:**
-    - **the drop draws at about 77% of its plain size beside a badge** (72% at "9+"),
-      because the system fits the whole symbol into the control's circle. The owner's
-      scratch choice drew SF's numbered circle, so they have not seen this;
+    Not rendered: the Home Screen widget's midnight call, and the hourly retry (tier 1,
+    same call site). A scratch copy with the control's reload taken out of `reload()`
+    failed the tier-2 test, as it should. The board is `control-count-board.png` in the
+    session notes folder.
+  - **For the owner.** Found by rendering: **the drop draws at about 77% of its plain size
+    beside a badge** (72% at "9+"), because the system fits the whole symbol into the
+    control's circle. The owner's scratch choice drew SF's numbered circle, so they have
+    not seen this. Known from the design, not rendered:
     - above nine a press changes nothing visible;
     - with no widget placed, the count can be yesterday's until the app leaves the
       foreground, a write, or a press;
-    - VoiceOver reads only "Log a drink".
+    - the label speaks only "Log a drink" (VoiceOver not checked);
+    - Apple says the count is redacted on a locked phone's Lock Screen; Control Center
+      opened from a locked phone is not covered by that sentence.
   - **Tier 4, the owner's:** the badge after a press, and what the redacted control
     draws on a passcode-locked phone before Face ID (dropping `.privacySensitive()` is
-    one line); the first look after midnight; whether the smaller drop reads as the
-    same control.
+    one line); whether Control Center from a locked phone shows the count; the first
+    look after midnight; whether the smaller drop reads as the same control.
   - **Tooling:**
     - the control's symbol is fitted to its circle, so a wider symbol draws smaller;
       measure a badged symbol against the plain one from 3x frames;

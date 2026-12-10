@@ -73,7 +73,9 @@ declared rather than inherited, so the decision is written where it is made and 
 pins it (below). The declaration changes nothing at run time; being a control rather than
 a widget's button is what lets it run on a locked phone. It is not "an action that
 affects security" in the HIG's sense. It adds one row to the reader's own log. It reveals
-nothing, shows nothing, and unlocks nothing. The worst someone else holding the phone can
+nothing, shows nothing, and unlocks nothing *(since the amendment below it shows today's
+count, which the system redacts on the Lock Screen of a locked phone; Control Center opened
+from a locked phone is unverified)*. The worst someone else holding the phone can
 do with it is log drinks the reader did not have, one per press. The reader sees them in
 the count the next time they look and removes them with the Lock Screen widget's − after
 unlocking, or in the app. One side effect does not come back with that removal: a drink
@@ -219,7 +221,8 @@ iOS 27.2, deleted after):
   27.2 SDK has no time-based refresh for a control: `ControlValueProvider` is a preview
   value and `currentValue()`, and `ControlCenter` offers reloads and `currentControls()`.
 
-So each count is a symbol of its own, and every write has to ask the control to read again.
+So each count is a symbol of its own, and every write that changes the count has to ask the
+control to read again.
 
 **What changed.**
 
@@ -245,28 +248,39 @@ So each count is a symbol of its own, and every write has to ask the control to 
   symbols are about 264 KB of compiled art, and in the shared catalog the app, the watch
   app and the complication would each carry them unused. The generator checks both
   catalogs against `ControlCount`, and CI's `drink-symbols` job diffs both.
-- **Why nine.** Each count needs a symbol of its own, and a second figure widens the badge
-  into a capsule, as "9+" already does, which shrinks the drop again (Costs, below). The
-  exact figure is the widget's and the app's.
-- **Concealed when locked.** The control's template is `.privacySensitive()`. Apple: "The
-  system redacts controls marked with this modifier when those controls are displayed on
-  the Lock Screen and the device is locked." That is ADR-0045's rule, and the Lock Screen
-  widget's (ADR-0061): the count is the reader's to see, not the table's. What the
-  redacted control draws cannot be seen on a simulator, which cannot hold a passcode.
-- **Every write asks the control to read again.** `CounterSurfaces.reload()`
-  (`Shared/LogDrinkIntent.swift`) reloads the widgets' timelines and, on the phone, the
-  controls. Every write already reloaded the widgets, and the same call now covers both: in
-  the app process through `WidgetReloads` (the app's own writes, a CloudKit import, the
-  Health sweep, leaving the foreground), and in the extensions through `CounterIntent`
+- **Why nine.** Each count is a symbol of its own, about 26 KB compiled, so the set has to
+  end somewhere. Up to nine the figure fits the round badge; every count from ten would
+  need the wider capsule "9+" already uses, which draws the drop at 72% rather than 77%
+  (Costs, below), and a symbol apiece. Above nine the exact figure is the widget's and the
+  app's.
+- **Concealed on a locked phone's Lock Screen.** The control's template is
+  `.privacySensitive()`. Apple: "The system redacts controls marked with this modifier
+  when those controls are displayed on the Lock Screen and the device is locked." That is
+  ADR-0045's rule, and the Lock Screen widget's (ADR-0061): the count is the reader's to
+  see, not the table's. Apple's sentence names the Lock Screen only. Whether Control
+  Center, which a locked phone opens by default, hides the count too is neither stated nor
+  seen, and what the redacted control draws cannot be seen on a simulator, which cannot
+  hold a passcode.
+- **Every write that changes today's count asks the control to read again.**
+  `CounterSurfaces.reload()` (`Shared/LogDrinkIntent.swift`) reloads the widgets'
+  timelines and, on the phone, the controls. Every such write already reloaded the widgets,
+  and the same call now covers both. In the app process that is `WidgetReloads` (the app's
+  own writes, a CloudKit import, the Health sweep, leaving the foreground) and the Siri
+  intents `LogDrinkIntent` and `LogDrinksIntent`; in the extensions it is `CounterIntent`
   (every widget's and the control's own ＋ and −). A region change reloads the widgets
   alone, because the control carries no unit. A tier-2 test pins that nothing else in the
-  app, `Shared/` or the widget extension calls `reloadAllTimelines()` directly.
+  app, `Shared/` or the widget extension calls `reloadAllTimelines()` directly, and that
+  `reload()` itself calls both. A reload is a request, not a read: the system can merge
+  requests that come close together, and two saves a second apart gave one read (Verified,
+  below).
 - **Midnight.** Nothing asks a control at midnight, and it keeps yesterday's count until
-  something does. Both widgets' timelines end at the next midnight, so each of their
-  builds now asks `ControlCount.needsReload`: was the count read on an earlier day, and has
-  no build asked yet today? If so, it reloads the controls and writes `reload control — a
-  new day`. `lastControlStaleReload` keeps that to once a day, for a control that has been
-  removed and will never answer.
+  something does. Both widgets' timelines end at the next midnight, so when a widget is
+  placed, each of its builds now asks `ControlCount.needsReload`: was the count read on an
+  earlier day, and has no build asked today, or has the last ask gone unanswered for an
+  hour? If so, it reloads the controls and writes `reload control — a new day`. The hour,
+  `ControlCount.staleRetryInterval`, is there because the system can defer or drop a
+  request, and a control that has been removed never answers one; `lastControlStaleReload`
+  holds the time of the last ask.
 
 **Verified,** tier 3, on a throwaway iPhone 17 Pro on iOS 27.2 (`LS3d count render`,
 deleted after), with a signed build of this change. The control was in the Lock Screen's
@@ -293,12 +307,17 @@ Screen rectangle sat above it.
 - After the symbols moved to the widget's catalog, "9+", then 9 after the rectangle's −,
   drew from it. The app's, the watch app's and the complication's compiled catalogs hold
   none of them.
+- **Not rendered:** the Home Screen widget's call to the same function (no Home Screen
+  widget was placed), and the hour's retry, which the review asked for after the render;
+  it is pinned at tier 1, and its call site is the one rendered above.
 
 **Tiers 1 and 2:** `ControlCountTests`, six tests: the plain drop for nil, 0 and a negative
 count; one symbol per count up to the cap; "9+" above it, up to `Int.max`; every name in
-`allSymbols`; staleness across a New York midnight; and the once-a-day ask. The generator
-compares the names with `ControlCount` and the catalogs. `WidgetIntentTests` gains the
-reload rule above.
+`allSymbols`; staleness across a New York midnight; and the ask, again an hour after an
+unanswered one and not before. The generator compares the names with `ControlCount` and
+the catalogs. `WidgetIntentTests` gains the reload rule above. A scratch copy with the
+control's reload taken out of `reload()` and the Home Screen widget's midnight call
+removed failed that test on exactly those two expectations.
 
 **Costs.**
 
@@ -315,15 +334,17 @@ reload rule above.
   next leaves the foreground, something writes, or the control is pressed. The press logs
   first and reads after, so it shows 1. Nothing in the platform runs at midnight for a
   control alone. A background refresh task would close the gap, at the cost of a new
-  background mode; not built.
+  background mode; not built. With a widget placed, the midnight ask is still a request:
+  if the system defers or drops it, the next is asked at the next timeline build an hour
+  or more later.
 - **A second surface prints today's count,** on the Lock Screen and in Control Center.
-  It is today's count and nothing else, reset at midnight with the caveat above and
-  concealed when locked: the 1.6 spec's constraint 3.
+  It is today's count and nothing else, reset at midnight with the caveats above and
+  concealed on a locked phone's Lock Screen: the 1.6 spec's constraint 3.
 - **VoiceOver still reads "Log a drink" alone.** The count is not spoken. Speaking it
   would need a new string through the copy review, on an API whose accessibility was not
   checked.
-- **Diagnostics.** Each write now leaves a control read beside the widgets', so Settings'
-  twenty-line timeline holds fewer events.
+- **Diagnostics.** Writes now leave control reads beside the widgets' (two saves a second
+  apart left one), so Settings' twenty-line timeline holds fewer events.
 - **About 264 KB** in the widget extension's compiled catalog: ten symbols in 27 variants
   each.
 
@@ -333,6 +354,9 @@ reload rule above.
   passcode, what the control draws before and after Face ID unlocks it. If the redacted
   control hides the badge just when a press is made without looking, dropping
   `.privacySensitive()` is one line, and the owner's call against ADR-0045's rule.
+- **Control Center opened from a locked phone:** whether the count shows there. If it
+  does, anyone holding the phone can read today's count with a swipe; keeping it or
+  dropping the count is the owner's call.
 - The first look at the Lock Screen after midnight: the badge gone with a widget placed,
   and how long it stays without one.
 - Whether the smaller drop still reads as the same control.

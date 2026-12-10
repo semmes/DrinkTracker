@@ -299,9 +299,9 @@ enum Diagnostics {
     AppGroup.defaults.set(date.timeIntervalSince1970, forKey: controlReadKey)
   }
 
-  /// When a stale count last asked the control to read again, so the ask is
-  /// made once a day rather than at every timeline build while no control is
-  /// placed to answer it.
+  /// When a stale count last asked the control to read again, so a timeline
+  /// build asks again only an hour later (`ControlCount.staleRetryInterval`),
+  /// not at every build while no control is placed to answer it.
   static var lastControlStaleReload: Date? {
     (AppGroup.defaults.object(forKey: controlStaleReloadKey) as? Double)
       .map(Date.init(timeIntervalSince1970:))

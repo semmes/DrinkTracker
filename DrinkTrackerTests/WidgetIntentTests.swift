@@ -74,13 +74,22 @@ struct WidgetIntentTests {
   /// that file (a toggle's `SetValueIntent`, say) fails here, loudly, and
   /// needs a rule of its own.
   private func body(of name: String) throws -> String {
+    try body(after: "struct \(name): AppIntent {")
+  }
+
+  /// The body that follows `header`, which must end with its opening brace
+  /// and occur exactly once in `Shared/LogDrinkIntent.swift`, read the same
+  /// way as `body(of:)`.
+  private func body(after header: String) throws -> String {
     let source = try String(
       contentsOf: repository.appendingPathComponent("Shared/LogDrinkIntent.swift"),
       encoding: .utf8
     )
-    let header = try #require(
-      source.range(of: "struct \(name): AppIntent {"),
-      "No `struct \(name): AppIntent` in Shared/LogDrinkIntent.swift"
+    let occurrences: Int = source.components(separatedBy: header).count - 1
+    #expect(occurrences == 1, "`\(header)` should occur once in Shared/LogDrinkIntent.swift")
+    let start = try #require(
+      source.range(of: header),
+      "No `\(header)` in Shared/LogDrinkIntent.swift"
     )
     var body = ""
     var depth = 1
@@ -88,7 +97,7 @@ struct WidgetIntentTests {
     var inLineComment = false
     var inBlockComment = false
     var previous: Character = " "
-    var index = header.upperBound
+    var index = start.upperBound
     while index < source.endIndex, depth > 0 {
       let character = source[index]
       if inLineComment {
@@ -177,7 +186,16 @@ struct WidgetIntentTests {
     // the control's one figure, as it was. `AppSettings` is compiled into the
     // test bundle, which `CounterSurfaces` is not.
     #expect(callers == ["LogDrinkIntent.swift": 1, "AppSettings.swift": 1])
-    let surfaces = try code(of: repository.appendingPathComponent("Shared/LogDrinkIntent.swift"))
-    #expect(surfaces.contains("ControlCenter.shared.reloadAllControls()"))
+    // Read from `reload()`'s own body: the midnight path calls the control's
+    // reload too, so a scan of the whole file would pass without this one.
+    let reload = try body(after: "static func reload() {")
+    #expect(reload.contains("WidgetCenter.shared.reloadAllTimelines()"))
+    #expect(reload.contains("ControlCenter.shared.reloadAllControls()"))
+    // And both widgets' timeline builds ask the control again after midnight,
+    // the one moment nothing else asks it.
+    for path in ["DrinkTrackerWidget/QuickLogWidget.swift", "Shared/CounterProvider.swift"] {
+      let source = try code(of: repository.appendingPathComponent(path))
+      #expect(source.contains("CounterSurfaces.reloadControlIfStale("), "\(path) no longer asks the control after midnight")
+    }
   }
 }

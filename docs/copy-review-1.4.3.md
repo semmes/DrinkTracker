@@ -2981,12 +2981,14 @@ top right: the figures 1 to 9, and "9+" above nine. Figures and a plus sign are 
 but they are a new thing on the Lock Screen, so they are reviewed here.
 
 - **Today's count and nothing else**, the figure the Lock Screen widget and the app's
-  counter already print, reset at midnight. No band, no colour, no total, no ≈ figure, no
+  counter already print, reset at midnight (the control is asked to read again then
+  when a widget is placed; without one it can show yesterday's figure until the next
+  write or press, ADR-0063's amendment). No band, no colour, no total, no ≈ figure, no
   word beside it. It rises with each press and falls with each removal, and says nothing
   about whether the number is high. Pass.
-- **"9+"** says "more than nine" and no more. It is not a limit and not a warning: the
-  badge stops at one figure because a second one would not fit the corner. The exact
-  count is one look away, on the widget or in the app. Pass.
+- **"9+"** says "more than nine" and no more. It is not a limit and not a warning: each
+  count is a symbol of its own, so the set ends where the figure still fits the round
+  badge. The exact count is one look away, on the widget or in the app. Pass.
 - **Nothing at 0.** An empty day, a day recorded as no alcohol and a store that could not
   be read all draw the plain drop, never a 0. A zero badge would read as a score of
   nothing. Pass.

@@ -356,7 +356,9 @@ enum CounterIntent {
 /// widgets' timelines and, on the phone, the "Log a drink" control, which
 /// keeps the count it last read until it is asked (ADR-0063's amendment).
 /// Every write that changes today's count ends here, in the app process
-/// (through `WidgetReloads`) and in the extensions alike.
+/// (through `WidgetReloads`, and the Siri intents directly) and in the
+/// extensions alike. A reload is a request, not a read: the system can merge
+/// requests that come close together.
 enum CounterSurfaces {
   static func reload() {
     WidgetCenter.shared.reloadAllTimelines()
@@ -367,10 +369,11 @@ enum CounterSurfaces {
 
   #if os(iOS)
   /// Asks the control to read again when the count it holds was read on an
-  /// earlier day, at most once a day. Called from the widgets' timeline
-  /// builds, which run after midnight when nothing else does; with no widget
-  /// placed, the count stays stale until the app next leaves the foreground
-  /// or the control is pressed (ADR-0063's amendment).
+  /// earlier day, and again an hour later while that ask goes unanswered.
+  /// Called from the widgets' timeline builds, which run after midnight when
+  /// nothing else does; with no widget placed, the count stays stale until
+  /// the app next leaves the foreground, something writes, or the control is
+  /// pressed (ADR-0063's amendment).
   static func reloadControlIfStale(now: Date = Date()) {
     guard ControlCount.needsReload(
       lastRead: Diagnostics.lastControlRead,
