@@ -435,8 +435,8 @@ amendment). Phase 4 waits on the owner's device pass of it.**
 **The same day the calendar gained a Month | Year switch, the owner's concept B of three
 drawn on a design canvas: Share is a labelled control under each page's card, the year page
 and the window picker are gone, and the five tabs' titles moved into the navigation bar. The
-owner tested it on their phone the same day and asked for it on `main` (the bullet "The
-calendar shows a month or a year…", ADR-0064).**
+owner tested it on their phone the same day and asked for it on `main`, and the contract
+followed as 3.0.0 (the bullet "The calendar shows a month or a year…", ADR-0064).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5950,6 +5950,11 @@ Open items for v1.2:
   windows, "the year view" renamed the calendar's Year page in the aggregation rules and the
   share-card table, and the copy deck's share labels and switch keys. Made inside this
   worktree's `contract/` submodule, because a worktree session may run git only within its
-  worktree; the app PR does not move the pointer. **Open, the owner's:** the contract's
-  version number and its merge (the app's `contract/` pointer moves only once #12 has
-  merged), and the calendar's App Store screenshot candidates, now stale.
+  worktree; the app PR does not move the pointer. **Merged at the owner's word** as 47a0148
+  (semmes/DrinkTracker#181) while GitHub's iOS build and integration jobs still waited for
+  macOS runners; every other check had passed, the domain tests on CI's Xcode among them.
+  **The contract followed the same day:** semmes/tallyist-product#12 merged at the owner's
+  word as 6a85611, version 3.0.0, its vector check re-run on the merged head, and tagged
+  `v3.0.0` as `VERSIONING.md` asks (2.0.0, d5ed6e5, was never tagged); the app's `contract/`
+  pin moved from d5ed6e5 to it. The contract's open draft #7 now needs a number above
+  3.0.0. **Open, the owner's:** the calendar's App Store screenshot candidates, now stale.
