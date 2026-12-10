@@ -3,11 +3,13 @@ import Testing
 
 @testable import DrinkTrackerCore
 
-/// ADR-0057, pinned: the home-screen widget's words take the whole column
-/// beside the ＋ and may take a second line, and on every iPhone iOS 26
-/// supports that holds them whole, at the size the phone draws them.
+/// The home-screen widget's layout, pinned against every iPhone iOS 26
+/// supports. ADR-0057 and its amendment made the small family's words and
+/// count fit beside the ＋; ADR-0062's amendment (the owner's option B,
+/// 2026-12-09) then moved the small family's ＋ under the count, beside a −,
+/// and gave the count and its words the whole width.
 ///
-/// Most of these widths can only be seen on a phone of that size, so this
+/// Most of these sizes can only be seen on a phone of that size, so this
 /// table is what stands in for a render of each.
 @Suite("Home-screen widget row")
 struct QuickLogWidgetRowTests {
@@ -55,37 +57,47 @@ struct QuickLogWidgetRowTests {
 
   /// "drinks today" on one line.
   private func plural(_ text: Text) -> Double { text == .plain ? 65.0 : 75.0 }
-  /// "drink today" on one line.
-  private func singular(_ text: Text) -> Double { text == .plain ? 59.0 : 68.0 }
-  /// "drinks", the longer of the two words: what a column must hold for two
-  /// lines to be enough.
+  /// "drinks", the longer of the two words.
   private func longerWord(_ text: Text) -> Double { text == .plain ? 32.0 : 37.5 }
-  /// Two lines of the words, as tall as they draw.
-  private func twoLines(_ text: Text) -> Double { text == .plain ? 24.5 : 32.0 }
-  /// The count's line at 44pt, and the stack's 2pt between it and the words.
-  private let countLine = 53.0
-  private let stackSpacing = 2.0
 
   // Larger text. The words follow the reader's text size, but only so far:
   // on both kinds of phone "drinks today" stopped growing at 93.5pt on one
   // line — the same on each, reached at AX1 on the SE and at xxLarge on the
   // 17 Pro Max, and unchanged up to AX5 (measured 2026-09-24). The count and
-  // the ＋ are fixed sizes and do not grow at all.
+  // the buttons are fixed sizes and do not grow at all.
 
   /// "drinks today" on one line at the largest size the widget draws it.
   private let pluralAtLargest = 93.5
-  /// "drinks" at that size: its 11pt width scaled as the line scaled, rounded
-  /// up.
-  private let longerWordAtLargest = 47.0
-  /// Two lines at that size, as tall as they drew.
-  private let twoLinesAtLargest = 40.5
 
-  private func newColumn(_ phones: Phones) -> Double {
-    QuickLogWidgetRow.wordsColumn(forContentWidth: phones.width, isSmall: true)
+  // The small family's heights (option B), measured on an iPhone SE simulator
+  // on iOS 27.2 (2026-12-09): with the space above the buttons at its least,
+  // the layout was 112.0pt tall at the default text (the count's line, 2pt,
+  // a 13pt line of words, and the 44pt buttons) and 116.0pt at the largest
+  // text, where the line of words is 17pt — the buttons' bottom edge 1pt past
+  // the content's on a widget with 113.95 of it.
+
+  /// The count's line at 44pt, and the 2pt between it and the words.
+  private let countLine = 53.0
+  private let countToWords = 2.0
+  /// One line of the words at the default text on a plain phone, and at the
+  /// largest text, both measured on an SE. Taken as the bound for the Plus and
+  /// Pro Max phones' larger default text too, by inference rather than
+  /// measurement: their words stop growing at the same 93.5pt width, and the
+  /// height has room to spare there (116 against 133.72 or more).
+  private let wordsLine = 13.0
+  private let wordsLineAtLargest = 17.0
+
+  private func smallHeight(wordsLine line: Double) -> Double {
+    let top: Double = countLine + countToWords + line
+    return top + QuickLogWidgetRow.smallRowMinimumSpacing + QuickLogWidgetRow.smallButtonSide
   }
 
-  private func oldColumn(_ phones: Phones) -> Double {
-    QuickLogWidgetRow.spacerRowColumn(forContentWidth: phones.width, isSmall: true)
+  /// A small widget's content margin, 9/82 of its side; the content is the
+  /// other 64/82, so the margin is 9/64 of the content.
+  private func margin(_ phones: Phones) -> Double { phones.width * 9 / 64 }
+
+  private func column(_ phones: Phones) -> Double {
+    QuickLogWidgetRow.wordsColumn(forContentWidth: phones.width, isSmall: true)
   }
 
   /// The widths are hundredths, so what is derived from them is compared to
@@ -94,77 +106,125 @@ struct QuickLogWidgetRowTests {
     abs(a - b) < 0.0001
   }
 
-  @Test("The count's neighbours keep their sizes: the ＋ at 52 and 60, the gap at 12")
+  @Test("The buttons keep their sizes: the small family's − and ＋ at 44, the medium's at 60, the medium's gap at 12")
   func touchTargetsHold() {
-    let smallPlus: Double = 52
-    let mediumPlus: Double = 60
+    let smallButton: Double = 44
+    let mediumButton: Double = 60
     let gap: Double = 12
     let floor: Double = 0.8
-    #expect(QuickLogWidgetRow.plusSide(isSmall: true) == smallPlus)
-    #expect(QuickLogWidgetRow.plusSide(isSmall: false) == mediumPlus)
+    let buttonSpacing: Double = 4
+    let rowSpacing: Double = 0
+    #expect(QuickLogWidgetRow.plusSide(isSmall: true) == smallButton)
+    #expect(QuickLogWidgetRow.minusSide(isSmall: true) == smallButton)
+    #expect(QuickLogWidgetRow.plusSide(isSmall: false) == mediumButton)
+    #expect(QuickLogWidgetRow.minusSide(isSmall: false) == mediumButton)
     #expect(QuickLogWidgetRow.gap == gap)
     #expect(QuickLogWidgetRow.minimumScale == floor)
     #expect(QuickLogWidgetRow.wordsLineLimit == 2)
+    #expect(QuickLogWidgetRow.smallWordsLineLimit == 1)
+    #expect(QuickLogWidgetRow.smallButtonMinimumSpacing == buttonSpacing)
+    #expect(QuickLogWidgetRow.smallRowMinimumSpacing == rowSpacing)
   }
 
-  @Test("What the old row left the words: the content less the ＋ and two gaps, never enough for one line")
-  func whatTheOldRowLeft() {
-    let smallest: Double = 37.95
-    let largest: Double = 61.88
-    #expect(close(oldColumn(small[0]), smallest))
-    #expect(close(oldColumn(small[10]), largest))
+  // MARK: - The small family (option B, ADR-0062's amendment)
+
+  @Test("On the small family the buttons go under the words, and the count and its words take the whole width")
+  func smallTakesTheWholeWidth() {
+    #expect(QuickLogWidgetRow.buttonsUnderWords(isSmall: true))
+    #expect(!QuickLogWidgetRow.buttonsUnderWords(isSmall: false))
     for phones in small {
-      // Under "drinks today" at full size on every phone, so no phone drew
-      // the plural whole at the size it draws everything else.
-      #expect(oldColumn(phones) < plural(phones.text), "\(phones.names)")
+      #expect(close(column(phones), phones.width), "\(phones.names)")
     }
   }
 
-  @Test("The new column is the old one and one gap more, on every phone")
-  func neverTighter() {
-    let gap: Double = 12
+  @Test("The words take one line at full size on every phone, at the default text and at the largest")
+  func wordsOnOneLine() {
     for phones in small {
-      #expect(close(newColumn(phones) - oldColumn(phones), gap), "\(phones.names)")
+      #expect(column(phones) >= plural(phones.text), "\(phones.names)")
+      #expect(column(phones) >= pluralAtLargest, "\(phones.names)")
     }
+    // The tightest is the SE's: 113.95 for 93.5 at the largest text.
+    let seSpare: Double = 20.45
+    #expect(close(column(small[0]) - pluralAtLargest, seSpare))
   }
 
-  @Test("Every phone's column holds \"drinks\" at full size, so two lines always hold the words whole")
-  func twoLinesAreEnough() {
+  @Test("Every small widget has room for two 44pt discs side by side, at least 25.95pt apart")
+  func buttonsSideBySide() {
+    let seBetween: Double = 25.95
+    let pair: Double = 2 * QuickLogWidgetRow.smallButtonSide
     for phones in small {
-      #expect(newColumn(phones) >= longerWord(phones.text), "\(phones.names) leaves \(newColumn(phones))")
+      let between = phones.width - pair
+      #expect(between >= QuickLogWidgetRow.smallButtonMinimumSpacing, "\(phones.names) leaves \(between)")
     }
-    // The tightest is the SE's: 49.95 for a 32pt word.
-    let seColumn: Double = 49.95
-    #expect(close(newColumn(small[0]), seColumn))
+    #expect(close(small[0].width - pair, seBetween))
   }
 
-  @Test("Where the words stay on one line at full size")
-  func oneLine() {
-    // The plural on two phones only; everywhere else it takes the second line.
-    let pluralOnOneLine = small.filter { newColumn($0) >= plural($0.text) }
-    #expect(pluralOnOneLine.map(\.names) == ["iPhone 11", "iPhone Air"])
-    // The singular on every phone but the SE — so on most phones the words
-    // change shape between 1 and 2.
-    let singularOnTwoLines = small.filter { newColumn($0) < singular($0.text) }
-    #expect(singularOnTwoLines.map(\.names) == ["iPhone SE (2nd and 3rd generation)"])
+  /// The habit the layout protects: a tap where the small family's ＋ used to
+  /// be (beside the count, at the trailing edge, 52pt) must never land on the
+  /// −, which now stands at the leading edge.
+  @Test("A 44pt − at the leading edge ends before the old 52pt ＋'s leading edge on every phone")
+  func minusIsAwayFromTheOldPlus() {
+    let oldPlus: Double = 52
+    let seClearance: Double = 17.95
+    for phones in small {
+      let oldPlusLeadingEdge = phones.width - oldPlus
+      let clearance = oldPlusLeadingEdge - QuickLogWidgetRow.smallButtonSide
+      #expect(clearance > 0, "\(phones.names): \(clearance)")
+    }
+    #expect(close(small[0].width - oldPlus - QuickLogWidgetRow.smallButtonSide, seClearance))
   }
 
-  @Test("Two lines of words under the count fit every small widget's height")
-  func twoLinesFitTheHeight() {
+  @Test("At the default text the layout fits every small widget's height, the SE's with 1.95pt to spare")
+  func heightAtDefaultText() {
+    let plain = smallHeight(wordsLine: wordsLine)
+    let bound = smallHeight(wordsLine: wordsLineAtLargest)
+    let seSpare: Double = 1.95
     for phones in small {
-      let block = countLine + stackSpacing + twoLines(phones.text)
-      #expect(block <= phones.width, "\(phones.names): \(block) in \(phones.width)")
+      // The Plus and Pro Max phones draw the words larger; the largest text
+      // bounds them.
+      let height = phones.text == .plain ? plain : bound
+      #expect(height <= phones.width, "\(phones.names): \(height) in \(phones.width)")
     }
+    #expect(close(small[0].width - plain, seSpare))
   }
 
-  @Test("At the largest text the widget draws, two lines still hold the words on every phone")
-  func largestText() {
+  @Test("At the largest text the layout fits every small widget but the SE's, where it runs 1pt into each 16pt margin")
+  func heightAtLargestText() {
+    let height = smallHeight(wordsLine: wordsLineAtLargest)
+    let expected: Double = 116
+    #expect(height == expected)
+    let over = small.filter { height > $0.width }
+    #expect(over.map(\.names) == ["iPhone SE (2nd and 3rd generation)"])
     for phones in small {
-      #expect(newColumn(phones) >= longerWordAtLargest, "\(phones.names) leaves \(newColumn(phones))")
-      let block = countLine + stackSpacing + twoLinesAtLargest
-      #expect(block <= phones.width, "\(phones.names): \(block) in \(phones.width)")
+      // Centred, so half of any overflow goes into each margin, and it stays
+      // well inside the widget.
+      let intoMargin = max(0, height - phones.width) / 2
+      #expect(intoMargin < margin(phones) / 4, "\(phones.names): \(intoMargin)")
     }
+    let seIntoMargin: Double = 1.025
+    #expect(close((height - small[0].width) / 2, seIntoMargin))
   }
+
+  /// Why the small family's buttons went under the words (ADR-0062 and its
+  /// amendment): no small widget's row holds a second disc beside the count.
+  @Test("No small widget's row holds a second disc beside the count, at the old ＋'s size or at the smallest target")
+  func smallRowCannotHoldTheMinus() {
+    let oldPlus: Double = 52           // the small ＋ beside the count, until 2026-12-09
+    let rowGap: Double = 12
+    let smallestDigit: Double = 20.90  // "1" at 44pt, the narrowest digit
+    let target: Double = 44            // the smallest legal touch target
+    let tightGap: Double = 4           // the watch counter's and the Lock Screen row's
+    for phones in small {
+      // Two 52pt discs and two 12pt gaps: −14.05 on the SE, 9.88 on a 17 Pro Max.
+      let atPlusSize = phones.width - 2 * oldPlus - 2 * rowGap
+      #expect(atPlusSize < smallestDigit, "\(phones.names) leaves \(atPlusSize)")
+    }
+    // Two 44s and two 4pt gaps leave the SE 17.95, under "drinks" at its floor.
+    let seAtTarget = small[0].width - 2 * target - 2 * tightGap
+    #expect(seAtTarget < longerWord(.plain) * QuickLogWidgetRow.minimumScale)
+  }
+
+  // MARK: - The medium family
 
   @Test("The medium family never needs the second line, even at the largest text, beside the −")
   func mediumIsOneLine() {
@@ -176,17 +236,12 @@ struct QuickLogWidgetRowTests {
     #expect(column >= pluralAtLargest)
   }
 
-  // MARK: - The − (ADR-0062)
-
-  @Test("The medium draws a − the ＋'s size, dimmed at Today's stepper's 0.4; the small family draws none")
+  @Test("Each family's − is its ＋'s size, dimmed at Today's stepper's 0.4")
   func minusConstants() {
-    let side: Double = 60
     let dimmed: Double = 0.4
-    #expect(QuickLogWidgetRow.mediumMinusSide == side)
-    #expect(QuickLogWidgetRow.mediumMinusSide == QuickLogWidgetRow.mediumPlusSide)
+    #expect(QuickLogWidgetRow.minusSide(isSmall: false) == QuickLogWidgetRow.plusSide(isSmall: false))
+    #expect(QuickLogWidgetRow.minusSide(isSmall: true) == QuickLogWidgetRow.plusSide(isSmall: true))
     #expect(QuickLogWidgetRow.dimmedMinusOpacity == dimmed)
-    #expect(QuickLogWidgetRow.drawsMinus(isSmall: false))
-    #expect(!QuickLogWidgetRow.drawsMinus(isSmall: true))
   }
 
   /// The ≈ line, caption2 on one line with a 0.8 floor, measured with
@@ -205,23 +260,6 @@ struct QuickLogWidgetRowTests {
     // At the largest text it shrinks, to about 0.83, and stays one line.
     #expect(estimateLineAtLargest > column)
     #expect(estimateLineAtLargest * estimateFloor <= column)
-  }
-
-  /// The finding that holds the small family's − for the owner's answer:
-  /// no small widget's row holds a second disc beside the count.
-  @Test("No small widget's row holds a second disc beside the count, at the ＋'s size or at the smallest target")
-  func smallRowCannotHoldTheMinus() {
-    let smallestDigit: Double = 20.90  // "1" at 44pt, the narrowest digit
-    let target: Double = 44            // the smallest legal touch target
-    let tightGap: Double = 4           // the watch counter's and the Lock Screen row's
-    for phones in small {
-      // Two 52pt discs and two 12pt gaps: −14.05 on the SE, 9.88 on a 17 Pro Max.
-      let atPlusSize = phones.width - 2 * QuickLogWidgetRow.smallPlusSide - 2 * QuickLogWidgetRow.gap
-      #expect(atPlusSize < smallestDigit, "\(phones.names) leaves \(atPlusSize)")
-    }
-    // Two 44s and two 4pt gaps leave the SE 17.95, under "drinks" at its floor.
-    let seAtTarget = small[0].width - 2 * target - 2 * tightGap
-    #expect(seAtTarget < longerWord(.plain) * QuickLogWidgetRow.minimumScale)
   }
 
   // MARK: - The count (ADR-0057's amendment of 2026-09-26)
@@ -247,22 +285,6 @@ struct QuickLogWidgetRowTests {
     return atFortyFour * numeralSize / 44
   }
 
-  // Where a claim is that a count does *not* fit, its own measured width,
-  // rounded down, rather than the sum.
-  private let twentyAtLeast = 54.65
-  private let oneHundredAtLeast = 77.74
-
-  /// What a count must clear the floor by to be claimed whole. SwiftUI sizes
-  /// a shrunk count on a quarter-point grid with about 0.1pt to spare and
-  /// never under 26.5pt (measured 2026-09-26: 80 at 38.75 in the SE's
-  /// column, 199 at 28.25, 250 at 26.5, and 200, which needs 26.43, cut
-  /// short), so the rule's floor alone would over-claim near the edge.
-  private let wholeAtLeast = 0.62
-
-  private func countScale(_ width: Double, _ phones: Phones) -> Double? {
-    QuickLogWidgetRow.countScale(forWidth: width, inColumn: newColumn(phones))
-  }
-
   @Test("The count takes one line and may shrink to 0.6, the floor of every count numeral in the app")
   func countConstants() {
     let floor: Double = 0.6
@@ -282,58 +304,22 @@ struct QuickLogWidgetRowTests {
     #expect(QuickLogWidgetRow.countScale(forWidth: 100, inColumn: 59) == nil)
   }
 
-  @Test("Every two-digit count is full size on every phone but the SE, where 20 is the first to shrink")
-  func twoDigitsAtFullSize() {
+  @Test("By the digits' measured advances, every count to four digits fits a small widget's whole width at full size")
+  func smallCountAtFullSize() {
     let full: Double = 1
-    for phones in small.dropFirst() {
-      for count in 10...99 {
-        #expect(countScale(countWidthAtMost(count), phones) == full, "\(count) on \(phones.names)")
-      }
+    // The table runs narrowest first, so what fits the SE fits every phone.
+    let widths = small.map(\.width)
+    #expect(widths == widths.sorted())
+    for count in 0...9999 {
+      let width = countWidthAtMost(count)
+      #expect(QuickLogWidgetRow.countScale(forWidth: width, inColumn: column(small[0])) == full, "\(count)")
     }
-    let se = small[0]
-    for count in 10...19 {
-      #expect(countScale(countWidthAtMost(count), se) == full, "\(count) on the SE")
-    }
-    #expect(twentyAtLeast > newColumn(se))
-  }
-
-  @Test("On the SE a two-digit count shrinks no further than 0.88")
-  func seTwoDigits() {
-    let least: Double = 0.88
-    let se = small[0]
-    for count in 20...99 {
-      let scale = countScale(countWidthAtMost(count), se) ?? 0
-      #expect(scale >= least, "\(count) draws at \(scale)")
-    }
-  }
-
-  @Test("Every count to 199 is whole on the SE, and every count to 999 on every other phone")
-  func nothingCutShort() {
-    let se = small[0]
-    for count in 0...199 {
-      let scale = countScale(countWidthAtMost(count), se) ?? 0
-      #expect(scale >= wholeAtLeast, "\(count) on the SE draws at \(scale)")
-    }
-    for phones in small.dropFirst() {
-      for count in 0...999 {
-        let scale = countScale(countWidthAtMost(count), phones) ?? 0
-        #expect(scale >= wholeAtLeast, "\(count) on \(phones.names) draws at \(scale)")
-      }
-    }
-  }
-
-  @Test("100 shrinks on every small widget: to about 0.64 on the SE and 0.95 on the largest")
-  func oneHundred() {
-    let seAbout: Double = 0.64
-    let largestAbout: Double = 0.95
-    let tolerance: Double = 0.01
-    for phones in small {
-      let scale = countScale(oneHundredAtLeast, phones) ?? 0
-      #expect(scale >= wholeAtLeast, "\(phones.names)")
-      #expect(scale < 1, "\(phones.names)")
-    }
-    #expect(abs((countScale(oneHundredAtLeast, small[0]) ?? 0) - seAbout) < tolerance)
-    #expect(abs((countScale(oneHundredAtLeast, small[10]) ?? 0) - largestAbout) < tolerance)
+    // 8000 is the widest four-digit count by the sum, 113.51 in the SE's 113.95.
+    // The sum does not allow for SwiftUI rounding a frame to the pixel grid,
+    // and no count over 100 was rendered under this layout, so read four
+    // digits on an SE as a near thing; three digits have room to spare.
+    let eightThousand: Double = 113.51
+    #expect(close(countWidthAtMost(8000), eightThousand))
   }
 
   @Test("The medium family never shrinks the count, to four digits")

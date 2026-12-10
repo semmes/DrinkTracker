@@ -411,6 +411,10 @@ rectangle and on the Home Screen widget's medium family, through one repository 
 the watch's − now shares, and each surface's taps tagged in Diagnostics. The small Home
 Screen widget's − waits on the owner, who has three rendered options (the bullet "The Lock
 Screen widget's Phase 2…", ADR-0062).**
+**On 2026-12-09 the small Home Screen widget got its −, as the owner's option B: the count
+and its words across the top, the − and the ＋ in a row beneath. Option A, the − under the
+＋, was built first and set aside when a tap where the ＋ used to be removed a drink (the
+bullet "The small widget's − and ＋ go under its count…", ADR-0062 amended).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5514,18 +5518,20 @@ Open items for v1.2:
     is recorded on the row. Before, a phone locked within one Health round trip kept a
     live − over a drink Health owned (found in review; the tap re-read and refused anyway).
 
-  **Held for the owner: the small Home Screen widget's −.** Its row cannot hold a second
-  disc beside the count on any iPhone. At the ＋'s 52pt and 12pt gap the count's column
-  would be −14 to 10pt; at 44pt discs and 4pt gaps the SE's 18pt is under "drinks" at its
-  floor (tier 1 pins it). Three options were rendered from a scratch build on an SE and a
-  17 Pro Max at 2 and 16 drinks:
+  **Held for the owner: the small Home Screen widget's −.** *(Answered on 2026-12-09 —
+  option B, the bullet "The small widget's − and ＋ go under its count…".)* Its row
+  cannot hold a second disc beside the count on any iPhone. At the ＋'s 52pt and 12pt gap
+  the count's column would be −14 to 10pt; at 44pt discs and 4pt gaps the SE's 18pt is
+  under "drinks" at its floor (tier 1 pins it). Three options were rendered from a scratch
+  build on an SE and a 17 Pro Max at 2 and 16 drinks:
   - A: the − under the ＋, both 52pt, with the count's column unchanged (recommended);
   - B: − and ＋ along the bottom at 44pt;
   - C: none.
 
   C needs no change. A and B each need their own layout in `QuickLogWidgetView` and their
   own arithmetic in `QuickLogWidgetRow`. Turning `drawsMinus(isSmall:)` on as the code
-  stands would put the medium's 60pt − beside the count, which is neither.
+  stands would put the medium's 60pt − beside the count, which is neither. (B replaced
+  `drawsMinus(isSmall:)` with `buttonsUnderWords(isSmall:)`.)
 
   **What rendering found.**
   - **A tap on a dimmed (`.disabled`) − opens the app** on both surfaces and runs no
@@ -5598,3 +5604,86 @@ Open items for v1.2:
   - The simulator tool's grant is per device, and an unanswered request pauses asks for
     every device for up to sixteen minutes. Request every device you will need at the
     start, while the owner is there.
+- **The small widget's − and ＋ go under its count (2026-12-09; ADR-0062 amended).** The
+  owner first chose option A of the three Phase 2 rendered (*"A: − under the ＋"*). It
+  was built, rendered and reviewed, and a tap test found what the options had not said:
+  A moved the ＋ up 30pt, and on an iPhone SE simulator a tap on the centre of where the ＋
+  used to be removed a drink, the system giving the tap in the 8pt gap to the −. Asked
+  again, the owner had B built in a scratch copy and tested, then chose B.
+  **What shipped.**
+  - The small family: the count and "drink(s) today" across the top, on one line and the
+    whole width; beneath them the − at the leading edge and the ＋ at the trailing edge,
+    44pt discs with 20pt glyphs; the space above the buttons has no minimum. The ＋
+    shrinks from 52 to 44pt (Apple's minimum target). Same intent, 0.4 dimming and
+    `.disabled` rule as the medium's −; no new string. The medium and the unavailable
+    state are unchanged.
+  - `QuickLogWidgetRow`: `smallButtonSide`, `minusSide(isSmall:)`,
+    `buttonsUnderWords(isSmall:)` (in place of Phase 2's `drawsMinus(isSmall:)`),
+    `smallButtonMinimumSpacing`, `smallRowMinimumSpacing`, `smallWordsLineLimit`; the
+    small `wordsColumn` is the whole width; `smallPlusSide` and `spacerRowColumn` gone.
+  - Tests: ADR-0057's ten small-row tests pinned a row the small family no longer has and
+    were replaced by seven that pin B against all eleven iPhone sizes, among them that
+    a 44pt − at the leading edge ends at least 17.95pt before the old ＋'s leading edge,
+    the heights, and every count to four digits at full size by the digits' measured
+    advances (8000 leaves an SE 0.44pt, before SwiftUI's pixel rounding, so three digits
+    is the claim with room). 435 domain tests (main has 438).
+  - design-system's Widget row rewritten for both families; it had never described the
+    medium's −.
+
+  **Verified.**
+  - 435 domain tests under both SwiftPM build systems; 132 integration tests on a
+    throwaway SE (iOS 27.2), on A's build and again on B's.
+  - Main against B on a throwaway SE and 17 Pro Max and the owner's iPhone Duo simulator
+    (outer screen closed, inner open), fourteen states each, light and dark: every
+    change is inside the small widget's content box, so the medium widget is
+    pixel-identical, and the unavailable state measured 0 changed pixels on all four
+    screens.
+  - Habit taps on B (SE simulator): the old ＋'s centre opened the app; its lower part,
+    over the new ＋'s top, logged a drink; the − removed one.
+  - Heights, measured on the SE simulator: 112.0pt at the default text, 1.95pt inside
+    the SE's content; 116.0pt at the largest text, 1pt into each 16pt margin. Every other
+    iPhone fits at every text size.
+  - Contrast on the SE, light / dark: − 2.52 / 3.54:1, ＋ 2.52 / 3.48, dimmed − 1.21 /
+    1.39.
+  - The Duo gives the small family 158 × 158pt (123.32pt of content) on both screens;
+    half open and open light the inner screen in landscape (951 × 669pt). The
+    `app-resizability` skill's read-only checks all pass, and the app, widget and
+    `Shared/` use none of the UIKit APIs it replaces.
+
+  **Costs, in the ADR.** The ＋ is smaller and somewhere new: a habit tap on its old
+  centre opens the app, one extra step, but never removes. The iPad mini's small widget
+  has 110.05pt of content (an iOS 27.2 simulator, read by the code review, not
+  rendered), so B runs about 1pt into each margin there at the default text and 3pt at
+  the largest; A was 2pt too tall there too.
+  **Found, not fixed:** the ＋'s glyph is under 3:1 on its tinted disc in light (2.52:1),
+  by the code since the counter widget's 74655d1 (2026-08-04), measured only on iOS 27.2;
+  the − matches it.
+  **Not verified:** hardware, VoiceOver over the pair, an iPad.
+  **The owner's Duo simulator** had no Tallyist before this session, which installed it,
+  ran the fourteen states there (the unavailable state by overwriting the store it had
+  created, then putting it back) and removed two of the system's default widget stacks
+  from its first page by placing the widgets; its render script also set a 9:41 status
+  bar. On 2026-12-10 Tallyist was uninstalled (the first `simctl uninstall`, run just
+  before a shutdown, reported success and did not take; a second, on the booted device,
+  did), the Home Screen rebuilt from the system's default by moving `IconState.plist`
+  and `DesiredIconState.plist` aside with the device shut down, the status bar cleared
+  and the hinge left closed; checked by `simctl get_app_container`, the App Group
+  containers' metadata, the new layout and a screenshot.
+
+  **Tooling worth keeping.**
+  - **A tap test belongs in every layout option's evaluation.** A widget's tap in the
+    space between two buttons goes to one of them: on the SE simulator the 8pt gap went
+    to the −. Tap where a moved control used to be before calling a layout safe.
+  - **The iPhone Duo simulator has two displays.** `simctl io <udid> screenshot` refuses
+    without `--display`: 1 is the outer screen (1398 × 2034px), 3 the inner (2007 ×
+    2853px). chronod's host table describes the lit screen, so read it again after a
+    posture change. The simulator tool's `set_posture` refuses once when its default
+    device has moved to another simulator; send the same call again.
+  - **The session's widget placement script** (`place_home.py`, in the scratchpad, which
+    a restart empties) clears every widget and stack on the first page before placing
+    Tallyist's. On a simulator someone else owns, copy `IconState.plist` first; the
+    script now does. A Duo's or iPad's Today column (`today` in the file) is separate,
+    and its widgets can draw blank for a while after a boot.
+  - Xcode's agent skills, `app-resizability` among them, come from
+    `xcrun agent skills export --output-dir ~/.claude/skills`, which the owner ran on
+    2026-12-09; they loaded in this session at once.

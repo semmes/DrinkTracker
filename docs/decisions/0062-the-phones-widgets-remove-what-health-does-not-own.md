@@ -48,7 +48,7 @@ non-discoverable type, which passes its tag to one shared body (`CounterIntent`)
 
 | Surface | ＋ | − | Breadcrumbs |
 |---|---|---|---|
-| Home Screen widget | `LogOneDrinkIntent` | `RemoveOneDrinkIntent` (medium) | `(one-drink)`, `(remove-one)` |
+| Home Screen widget | `LogOneDrinkIntent` | `RemoveOneDrinkIntent` (medium; the small family's too since the amendment) | `(one-drink)`, `(remove-one)` |
 | Lock Screen rectangle | `LockScreenLogOneDrinkIntent` | `LockScreenRemoveOneDrinkIntent` | `(lock one-drink)`, `(lock remove-one)` |
 
 A − writes `entered`, then `removed`, `kept … · health`, `nothing to remove` or
@@ -78,7 +78,8 @@ shape whatever the count, as Today's stepper and the watch's counter do. The Loc
 folds instead, by the owner's Phase 0 ruling and ADR-0061's redaction rule; the Home
 Screen widget has no redacted form.
 
-**The small family has no − yet, and that is the owner's question.** Its content is a
+**The small family has no − yet, and that is the owner's question.** *(Answered on
+2026-12-09: option B, after A was built and tested; the amendment below.)* Its content is a
 square, 113.95pt on an iPhone SE to 137.88 on a 17 Pro Max (ADR-0057). Beside the count,
 its row cannot hold a second disc on any iPhone. At the ＋'s own 52pt and 12pt gap the
 count's column would be −14.05 to 9.88pt. Even at the smallest legal target, 44pt, with
@@ -96,7 +97,8 @@ The recommendation is A: no touch target shrinks and nothing moves in the column
 needs no change. A and B each need their own layout in `QuickLogWidgetView` and their
 own arithmetic in `QuickLogWidgetRow`. Turning `drawsMinus(isSmall:)` on for the small
 family as the code stands would put the medium's 60pt − beside the count, which is
-neither option.
+neither option. *(The amendment of 2026-12-09 replaced `drawsMinus(isSmall:)` with
+`buttonsUnderWords(isSmall:)`.)*
 
 ## Verified
 
@@ -198,8 +200,139 @@ On throwaway simulators: an iPhone 17 Pro, an SE (3rd generation) and an iPad mi
   to own before the next reload, which was rendered. The app is where a drink Health owns
   can be removed, since Today's − retires the sample, so the fall-through is kept.
 - The small and medium Home Screen widgets disagree about − until the owner answers.
+  *(Answered on 2026-12-09: option B, the amendment below.)*
 - New copy: "Remove one drink" (the −'s spoken label) and "Remove One Drink" (the
   intents' title, never shown, since they are not discoverable). Copy review, 2026-12-08.
+
+## Amendment, 2026-12-09 — the small family's − and ＋ go under the count (option B)
+
+**How the answer came.** The owner first chose option A: *"A: − under the ＋"*. It was
+built and rendered. Then a tap test on its build found what the options had not said.
+
+- A moved the ＋ up 30pt, to the top of the stack.
+- On an iPhone SE simulator, a tap on the centre of where the ＋ used to be removed a
+  drink: the system gave the tap in the 8pt gap between the discs to the −.
+- The lower 22pt of the old ＋ was now the −.
+
+So someone tapping from habit would remove the newest drink instead of logging one,
+whenever the − is live: with Health off, or for a phone-logged drink before its sample is
+recorded. The medium's ＋ never moved, so it has no such problem. Option B was then built
+in a scratch copy and tested the same way, and the owner chose B.
+
+**What changed.**
+
+- **The small family's layout.** The count and its words go across the top, on one line
+  and the whole width. Beneath them, the − stands at the leading edge and the ＋ at the
+  trailing edge, 44pt discs with 20pt glyphs. The space above the buttons has no
+  minimum: it stretches on every widget larger than an SE's, and on an SE's the layout
+  fits only without it.
+- **The ＋ shrinks from 52 to 44pt**, Apple's minimum touch target, and moves from the
+  middle of the trailing edge to its bottom corner.
+- **The − is the medium's in all but size:** `RemoveOneDrinkIntent`, the ＋'s glyph size
+  and disc, dimmed to 0.4 and disabled whenever there is nothing it may remove. No string
+  changed; its spoken label is "Remove one drink".
+- **Unchanged:** the medium widget, and the unavailable state of both families (no
+  buttons).
+- **`QuickLogWidgetRow`** gains `smallButtonSide` (44), `minusSide(isSmall:)`,
+  `buttonsUnderWords(isSmall:)`, `smallButtonMinimumSpacing` (4),
+  `smallRowMinimumSpacing` (0) and `smallWordsLineLimit` (1), and `wordsColumn` gives
+  the small family the whole width. `buttonsUnderWords(isSmall:)` replaces Phase 2's
+  `drawsMinus(isSmall:)`; `smallPlusSide` and `spacerRowColumn` are gone.
+- **The tests.** ADR-0057's small-row tests pinned a row the small family no longer has,
+  so they were rewritten to pin B, against all eleven iPhone sizes:
+  - the count and its words take the whole width;
+  - the words take one line at full size, at the default text and the largest;
+  - every small widget has room for the two 44pt discs side by side, at least 25.95pt
+    apart;
+  - a 44pt − at the leading edge ends 17.95pt or more before the old ＋'s leading edge;
+  - the layout's height (below);
+  - every count to four digits is full size by the digits' measured advances (8000
+    leaves an SE 0.44pt; the sum does not allow for SwiftUI's pixel rounding, and no
+    count over 100 was rendered, so three digits is the claim with room to spare).
+
+  Where the view puts the discs is not something a tier-1 test can see; the renders and
+  the taps below are the check on that.
+
+  The tests of the count's rule, the medium and the reason the − cannot sit beside the
+  count stand.
+
+**Verified.**
+
+- **Habit taps on B**, on the SE simulator, the store and timeline read after each:
+  - a tap on the old ＋'s centre opened the app (`app active`) and logged and removed
+    nothing;
+  - a tap on the old ＋'s lower part, which overlaps the new ＋'s top, logged a drink
+    (`saved (one-drink)`);
+  - the − removed one (`removed (remove-one)`).
+- **Heights, measured on the SE simulator.** The layout is 112.0pt tall at the default
+  text: the count's 53pt line, 2pt, a 13pt line of words and the 44pt buttons. That is
+  1.95pt inside the SE's 113.95. At the largest text the line of words is 17pt and the
+  layout 116.0pt, so the buttons' bottom edge sits 1pt past the content's. That is 1pt
+  into each of the SE's 16pt margins, inside the widget. Every other iPhone fits at every
+  text size.
+- **Renders, main against B.** Main is b18e85b. The devices were a throwaway SE and a 17
+  Pro Max (iOS 27.2), and the owner's iPhone Duo simulator with its outer screen
+  (closed) and inner screen (open). Each took fourteen states:
+  - in light: 0, 1, 2, 2 with a Health-owned newest drink, 16, 100, a day recorded as no
+    alcohol, the unavailable state, and the store restored;
+  - in dark: 0, 1, 2, 2 owned, and 16.
+
+  **Every changed pixel is inside the small widget's content box:**
+  - (44, 56) to (158, 160) on the SE;
+  - (50.3, 123.7) to (188.3, 251.3) on the 17 Pro Max;
+  - (39.3, 82) to (162.7, 195) on the Duo's outer screen;
+  - (482.3, 81.7) to (605.7, 194.7) on its inner screen.
+
+  So the medium widget is pixel-identical to main. The unavailable state, which draws
+  inside the same box, measured 0 changed pixels on all four screens. Option A's build
+  had been rendered the same way, and every change it made fell inside its 52 × 112pt
+  stack.
+- **Tests.** 435 domain tests under both SwiftPM build systems; main has 438, and ten
+  small-row tests became seven. 132 integration tests on the throwaway SE.
+- **Contrast** on the SE, light / dark, Phase 0's method: the − 2.52 / 3.54:1 on its
+  disc, the ＋ 2.52 / 3.48, the dimmed − 1.21 / 1.39.
+- **The iPhone Duo simulator** gives the small family 158 × 158pt with 17.34pt margins,
+  123.32pt of content, on both screens. That is between the SE and the 11 Pro in the
+  tests' table, though the Duo is not in the table. Half open and open, iOS lights the
+  inner screen in landscape (951 × 669pt).
+- **Not verified:** hardware, VoiceOver over the pair (no label changed; the row puts the
+  − first, as the medium does), and an iPad.
+
+**Costs.**
+
+- **The ＋ is smaller and somewhere new.** A tap from habit on its old centre now opens
+  the app instead of logging, one extra step, but never removes a drink.
+- **The iPad mini.** An iPad mini (A20 Pro) simulator on iOS 27.2 gives the small family
+  141pt with 15.48pt margins: 110.05pt of content. That is smaller than the SE's, and it
+  is not in the tests' table, which lists iPhones. B's 112pt at the default text runs
+  about 1pt into each margin, and its 116pt at the largest text about 3pt. Read from the
+  system's table by the code review, not rendered on an iPad. Option A's stack was 2pt
+  too tall there as well.
+- **The small widget always shows two discs** when it shows a count: the − dimmed on an
+  empty day and on a day recorded as no alcohol, as the medium does.
+- **Found, not fixed: the ＋'s glyph contrast.** On its tinted disc in light the glyph
+  measures under 3:1 (2.52:1 on an SE simulator on iOS 27.2; in dark it is 3.48:1, over
+  3:1), and the − matches it. By the code, the disc has been this way since the
+  widget's counter, 74655d1 of 2026-08-04, though it was measured only on iOS 27.2. It
+  is most likely because the borderless button's tint makes the `.quaternary` disc a
+  wash of the accent.
+
+**A disclosure about the owner's iPhone Duo simulator.**
+
+- Tallyist was not installed on it. This session installed it to test, created its store
+  there, and ran the fourteen states, among them the unavailable state, made by
+  overwriting that new store and then putting it back.
+- The session's widget placement script also removed two of the system's default widget
+  stacks from the Duo's first Home Screen page.
+- Its render script also set the status bar to read 9:41 and left the appearance on
+  light.
+- All of it was undone on 2026-12-10. Tallyist was uninstalled: `simctl` no longer
+  finds its container, and no App Group container of its is left. The Home Screen was
+  rebuilt from the system's default layout by shutting the simulator down, moving its
+  two icon-state files aside and booting it; a screenshot shows the default first page,
+  and the new layout names no Tallyist icon. The status bar override was cleared, and
+  the hinge left closed. The appearance is light, the system's default; what it was
+  before the session was not recorded.
 
 ## How to reopen
 
@@ -208,12 +341,15 @@ On throwaway simulators: an iPhone 17 Pro, an SE (3rd generation) and an iPad mi
   deployment and a migration fixture, for a case that may not exist.
 - **A remove control** stays refused (decision 4): a removal from a locked phone with no
   count in sight is one the reader cannot see.
-- **The small family's −**, once the owner picks an option.
-- **The medium's shape at zero**, if a dimmed − on an empty day reads as clutter: fold it
-  away as the Lock Screen does, which changes the row's shape between 0 and 1.
-- **The dimmed tap**, if opening the app surprises readers: drop `.disabled` and keep
-  the dimmed look. The tap then runs the intent, which refuses (`kept … · health`, or
-  `nothing to remove` on the medium's empty or marked day) and opens nothing, so nothing
-  visible answers it.
+- **The small family's layout**, if the 44pt ＋ proves too small: option A keeps it at
+  52pt, but A's − stands where the ＋ used to be, which a habit tap was shown to hit
+  (the amendment). Or C, no − on the small family.
+- **The Home Screen widget's shape at zero**, if a dimmed − on an empty day reads as
+  clutter: fold it away as the Lock Screen does, which changes the widget's shape between
+  0 and 1.
+- **The dimmed tap**, if opening the app surprises readers: drop `.disabled` and keep the
+  dimmed look. The tap then runs the intent, which refuses (`kept … · health`, or
+  `nothing to remove` on the Home Screen widget's empty or marked day) and opens nothing,
+  so nothing visible answers it.
 - **A parameter for the tag**, only if the intents ever need one for their own sake. Even
   then, the surface tag would stay a type.

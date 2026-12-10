@@ -2940,3 +2940,11 @@ Two new strings, neither of them visible text.
   "drink today", the counts, "Log one drink").
 - **Nothing new on screen.** The row's line of words under − · tile · ＋ is the face's own
   "drinks today" or "drink today". The medium widget's − is a glyph.
+
+## 2026-12-09 — The small Home Screen widget's − (ADR-0062's amendment)
+
+No new string. The small family's − takes the medium's spoken label, "Remove one drink",
+beside the ＋'s "Log one drink", and its words are the same "drinks today" or "drink
+today", now on one line above the − and the ＋. The entry above holds for it: the label
+mirrors the ＋'s, and the disc is dimmed and disabled on an empty or marked day and for a
+newest drink Health owns, as on the medium. Pass.

@@ -14,7 +14,8 @@ every quotation is verbatim. Nothing was compiled. Where a number could only be 
 the plan says so and names the phase that measures it.
 
 **Status:** Phases 0 and 1 done (2026-12-07; ADR-0061), and Phase 2 (2026-12-08;
-ADR-0062) except one part the owner decides: the small Home Screen widget's −. The owner
+ADR-0062), whose last part, the small Home Screen widget's −, followed on 2026-12-09 as
+the owner's option B (ADR-0062's amendment). The owner
 answered all seven questions in "Decisions this plan needs" on 2026-12-07, each as
 recommended (the dated block at the end of that section, which also corrects what has
 gone stale since this plan was written). Phase 3, the control, is next; Phase 4 is last.
@@ -560,8 +561,8 @@ Lock Screen shows what the face shows".
 
 ### Phase 2 — the −
 
-**Done 2026-12-08, ADR-0062** (PR #177), except the small Home Screen widget's −, which
-waits on the owner.
+**Done 2026-12-08, ADR-0062** (PR #177), and the small Home Screen widget's −
+2026-12-09, as the owner's option B (ADR-0062's amendment).
 
 **What was built.**
 - `DrinkRepository.removeRemovableNewest(on:)` answers `.removed`, `.nothingToday` or
@@ -591,7 +592,10 @@ waits on the owner.
   gap, the count's column would be −14 to 10pt. Even at 44pt discs and 4pt gaps, the SE
   has 18pt, under "drinks" at its floor. Options A (the − under the ＋, both 52pt), B
   (− and ＋ along the bottom at 44pt) and C (none) were rendered on an SE and a 17 Pro Max
-  for the owner.
+  for the owner. **The owner chose A, and on 2026-12-09 it was built and set aside:** a
+  tap on the centre of where the ＋ used to be removed a drink, since A moved the ＋ up and
+  put the − there. **B was built instead, on the owner's second answer** (ADR-0062's
+  amendment): a habit tap there opens the app or logs, and never removes.
 - **The medium's column is 142.95pt on the SE with the −.** The ≈ line fits whole at the
   default text size and shrinks to about 0.83 at the largest.
 - **The review found that the app never redrew the widgets once Health answered.** So a
