@@ -45,7 +45,7 @@ prompted it.
 The rules a change must not break. Each one's failure mode is stated because most of
 them fail *silently* — that is precisely why they are written down.
 
-**1. The fast path is one tap in the app, one from the widget.**
+**1. The fast path is one tap in the app, one from a widget or the control.**
 `TodayView`'s counter acts on the log directly: plus records a seeded drink, minus
 removes the most recent (undoable). The typed path is one "Add specific" link —
 in the Logged-today heading, or under the counter on a day with nothing in it
@@ -60,6 +60,9 @@ invariant true for the widget (ADR-0034).
 `QuickLogWidget`'s ＋ runs `LogOneDrinkIntent`, the counter's mirror: the same seed
 rule, read from the App Group, so one tap cannot mean different things in the
 widget and the app ([ADR-0023](decisions/0023-the-counter-can-log-an-untyped-standard-drink.md)).
+The Lock Screen widget's ＋ and the "Log a drink" control run the same rule through
+`CounterIntent.logOne` (ADR-0061, ADR-0063), each from an intent of its own with no
+parameter (ADR-0062).
 *Failure mode:* every added step is paid in entries that never get logged, which
 defeats the north star.
 

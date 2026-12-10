@@ -3035,3 +3035,35 @@ One new string, the owner's own words after their device pass, shipped as writte
 - **Unchanged, by scope:** the inline line keeps "Recorded as no alcohol" beside the
   system's date, and the watch's card keeps "Recorded as no alcohol today". Bringing them in
   line is a one-line change each, and the owner's call.
+
+## 2026-12-10 — 1.6's release text (the Lock Screen plan's Phase 4)
+
+New or changed text for the 1.6 release. Every sentence says what the build does, and
+each claim is in the 1.6 spec's claims table with where it is true.
+
+- **Privacy policy, "Widgets, the control and complications"** (both in-repo copies and
+  the app's): the bullet now names the Home Screen and Lock Screen widgets and the "Log a
+  drink" control, and adds "The control can add a drink while your device is locked, so
+  anyone holding your device can add one to your log; removing a drink needs it
+  unlocked." That is the one privacy-relevant consequence of the control, said plainly
+  and without alarm. It promises nothing the platform has not documented: the control's
+  intent is allowed to run when locked, and the widgets' − and the app need the device
+  unlocked. Pass.
+- **Support page** (two answers, each "From version 1.6" until 1.6 is live): "so do the
+  Lock Screen widget and the Log a drink control, which you can put on the Lock Screen,
+  in Control Center, or on the Action button. The control works even while your iPhone
+  is locked, so anyone holding it can add a drink. The widgets' buttons work once it is
+  unlocked." and "the minus on the Home Screen and Lock Screen widgets removes today's
+  newest drink too, unless that drink is already in Apple Health; remove those in the
+  app." Instructions, not verdicts; no em dash, no exclamation mark. Pass.
+- **What's New (1.6)**, four short paragraphs in the owner's register: the Lock Screen
+  widget, the control, the Home Screen widget's minus, the calendar's switch. "It logs a
+  drink even while your phone is locked" is what the build declares and Apple documents;
+  the owner checks it on a locked phone before submitting. "Its badge shows today's
+  count" is today's count and nothing else. Pass.
+- **Base description**, one line: "Log a drink in one tap, from the app, a Home Screen or
+  Lock Screen widget, or Control Center". Pass.
+- **Reviewer notes (1.6)**: for App Review, not readers, and held to the same rule: every
+  claim checkable against the build. They say the Lock Screen widget's buttons follow
+  the platform's lock rule, what the minus will and will not remove, and that the
+  control's intent runs on a locked phone and does nothing else. Pass.

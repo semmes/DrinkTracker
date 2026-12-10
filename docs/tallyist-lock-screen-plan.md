@@ -711,8 +711,19 @@ anyway, and Shortcuts). ADR-0056 (or next), "a control logs one drink from a loc
 
 ### Phase 4 — release
 
-The lightest release phase of the three plans, because nothing new is read about a
-person; it is still a new surface App Review will see.
+**Done 2026-12-10.** The privacy policy's "Widgets and complications" bullet is now
+"Widgets, the control and complications": it names the Lock Screen widget and the "Log a
+drink" control, and says the control can add a drink while the device is locked and that
+removing one needs it unlocked (both in-repo copies dated December 10, 2026; the mirror
+publishes the third on merge). The support page's "How do I log a drink?" and "How do I
+fix a mistake?" gain the Lock Screen, the control and the widgets' −, each "From version
+1.6". `docs/app-store-listing.md` has What's New (1.6), Reviewer notes (1.6) (2,047 bytes,
+ASCII) and "For 1.6 specifically", whose items before submitting are the locked press and
+what a locked phone shows. The 1.6 spec has its claims table. `docs/design-system.md` has a
+Lock Screen widget row and a control row beside the complication rows; the README's
+layout, App Group, Siri and "Not built" sections and PRD invariant 1 name the new surfaces.
+No entitlement, privacy manifest or Info.plist changed since 1.5's code, so App Privacy
+stays Data Not Collected. The plan as written:
 
 - **The privacy policy**, three copies, one commit, the date bumped (ADR-0024; the
   `policy-copies` job enforces the two in-repo copies): its widget bullet reads "**The

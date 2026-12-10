@@ -32,7 +32,7 @@ where it and the plan disagree.
 | 1 — the shared accessory layer, and the three families | **Done 2026-12-07, ADR-0061.** The complication's timeline and view in `Shared/`; `LockScreenCounter` (circular, rectangular, inline) at the owner's sizes; `LockScreenCard` in the core package; the watch pixel-identical. Recorded at the head of the plan's Phase 1. |
 | 2 — the − | **Done 2026-12-08, ADR-0062**, and the small widget's − 2026-12-09. `DrinkRepository.removeRemovableNewest(on:)` is shared by the watch and both widgets. The − is on the Lock Screen rectangle and on both Home Screen widget families. Each surface has its own parameterless intent type, so Diagnostics can tell them apart. **The small Home Screen widget's − followed on 2026-12-09** (the owner's option B, ADR-0062's amendment): its row cannot hold a second disc beside the count, so the count and its words go across the top and the − and the ＋ in a row beneath, 44pt each, the − well away from where the ＋ used to be. Option A, the − under the ＋, was built first and set aside when a tap where the ＋ used to be removed a drink. Recorded at the head of the plan's Phase 2. |
 | 3 — the control | **Done 2026-12-10, ADR-0063.** `LogDrinkControl`, "Log a drink" with the drop, for the Lock Screen, Control Center and the Action button. Its intent, `ControlLogOneDrinkIntent`, is its own parameterless type declaring `.alwaysAllowed` (Apple's default, written down). Being a control rather than a widget's button is what lets it log one drink by the counter's seed rule on a locked phone: a press-and-hold on the Lock Screen, a tap in Control Center. The locked press itself is the owner's device check. No remove control. **Since the owner's first device pass the same day it carries today's count** (ADR-0063's amendment): the drop with the count in a badge at its top right, "9+" above nine, the plain drop at 0, concealed on a locked phone's Lock Screen, and asked to read again after every write that changes the count and, with a widget placed, after midnight. Recorded at the head of the plan's Phase 3. |
-| 4 — release | Last. The privacy policy's widget bullet, the listing, reviewer notes, design-system. |
+| 4 — release | **Done 2026-12-10.** The privacy policy's widget bullet names the Lock Screen widget and the control, and that the control logs on a locked device (three copies, dated December 10, 2026); the support page's two answers say "From version 1.6"; the listing's What's New (1.6), reviewer notes (1.6) and version-page reminders; the claims table below; design-system's Lock Screen widget and control rows, the README, PRD invariant 1. Recorded at the head of the plan's Phase 4. |
 
 **What it must not become:** a standing number on the most public surface the phone has
 that reads as a score (constraint 3 — today's count and nothing else, resetting at
@@ -64,4 +64,23 @@ home-screen widget shares the app's storage on the same iPhone or iPad, and the 
 complications share the watch app's storage on your watch. Nothing about that sharing
 leaves the device.") stays true of the Lock Screen widget, which is a second widget in the
 same extension, and Phase 4 names it there. App Privacy stays **Data Not Collected**.
-Phase 4 adds the claims table.
+Phase 4 adds the claims table. *(Done 2026-12-10: the bullet is now "Widgets, the control
+and complications", and the table is below.)*
+
+## Claims (Phase 4, 2026-12-10)
+
+What 1.6's reviewer notes, What's New, privacy policy and support page say, and where each
+is true. Checked against `main` at 6c92dbe plus this change.
+
+| Claim | Said in | True because |
+|---|---|---|
+| No new permission, entitlement, background mode or data type | Reviewer notes | `git diff 36ec5e6` (1.5's code) over every `*.entitlements`, `PrivacyInfo.xcprivacy` and `Info.plist` is empty; the project file's changes are the two `Shared/` memberships of ADR-0061 and `MARKETING_VERSION` |
+| App Privacy: Data Not Collected | Reviewer notes, the App Privacy answers | Nothing new is read, stored or sent; the reasoning of `docs/tallyist-1.4-spec.md` ("App Privacy") stands |
+| The widget extension holds the App Group only | Reviewer notes, privacy policy | `DrinkTrackerWidget.entitlements` holds `com.apple.security.application-groups` and nothing else (ADR-0047); the extension links no HealthKit |
+| The Lock Screen widget's buttons act only on an unlocked phone | Reviewer notes, support page | Apple's rule for a widget's buttons on a locked device, quoted in the plan's "What the platform allows"; the widgets' intents declare no policy of their own (ADR-0063). Not yet seen on hardware |
+| The minus removes only today's newest drink, never one Health holds | Reviewer notes, support page, What's New | `DrinkRepository.removeRemovableNewest(on:)` over `LoggedDrink.removableNewest` (ADR-0043, ADR-0062), tier 1 and tier 2 |
+| The control logs a drink on a locked device, and only that | Reviewer notes, What's New, privacy policy, support page | `ControlLogOneDrinkIntent` declares `.alwaysAllowed` and `openAppWhenRun` false, pinned by `WidgetIntentTests`; the widget bundle holds no remove control. The locked press is the owner's device check, listed before submitting |
+| The control's symbol shows today's count | Reviewer notes, What's New | `LogDrinkControl.TodaysCount` and `ControlCount.symbolName(for:)` (ADR-0063's amendment); seen on the owner's phone on 2026-12-10 |
+| Counts are privacy-sensitive | Reviewer notes | `.privacySensitive()` on every count in `CounterComplicationView` and on the control's template; what a locked phone draws is not yet seen |
+| Share sends only through the system share sheet | Reviewer notes, privacy policy | `ShareLink`, as since ADR-0027; ADR-0064 moved the control under the card, not the path |
+| Nothing about the widgets' storage sharing leaves the device | Privacy policy | The extension has no networking code and no iCloud container |

@@ -18,7 +18,10 @@ build can go back ("The rejection of 1.5 (1), 2026-10-11"). **1.5 is live**
 since 2026-10-19 (01:10 UTC on the 20th, the store's version history, read on
 2026-10-20 when the owner reported the approval), the first release with the
 watch app, Apple Health on Trends and the recurring tips. Its What's New is
-the owner's own, recorded under "What's New (1.5)" ·
+the owner's own, recorded under "What's New (1.5)". **1.6 is in preparation**
+(2026-12-10): the Lock Screen widget, the "Log a drink" control, the Home Screen
+widget's minus and the calendar's Month | Year switch; its What's New and
+reviewer notes are drafted below, and "For 1.6 specifically" lists the rest ·
 **Owner:** Shawn · App Store Connect → App Information / the version page.
 Everything here has been through the same 1.4.3 tone review as the app's own
 copy: factual, no celebration, no verdicts — except 1.3's as-shipped What's
@@ -78,7 +81,8 @@ does charts.
 No goals, no streaks, no lectures, no judgement. Tallyist reports; it never
 grades.
 
-— Log a drink in one tap, from the app or the home-screen widget
+— Log a drink in one tap, from the app, a Home Screen or Lock Screen widget,
+  or Control Center
 — A counter you can turn up or down, not a form to fill in
 — Calendar of your days, shaded by amount — including days with none, which
   count as a fact of their own
@@ -1087,6 +1091,72 @@ recurring tips. No new privacy label categories, third-party code,
 accounts or servers.
 ```
 
+## What's New (1.6)
+
+Drafted 2026-12-10 in the owner's shorter register (the 1.3 and 1.5 notes): the
+Lock Screen first, because the store shows only the first lines. Reviewed under
+1.4.3 the same day (`docs/copy-review-1.4.3.md`). One paragraph per line, as
+handed over for pasting; 524 characters.
+
+```
+Tallyist is now on your Lock Screen. Today's count fits any of the three widget sizes, and the largest has a plus to log a drink and a minus to remove one.
+
+Put the Log a drink control on your Lock Screen, in Control Center or on the Action button. It logs a drink even while your phone is locked, and its badge shows today's count.
+
+The Home Screen widget now has a minus too, to remove today's newest drink.
+
+The calendar now switches between the month and the whole year at the top, and Share sits under the summary card.
+```
+
+## Reviewer notes (1.6) — paste into App Review notes
+
+Drafted 2026-12-10 (the Lock Screen plan's Phase 4). 2,047 bytes, all ASCII, 40
+lines; count with `wc -c` after any change, since the field holds 4,000 bytes. Every claim is in the 1.6 spec's claims table with where it is
+true.
+
+```
+What's new since 1.5. The four claims of our 1.0 response hold: no goals,
+streaks, scores or advice; no user-generated content shared between users;
+no accounts; no external services.
+
+1. Lock Screen widget (new)
+- Today's drink count in the three Lock Screen widget sizes, the same count
+  the app and the Home Screen widget show. The rectangular widget has a plus
+  that logs one drink and, on a day with a drink, a minus that removes
+  today's newest one.
+- Its buttons follow the platform's rule for a locked device: they act only
+  after the phone is unlocked. The count is marked privacy-sensitive.
+- The minus only ever removes today's newest drink, and not even that one if
+  it was saved to Apple Health or read from it; such a drink is removed in
+  the app.
+
+2. "Log a drink" control (new)
+- A control for the Lock Screen, Control Center and the Action button. It
+  logs one drink the same way as the app's plus button, and its symbol shows
+  today's count (1 to 9, then 9+).
+- Its intent declares authenticationPolicy .alwaysAllowed, so a drink can be
+  logged without unlocking. It only adds a drink to the user's own log: it
+  removes nothing, opens nothing and shows nothing but today's count, which
+  is marked privacy-sensitive. There is no remove control.
+
+3. Home Screen widget (changed)
+- Both sizes gain the same minus as the Lock Screen widget.
+
+4. Calendar (changed)
+- A Month | Year switch heads the calendar, and a Share button sits under
+  the summary card. Share still renders the month or year on screen as an
+  image, sent only through the system share sheet.
+
+No new permissions, entitlements, background modes, data types, third-party
+code, accounts or servers. The widget extension holds the App Group only:
+no iCloud container, no HealthKit. App Privacy stays Data Not Collected.
+The privacy policy (https://tallyist.co/privacy/) names the Lock Screen
+widget and the control.
+
+To try the control: customize the Lock Screen and replace a bottom control,
+or open Control Center and add a control; search for Tallyist.
+```
+
 ## Reminders for the version page
 
 - Age rating: answer the alcohol question honestly. This line used to say
@@ -1342,3 +1412,30 @@ submission.*
   2026-10-19 with no result of this pass recorded. It now runs on the App
   Store build, which syncs to Production too, and it is still ADR-0055's
   device check.)*
+
+**For 1.6 specifically** (added 2026-12-10, the Lock Screen plan's Phase 4):
+
+- **What's New:** paste "What's New (1.6)", or the owner's own shorter text, as
+  for 1.3 and 1.5. If it is rewritten, keep it to what the build does: the
+  control logs while locked, and the minus removes only today's newest drink.
+- **App Review Information:** paste "Reviewer notes (1.6)". Nothing needs
+  attaching; the notes say where the control is added.
+- **App Privacy stays Data Not Collected**, and no answer changes. No
+  entitlement, privacy manifest or Info.plist has changed since 1.5's code
+  (36ec5e6), and the project file's changes are two `Shared/` memberships and
+  `MARKETING_VERSION` (the 1.6 spec's claims table).
+- **Age rating:** no question's answer changes.
+- **Description:** the live one is the owner's (approved with 1.5) and names
+  no widget. It can stay. The base "Description" above now says "from the app,
+  a Home Screen or Lock Screen widget, or Control Center" if it is wanted.
+- **Screenshots:** the calendar shots are stale since ADR-0064 (the Month |
+  Year switch, Share under the card, titles in the navigation bar). A Lock
+  Screen shot is optional and, like every shot, low counts only.
+- **Before submitting, on a passcode-locked phone,** press and hold the
+  control on the Lock Screen and check that one drink is logged: What's New
+  and the notes say it works locked, and that is ADR-0063's open tier-4 item.
+  Note what the control and the Lock Screen widget show while locked, and
+  whether Control Center opened from the locked phone shows the count.
+- **When 1.6 is live:** take "From version 1.6, " out of the support page's
+  two answers ("How do I log a drink?" and "How do I fix a mistake?"); the
+  mirror publishes the change.
