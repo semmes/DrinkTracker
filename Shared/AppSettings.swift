@@ -88,20 +88,6 @@ final class AppSettings {
     didSet { defaults.set(showsSessionPace, forKey: Keys.sessionPace) }
   }
 
-  /// Which span the calendar's summary card covers (ADR-0026).
-  ///
-  /// Defaults to the rolling 30 days — the shipped behaviour, the window
-  /// ADR-0006 was decided on, never clipped (nobody's first sight of the card
-  /// is a two-day month), and the spec's rule that a new surface ships
-  /// neutral. Stored as a raw string so "never set" is `nil` and the default
-  /// lives here alone (the `counterSeed` pattern). App-only, like
-  /// `showsSessionPace`: the widget has no summary card, so this `didSet`
-  /// does not reload widget timelines. Not iCloud-synced, like every setting
-  /// here — which window a device shows is about that device's reader.
-  var calendarSummaryWindow: CalendarSummaryWindow {
-    didSet { defaults.set(calendarSummaryWindow.rawValue, forKey: Keys.calendarSummaryWindow) }
-  }
-
   /// Which of the published comparisons appear (ADR-0038): the weekly
   /// average against the survey's distribution (Trends and the year view),
   /// the drinking-days mean, and the weekend rate beside the weekday split.
@@ -205,8 +191,6 @@ final class AppSettings {
     self.region = defaults.string(forKey: Keys.region).flatMap(Region.init(rawValue:))
     self.showsSessionPace = defaults.bool(forKey: Keys.sessionPace)
     self.counterSeed = Self.storedCounterSeed(defaults: defaults)
-    self.calendarSummaryWindow = defaults.string(forKey: Keys.calendarSummaryWindow)
-      .flatMap(CalendarSummaryWindow.init(rawValue:)) ?? .lastThirtyDays
     self.showsWeeklyAverageComparison = Self.storedFlag(Keys.weeklyAverageComparison, defaults: defaults, fallback: true)
     self.showsDrinkingDaysComparison = Self.storedFlag(Keys.drinkingDaysComparison, defaults: defaults, fallback: true)
     self.showsWeekendComparison = Self.storedFlag(Keys.weekendComparison, defaults: defaults, fallback: true)
@@ -316,7 +300,9 @@ final class AppSettings {
     static let region = "region"
     static let sessionPace = "showsSessionPace"
     static let counterSeed = "counterSeed"
-    static let calendarSummaryWindow = "calendarSummaryWindow"
+    // "calendarSummaryWindow" held the calendar card's window (ADR-0026) until
+    // ADR-0064 retired the choice. A value already stored is left where it is
+    // and read by nothing; a future setting must not reuse the key.
     static let weeklyAverageComparison = "showsWeeklyAverageComparison"
     static let drinkingDaysComparison = "showsDrinkingDaysComparison"
     static let weekendComparison = "showsWeekendComparison"

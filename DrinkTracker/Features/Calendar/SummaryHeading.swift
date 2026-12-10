@@ -3,9 +3,11 @@ import SwiftUI
 /// What the summary card's title names (ADR-0026). Presentational, so it
 /// lives in the app and its strings in the app catalog (ADR-0020). The window
 /// itself is the caller's knowledge; the card only prints it.
+///
+/// A month or a year, never the rolling "Last 30 days" since ADR-0064: the
+/// calendar's card covers the period on screen, and the trailing 30 days are
+/// Trends' Month range.
 enum SummaryHeading: Hashable {
-  /// "Last 30 days" — the rolling window; the key carries its own count.
-  case lastDays(Int)
   /// A calendar month. `isClipped` when today cut it short — derived from the
   /// data (`summary.dayCount < grid.days.count`), never from "is it the
   /// current month": on the last day of a month nothing was clipped and the
@@ -18,8 +20,6 @@ enum SummaryHeading: Hashable {
   /// statement of where the record stops, not of where it is going.
   var titleText: Text {
     switch self {
-    case .lastDays(let count):
-      return Text("Last \(count) days")
     case .month(let date, let isClipped):
       let name = date.formatted(.dateTime.month(.wide).year())
       return isClipped ? Text("\(name), through today") : Text(verbatim: name)
@@ -30,13 +30,5 @@ enum SummaryHeading: Hashable {
       let name = String(year)
       return isClipped ? Text("\(name), through today") : Text(verbatim: name)
     }
-  }
-
-  /// Month and year titles carry the window's day count beside them, so the
-  /// three day-counts on the card stay checkable against a window that is no
-  /// longer always 30. The rolling title already names its count.
-  var showsDayCount: Bool {
-    if case .lastDays = self { return false }
-    return true
   }
 }

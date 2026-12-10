@@ -2,8 +2,9 @@ import ComponentsKit
 import DrinkTrackerCore
 import SwiftUI
 
-/// A window of days, as facts: the last 30, the month shown, or the year shown
-/// (ADR-0026). "Recent" predates the choice of window.
+/// A window of days, as facts: the month shown or the year shown (ADR-0026,
+/// ADR-0064). "Recent" predates both; the card first covered the last 30
+/// days.
 ///
 /// This is where a competitor puts a "sobriety score". It deliberately isn't one.
 /// A single composite number is a number that goes up and down, which makes it a
@@ -31,8 +32,8 @@ struct RecentSummaryCard: View {
     }
   }
 
-  /// The window's name, with its day count beside it for the month and year
-  /// windows. One VoiceOver element: "September 2026, through today, 2 days".
+  /// The window's name, with its day count beside it. One VoiceOver element:
+  /// "September 2026, through today, 2 days".
   private var titleRow: some View {
     ViewThatFits(in: .horizontal) {
       HStack(alignment: .firstTextBaseline) {
@@ -55,14 +56,13 @@ struct RecentSummaryCard: View {
       .fixedSize(horizontal: false, vertical: true)
   }
 
-  @ViewBuilder
+  /// Keeps the card's three day counts checkable against a window that is
+  /// a month or a year, never a fixed 30.
   private var dayCount: some View {
-    if heading.showsDayCount {
-      Text(RecentSummaryCaptions.dayCount(summary.dayCount))
-        .font(.caption)
-        .foregroundStyle(.secondaryInk)
-        .fixedSize(horizontal: false, vertical: true)
-    }
+    Text(RecentSummaryCaptions.dayCount(summary.dayCount))
+      .font(.caption)
+      .foregroundStyle(.secondaryInk)
+      .fixedSize(horizontal: false, vertical: true)
   }
 }
 
