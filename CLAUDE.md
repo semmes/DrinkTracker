@@ -420,6 +420,11 @@ Screen, Control Center and the Action button, built to log one drink on a locked
 through an intent of its own declaring `.alwaysAllowed` (the locked press is the owner's
 device check); Phase 4, the release, is next (the bullet "The Lock Screen's Phase 3: the
 control…", ADR-0063).**
+**The same day the calendar gained a Month | Year switch, the owner's concept B of three
+drawn on a design canvas: Share is a labelled control under each page's card, the year page
+and the window picker are gone, and the five tabs' titles moved into the navigation bar; built
+on the draft PR, waiting for the owner's device check (the bullet "The calendar shows a month
+or a year…", ADR-0064).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5791,3 +5796,65 @@ Open items for v1.2:
     SpringBoard on a throwaway simulator.
   - SpringBoard's `com.apple.chrono:controlSession` log lines say what the system thinks
     of a control: its configuration, visibility, and "Control action: asked to perform".
+- **The calendar shows a month or a year, and Share follows the page (2026-12-10;
+  ADR-0064, with amendments to ADR-0026, ADR-0027, ADR-0029 and ADR-0040).** The owner
+  asked for concepts that move the calendar's Share and Year buttons out of the top right
+  of the navigation bar, after a competitor's page that puts the year below the month and
+  a large share button under it. Three were drawn on a Design canvas,
+  `https://claude.ai/artifact/D9o51MHWwzxCAREHqfyN4Z` (the generator, a README and the
+  renders below are in the untracked `Claude outputs/calendar-concepts/`): A, both buttons
+  labelled under the calendar; B, a Month | Year switch; C, the year as a section below
+  with share rows that preview the image. The owner chose B, and asked whether the space at
+  the top of every screen is still needed now that the buttons have moved.
+  **What shipped:**
+  - A **Month | Year switch** heads the calendar, the range picker's shape on plain glass,
+    "Period" as its VoiceOver label. Month keeps the grid, legend, tip and drag-to-fill;
+    the card always covers the month shown. Year puts the year page on the calendar
+    (`CalendarYearContent`, replacing `YearView`): three columns, cells 12.5 to 15.5pt on
+    a phone from 11, each month a button that opens it in Month; the year's card; and for
+    an ended year with a record, ADR-0029's menu and the comparison card.
+  - **Share** is a labelled control under each card ("Share December 2026", "Share 2026"),
+    the system's `.glass` button style. The toolbar is empty.
+  - The **"Last 30 days | Month shown" picker** and its setting are gone
+    (`AppSettings.calendarSummaryWindow`, `CalendarSummaryWindow`, `SummaryHeading.lastDays`,
+    their tests). A stored value is left and read by nothing; the key is not to be reused.
+    The trailing 30 days are Trends' Month range.
+  - The switch resets to Month when the tab is left and is never stored. One anchor month
+    serves both pages, and no move passes today's month (`CalendarNavigation` and
+    `YearGridLayout` in the core package, thirteen tier-1 tests).
+  - **The five tab roots draw their titles inside the navigation bar**
+    (`.toolbarTitleDisplayMode(.inlineLarge)` through one modifier, `tabRootTitle()` in
+    `AppTabs.swift`), in its own commit. The empty space was the system's: a large title
+    sits under the bar's 44pt row whether or not anything is in it. Every tab gains 52pt;
+    the calendar's card shows its figures on the first screen and Year shows all twelve
+    months there. History's ＋ shares the title's row.
+
+  App catalog 405 → 401 ("Share %@" in; "Days the summary covers", "Month shown", "Last
+  %lld days" and the two "Share this month/year as an image" labels out), synced from a
+  fresh full generic build and diffed; copy review entry. No schema change, no CloudKit
+  step, no privacy-policy change.
+  **Found by rendering:** a `ShareLink` styled plain inside `glassSurface(interactive: true)`
+  never opened its share sheet on the iOS 27.2 simulator, two taps running: the segmented
+  control's failure on interactive glass, in a second control. The system's `.glass`
+  button style opens it, and a `Menu` in that style opened on the first tap. A switch
+  first scrolled the page 24pt into itself (the scroll target was the switch, not the
+  padded stack); fixed.
+  **Verified (Xcode 27.2):** the domain suite, 447 tests under both SwiftPM build systems,
+  nothing slow in the new tests at 25ms; the iOS build in CI's form and the watch build;
+  133 integration tests; the verifier 0 failing and 0 pending; the glyph generator clean.
+  On a throwaway iPhone 17 Pro (iOS 27.2) over a seeded two-year log, by taps, every figure
+  checked against the seed:
+  - both pages and the switch both ways, and the reset after leaving the tab;
+  - a tapped month opening at the top, and the year arrows;
+  - the share sheet for a month (its PNG opened in Preview as `tallyist-2026-12`) and for
+    the current year;
+  - an ended year's menu, with "2025 in review" opening its sheet, and its comparison card;
+  - dark mode switched live, and the largest accessibility size;
+  - all five tabs before and after the title change (`renders/tabs-before-after.png`).
+
+  **Not verified:** VoiceOver, a 375pt phone (tier 1 pins 12.5pt cells there), an iPad,
+  hardware. **The contract** describes the calendar card's windows
+  (`contract/domain/aggregation.md`, "Last 30 days *(default)*…"), so it needs the same
+  change for Android. **Open, the owner's:** the device check before merging; whether to
+  keep the title change (one commit to revert); and the calendar's App Store screenshot
+  candidates, now stale.

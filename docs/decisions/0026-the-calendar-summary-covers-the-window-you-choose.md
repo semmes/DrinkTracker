@@ -176,3 +176,28 @@ to its launch day" class of bug, pre-empted for a card headed "through today".
   pattern: two Buttons with a checkmark on interactive glass), not a reopen.
 - If Trends' "Month" is ever renamed, revisit "Month shown" for consistency
   across the two tabs.
+
+## Amendment (2026-12-10, ADR-0064) — the window picker retires
+
+The calendar gained a Month | Year switch at the top of the page, and the card
+under it now always covers the period the switch shows: the month the grid
+shows (this record's "Month shown" window, with every rule above for it
+unchanged, "through today" and the data-derived clip included) or the year
+shown (this record's year card, unchanged). The segmented control choosing
+between "Last 30 days" and "Month shown" is gone, because a second segmented
+control a card below the switch would govern part of a page the switch governs.
+`AppSettings.calendarSummaryWindow` and `CalendarSummaryWindow` are removed; a
+stored value is left where it is and read by nothing, and the key is not to be
+reused. The rolling window this record kept as the default leaves the
+calendar: Trends' Month range is the same trailing 30 days, with Trends' own
+figures. `TrendSummary.recentSummary` and its tests stay in the core package,
+unused by the calendar. `SummaryHeading.lastDays` and its key go, and the
+card's day count now always shows, since no window names its own count any
+more.
+
+What this record decided about the windows themselves stands: one fold behind
+every window, never a delta between windows, "through today" for an in-progress
+period, the year's footnote folded into its card. Its reopen paths about the
+picker (the third window, accessibility truncation, Trends' "Month") are moot;
+ADR-0064's "How to reopen" names the way back for the rolling window, a menu
+in the card's title.
