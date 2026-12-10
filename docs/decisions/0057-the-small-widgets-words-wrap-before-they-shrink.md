@@ -1,6 +1,11 @@
 # 0057 — The small widget's words wrap before they shrink
 
-**Status:** accepted · **Date:** 2026-09-26 · **Relates to:** ADR-0046 (its second
+**Status:** accepted · **Superseded in part by:**
+[ADR-0062](0062-the-phones-widgets-remove-what-health-does-not-own.md)'s amendment of
+2026-12-09, which put the small family's count and words across the top and its − and
+＋ in a row beneath them — the small row decided below (the words beside a 52pt ＋, up to
+two lines) is history; the eleven sizes, the medium's row and the count's one-line rule
+stand · **Date:** 2026-09-26 · **Relates to:** ADR-0046 (its second
 amendment of 2026-09-18, the watch card's same repair); ADR-0047 (the widget's
 unavailable state); ADR-0009 (count-first; the widget's count and ＋);
 `docs/design-system.md` (the Widget row)
@@ -265,6 +270,10 @@ were computed from their columns and not rendered; StandBy; any iPad; Bold Text,
 does not touch a fixed-size count.
 
 ## How to reopen
+
+*(2026-12-09: the small family's layout is ADR-0062's amendment's now, and its levers
+are in that ADR's "How to reopen". The bullets below hold for the medium family; the
+gap and the words' second line no longer apply to the small one.)*
 
 - If the count's rise reads as a jump, the block can be aligned to the count rather than
   centred on the ＋, so the second line hangs below. That is a drawing to make, and the
