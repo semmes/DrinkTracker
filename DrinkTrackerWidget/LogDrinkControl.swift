@@ -7,8 +7,10 @@ import WidgetKit
 /// button (ADR-0063). A press logs one drink by the counter's seed rule, the
 /// same write as every other ＋, and it does so on a locked phone: its intent,
 /// `ControlLogOneDrinkIntent`, declares `.alwaysAllowed` by the owner's
-/// decision. That is the one route that logs without unlocking; the Lock
-/// Screen widget's ＋ is inactive until the phone is unlocked (Apple's rule).
+/// decision. The Lock Screen widget's ＋ is inactive until the phone is
+/// unlocked (Apple's rule). Siri's App Shortcuts declare no policy, so they
+/// keep the same default; whether Siri runs them on a locked phone is Siri's
+/// own setting, not checked here.
 ///
 /// The Lock Screen draws a control as its symbol alone and runs it on a
 /// press-and-hold; a short tap does nothing (Phase 0, on the simulator). The

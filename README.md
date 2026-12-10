@@ -459,8 +459,7 @@ Four App Shortcuts, so the log is reachable without touching the screen —
 which is also the accessibility path for anyone who can't
 ([ADR-0019](docs/decisions/0019-siri-logging-splits-instant-from-conversational.md)):
 
-- **"Log a beer in Tallyist"** — instant, at the type's defaults. Same entry a
-  widget tap makes.
+- **"Log a beer in Tallyist"** — instant, at the type's defaults.
 - **"Log a drink in Tallyist"** — typeless, seeded like Today's counter.
 - **"Log drinks in Tallyist"** — conversational: Siri asks which drink and how
   many; size and strength can ride along from a configured shortcut.
@@ -883,8 +882,8 @@ render and discarded: nothing from them is stored, synced or written back
 
 ## Not built
 
-- **The widgets and the control offer no size/ABV choice** — one tap logs the counter's
-  drink. That is intentional (it mirrors the sheet's fast path), and corrections happen
+- **The widgets and the control offer no size/ABV choice** — one tap or press logs the
+  counter's drink. That is intentional (it mirrors the sheet's fast path), and corrections happen
   in the app.
 - **No remove control.** The "Log a drink" control only logs. A removal from a locked
   phone is one the reader cannot check against the drink it takes; the − sits beside the

@@ -93,7 +93,7 @@ For the Android app, give your phone model and Android version instead.{% endif 
 
 <details>
 <summary>How do I fix a mistake?</summary>
-<p>Tap the minus on Today to remove the most recent drink. There are 10 seconds to undo it. Any entry can be edited or removed later from History or the Calendar: tap a day, then tap the entry. From version 1.6, the minus on the Home Screen and Lock Screen widgets removes today's newest drink too, unless that drink is already in Apple Health; remove those in the app.</p>
+<p>Tap the minus on Today to remove the most recent drink. There are 10 seconds to undo it. Any entry can be edited or removed later from History or the Calendar: tap a day, then tap the entry. From version 1.6, the minus on the Home Screen and Lock Screen widgets removes today's newest drink too, unless that drink is in Apple Health. A drink Tallyist saved there is removed in the app, and a drink from another app is deleted in that app or in the Health app.</p>
 </details>
 
 <details>

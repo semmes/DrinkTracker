@@ -723,7 +723,9 @@ what a locked phone shows. The 1.6 spec has its claims table. `docs/design-syste
 Lock Screen widget row and a control row beside the complication rows; the README's
 layout, App Group, Siri and "Not built" sections and PRD invariant 1 name the new surfaces.
 No entitlement, privacy manifest or Info.plist changed since 1.5's code, so App Privacy
-stays Data Not Collected. The plan as written:
+stays Data Not Collected. An adversarial review checked every claim against the code before
+merging; its corrections, and the device checks still to run on a locked phone, are in
+CLAUDE.md's bullet "The Lock Screen's Phase 4…". The plan as written:
 
 - **The privacy policy**, three copies, one commit, the date bumped (ADR-0024; the
   `policy-copies` job enforces the two in-repo copies): its widget bullet reads "**The

@@ -1096,21 +1096,21 @@ accounts or servers.
 Drafted 2026-12-10 in the owner's shorter register (the 1.3 and 1.5 notes): the
 Lock Screen first, because the store shows only the first lines. Reviewed under
 1.4.3 the same day (`docs/copy-review-1.4.3.md`). One paragraph per line, as
-handed over for pasting; 524 characters.
+handed over for pasting; 686 characters.
 
 ```
-Tallyist is now on your Lock Screen. Today's count fits any of the three widget sizes, and the largest has a plus to log a drink and a minus to remove one.
+Tallyist is now on your Lock Screen, with today's count in any of the three widget sizes. The largest has a plus to log a drink and, once you've logged one, a minus to remove it.
 
-Put the Log a drink control on your Lock Screen, in Control Center or on the Action button. It logs a drink even while your phone is locked, and its badge shows today's count.
+Put the Log a drink control on your Lock Screen, in Control Center or on the Action button. It logs a drink even while your phone is locked, and its badge shows today's count, up to 9+.
 
-The Home Screen widget now has a minus too, to remove today's newest drink.
+The Home Screen widget now has a minus too, to remove today's newest drink. On the small widget, the minus and plus sit under the count.
 
-The calendar now switches between the month and the whole year at the top, and Share sits under the summary card.
+The calendar now switches between the month and the whole year at the top. Its summary card covers the month or year shown, with Share just below it. The last 30 days are on Trends.
 ```
 
 ## Reviewer notes (1.6) — paste into App Review notes
 
-Drafted 2026-12-10 (the Lock Screen plan's Phase 4). 2,047 bytes, all ASCII, 40
+Drafted 2026-12-10 (the Lock Screen plan's Phase 4). 2,371 bytes, all ASCII, 45
 lines; count with `wc -c` after any change, since the field holds 4,000 bytes. Every claim is in the 1.6 spec's claims table with where it is
 true.
 
@@ -1127,25 +1127,30 @@ no accounts; no external services.
 - Its buttons follow the platform's rule for a locked device: they act only
   after the phone is unlocked. The count is marked privacy-sensitive.
 - The minus only ever removes today's newest drink, and not even that one if
-  it was saved to Apple Health or read from it; such a drink is removed in
-  the app.
+  it was saved to Apple Health or read from it. A drink saved to Health is
+  removed in the app; one read from Health is deleted where it was recorded.
 
 2. "Log a drink" control (new)
 - A control for the Lock Screen, Control Center and the Action button. It
-  logs one drink the same way as the app's plus button, and its symbol shows
-  today's count (1 to 9, then 9+).
+  logs one drink, chosen by the same rule as the app's plus button, and its
+  symbol shows today's count (1 to 9, then 9+).
 - Its intent declares authenticationPolicy .alwaysAllowed, so a drink can be
-  logged without unlocking. It only adds a drink to the user's own log: it
-  removes nothing, opens nothing and shows nothing but today's count, which
-  is marked privacy-sensitive. There is no remove control.
+  logged without unlocking. It only adds one drink to the user's own log; on
+  a day recorded as no alcohol, that drink replaces the record, as the app's
+  plus does. It removes no drink, opens nothing and shows nothing but
+  today's count, which is marked privacy-sensitive. There is no remove
+  control.
 
 3. Home Screen widget (changed)
-- Both sizes gain the same minus as the Lock Screen widget.
+- Both sizes gain a minus with the Lock Screen widget's rule, drawn dimmed
+  when there is nothing it may remove. On the small size, the minus and the
+  plus sit under the count.
 
 4. Calendar (changed)
 - A Month | Year switch heads the calendar, and a Share button sits under
-  the summary card. Share still renders the month or year on screen as an
-  image, sent only through the system share sheet.
+  the summary card, which covers the month or year shown. Share still
+  renders that month or year as an image, sent only through the system
+  share sheet.
 
 No new permissions, entitlements, background modes, data types, third-party
 code, accounts or servers. The widget extension holds the App Group only:
@@ -1431,11 +1436,24 @@ submission.*
 - **Screenshots:** the calendar shots are stale since ADR-0064 (the Month |
   Year switch, Share under the card, titles in the navigation bar). A Lock
   Screen shot is optional and, like every shot, low counts only.
-- **Before submitting, on a passcode-locked phone,** press and hold the
-  control on the Lock Screen and check that one drink is logged: What's New
-  and the notes say it works locked, and that is ADR-0063's open tier-4 item.
-  Note what the control and the Lock Screen widget show while locked, and
-  whether Control Center opened from the locked phone shows the count.
+- **Before submitting, on a passcode-locked phone** (ADR-0063's open tier-4
+  items; What's New and the notes say the control works locked):
+  - press and hold the control on the Lock Screen, and check that one drink
+    is logged;
+  - with the control on the Action button, press it locked and unlocked;
+  - open Control Center from the locked phone and tap the control: does it
+    log, and does it show the count?
+  - note what the control and the Lock Screen widget show while locked.
+
+  If a locked phone shows today's count anywhere, the privacy policy and the
+  support page need a sentence saying so before 1.6 is submitted. If the
+  control does not log while locked, What's New, the notes, the policy and
+  the support page all change.
+- **The policy and the support page are already published.** They went out
+  when this text merged, before 1.6 and before the check above. Until 1.6
+  ships, the policy describes a control and a Lock Screen widget that 1.5
+  lacks: ADR-0024's publish-ahead cost, as with 1.4's (ADR-0054). The
+  support page's two answers say "From version 1.6".
 - **When 1.6 is live:** take "From version 1.6, " out of the support page's
-  two answers ("How do I log a drink?" and "How do I fix a mistake?"); the
-  mirror publishes the change.
+  two answers ("How do I log a drink?" and "How do I fix a mistake?") and
+  capitalize the word after it; the mirror publishes the change.

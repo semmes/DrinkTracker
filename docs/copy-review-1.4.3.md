@@ -3039,31 +3039,43 @@ One new string, the owner's own words after their device pass, shipped as writte
 ## 2026-12-10 — 1.6's release text (the Lock Screen plan's Phase 4)
 
 New or changed text for the 1.6 release. Every sentence says what the build does, and
-each claim is in the 1.6 spec's claims table with where it is true.
+each claim is in the 1.6 spec's claims table with where it is true. An adversarial review
+before merging checked each claim against the code; its corrections are folded in below.
 
 - **Privacy policy, "Widgets, the control and complications"** (both in-repo copies and
   the app's): the bullet now names the Home Screen and Lock Screen widgets and the "Log a
   drink" control, and adds "The control can add a drink while your device is locked, so
   anyone holding your device can add one to your log; removing a drink needs it
-  unlocked." That is the one privacy-relevant consequence of the control, said plainly
-  and without alarm. It promises nothing the platform has not documented: the control's
-  intent is allowed to run when locked, and the widgets' − and the app need the device
-  unlocked. Pass.
+  unlocked." That is the one consequence of the control for who can change the log, said
+  plainly and without alarm. It promises nothing the platform has not documented: the
+  control's intent is allowed to run when locked, and the widgets' − and the app need the
+  device unlocked. Whether a locked phone shows the count is a device check before
+  submitting; if it does, a sentence is added. Pass.
 - **Support page** (two answers, each "From version 1.6" until 1.6 is live): "so do the
   Lock Screen widget and the Log a drink control, which you can put on the Lock Screen,
   in Control Center, or on the Action button. The control works even while your iPhone
   is locked, so anyone holding it can add a drink. The widgets' buttons work once it is
   unlocked." and "the minus on the Home Screen and Lock Screen widgets removes today's
-  newest drink too, unless that drink is already in Apple Health; remove those in the
-  app." Instructions, not verdicts; no em dash, no exclamation mark. Pass.
+  newest drink too, unless that drink is in Apple Health. A drink Tallyist saved there is
+  removed in the app, and a drink from another app is deleted in that app or in the
+  Health app." The second first said "remove those in the app", which is wrong for a
+  drink another app recorded: the app cannot remove one, and Today's minus skips it and
+  removes the newest Tallyist drink instead. The new words follow the page's own answer
+  on deleting data. Instructions, not verdicts; no em dash, no exclamation mark. Pass.
 - **What's New (1.6)**, four short paragraphs in the owner's register: the Lock Screen
-  widget, the control, the Home Screen widget's minus, the calendar's switch. "It logs a
-  drink even while your phone is locked" is what the build declares and Apple documents;
-  the owner checks it on a locked phone before submitting. "Its badge shows today's
-  count" is today's count and nothing else. Pass.
+  widget, the control, the Home Screen widget's minus, the calendar. "It logs a drink
+  even while your phone is locked" is what the build declares and Apple documents; the
+  owner checks it on a locked phone before submitting. The review tightened four
+  sentences: the minus comes "once you've logged one" (it is drawn only on a day with a
+  drink); the badge shows today's count "up to 9+"; the small widget's minus and plus
+  "sit under the count" (the plus moved, and a tap where it was now opens the app); and
+  the calendar's card "covers the month or year shown", with "The last 30 days are on
+  Trends." for readers whose default card that was (ADR-0064 retired it). Pass.
 - **Base description**, one line: "Log a drink in one tap, from the app, a Home Screen or
   Lock Screen widget, or Control Center". Pass.
 - **Reviewer notes (1.6)**: for App Review, not readers, and held to the same rule: every
   claim checkable against the build. They say the Lock Screen widget's buttons follow
   the platform's lock rule, what the minus will and will not remove, and that the
-  control's intent runs on a locked phone and does nothing else. Pass.
+  control's intent runs on a locked phone. The first draft said the control "removes
+  nothing"; it removes no drink, but on a day recorded as no alcohol its drink replaces
+  that record, as every plus does, and the notes now say so. Pass.
