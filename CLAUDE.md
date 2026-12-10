@@ -101,7 +101,8 @@ identity derive from it, and renaming orphans the user's store (README
 CI; declares iOS, macOS and watchOS) → `Shared/` (compiled into the app, both
 widgets, the watch app and the test bundle: repository, SwiftData model, App
 Group, intents, the intensity palette, and the asset catalog holding the
-`tally.*` symbols and the two accent colours) → app target + widget extension
+`tally.*` symbols and the two accent colours; the control's numbered drops are the
+exception, in the widget extension's own catalog) → app target + widget extension
 + watch app + watch complication.
 `DrinkTrackerTests` uses an in-memory ModelContainer, no TEST_HOST. SwiftData
 mirrors to the user's private CloudKit DB; HealthKit flows both directions
@@ -420,6 +421,10 @@ Screen, Control Center and the Action button, built to log one drink on a locked
 through an intent of its own declaring `.alwaysAllowed` (the locked press is the owner's
 device check); Phase 4, the release, is next (the bullet "The Lock Screen's Phase 3: the
 control…", ADR-0063).**
+**The same day the control gained today's count, after the owner's first device pass found
+a press changed nothing on the screen but a haptic: the drop with the count in a badge at
+its top right, "9+" above nine (the bullet "The control carries today's count…", ADR-0063's
+amendment). Phase 4 waits on the owner's device pass of it.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5791,3 +5796,70 @@ Open items for v1.2:
     SpringBoard on a throwaway simulator.
   - SpringBoard's `com.apple.chrono:controlSession` log lines say what the system thinks
     of a control: its configuration, visibility, and "Control action: asked to perform".
+- **The control carries today's count (2026-12-10; ADR-0063's amendment).** The owner's
+  first device pass of Phase 3, on their iPhone 15 Pro: *"It's showing as a droplet and the
+  haptic is working when tapping and holding but it's logging drinks without a visual
+  indicator changing."* (Three drinks went in at 12:51 that way.) Their first install had
+  shown no Lock Screen widget at all, because `~/DrinkTracker` was at 36ec5e6, 38 commits
+  behind, and Xcode built 1.5; a `git pull --ff-only` fixed it. **Check the checkout's
+  HEAD before debugging a surface that is missing on the owner's device.** The owner then
+  proposed *"keep the drop the same but add a number to the top right"*, and chose *"Build
+  numbered drop"* after a scratch build.
+  - **What the platform allows,** measured on that scratch build: the Lock Screen drops a
+    `Text` laid over a control's symbol and refuses an image drawn at run time (a question
+    mark), but draws a symbol chosen by the control's value and redraws it in the same
+    second after a press. The value is kept until something asks: lock and wake do not
+    re-read it, nor does a row written behind its back. The iOS 27.2 SDK has no
+    time-based refresh for a control, only `ControlCenter`'s reloads.
+  - **What shipped:**
+    - `LogDrinkControl.TodaysCount`, a `ControlValueProvider` reading today's drinks the
+      widgets' way, writing `control: read N · <mode>` to the timeline and
+      `lastControlCountRead`.
+    - `ControlCount` in the core package: the plain drop for nil or 0 (an unreadable
+      store, an empty day, a marked day), `tally.control.1` to `.9`, `.9plus` above
+      nine, and the once-a-day midnight decision.
+    - Ten symbols, a third set from `make-drink-symbols.py`: the drop with a badge
+      clear of its top right. The figures are Inter Display Bold (OFL), exported by
+      `scripts/export-count-glyphs.swift` into `docs/design/control-count/`.
+    - They live in **`DrinkTrackerWidget/Assets.xcassets`**, because in the shared
+      catalog the app, the watch app and the complication would each carry about
+      264 KB unused. CI's `drink-symbols` job diffs both catalogs.
+    - `.privacySensitive()` on the template, ADR-0045's rule.
+    - `CounterSurfaces.reload()` in place of every direct widget reload, so every
+      write reloads the control too; only a region change reloads the widgets alone.
+      A tier-2 test pins it.
+    - Each widget timeline build asks the control to read again once after midnight,
+      `reload control — a new day`.
+    - No catalog, schema, CloudKit, setting or project-file change (the folders are
+      synchronized).
+  - **Verified:** 441 domain tests under both build systems; 136 integration tests; the
+    CI-form iOS and watch builds; and tier 3 on a throwaway iPhone 17 Pro, iOS 27.2,
+    deleted after:
+    - the plain drop in the gallery and at 0, and 1 in the same second as a press;
+    - 3 after two app drinks; the Lock Screen widget's ＋ and − reaching the control
+      in the same second;
+    - 8, 9 and "9+", and "9+" in Control Center;
+    - the new-day path twice, through a region change after setting
+      `lastControlCountRead` to yesterday.
+    The board is `control-count-board.png` in the session notes folder.
+  - **Found by rendering, for the owner:**
+    - **the drop draws at about 77% of its plain size beside a badge** (72% at "9+"),
+      because the system fits the whole symbol into the control's circle. The owner's
+      scratch choice drew SF's numbered circle, so they have not seen this;
+    - above nine a press changes nothing visible;
+    - with no widget placed, the count can be yesterday's until the app leaves the
+      foreground, a write, or a press;
+    - VoiceOver reads only "Log a drink".
+  - **Tier 4, the owner's:** the badge after a press, and what the redacted control
+    draws on a passcode-locked phone before Face ID (dropping `.privacySensitive()` is
+    one line); the first look after midnight; whether the smaller drop reads as the
+    same control.
+  - **Tooling:**
+    - the control's symbol is fitted to its circle, so a wider symbol draws smaller;
+      measure a badged symbol against the plain one from 3x frames;
+    - WidgetKit deferred a widget reload asked 22 seconds after the previous one by
+      about a minute;
+    - installing the app reloads its controls, so set a test marker after an install,
+      not before;
+    - a widget-only reload is a region change in Settings, now the one path that
+      skips `CounterSurfaces`.

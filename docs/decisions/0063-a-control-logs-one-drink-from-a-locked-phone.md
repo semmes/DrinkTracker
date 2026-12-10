@@ -1,7 +1,8 @@
 # 0063 — A control logs one drink from a locked phone
 
-**Status:** accepted · **Date:** 2026-12-10 · **Relates to:** ADR-0043 (the −'s rule, and
-why there is no remove control); ADR-0047 (the widget's diagnostics, and `lastIntentBuild`);
+**Status:** accepted, amended 2026-12-10 (the control carries today's count) · **Date:**
+2026-12-10 · **Relates to:** ADR-0043 (the −'s rule, and why there is no remove control);
+ADR-0045 (a count is hidden where others can see it); ADR-0047 (the widget's diagnostics, and `lastIntentBuild`);
 ADR-0061 (the Lock Screen widget); ADR-0062 (the surface is the intent's type, and the
 `authenticationPolicy` it left to this phase); `docs/tallyist-lock-screen-plan.md`
 (decision 4, Phase 3); `docs/lock-screen-phase-0-findings.md` §6
@@ -47,7 +48,9 @@ label is the app's drop (`tally.standard`, the owner's choice in Phase 0) and "L
 The Action button's hint is "Log a drink", and the configured description is "Logs one
 drink, the same way the app's counter does." (copy review, 2026-12-10). The galleries
 showed the name alone, so where the system shows the description is unverified. It has no
-value provider: a button has no state, so it never shows the count.
+value provider: a button has no state, so it never shows the count. *(Reversed the same
+day, at the owner's word after their first device pass: the control now draws today's
+count, the amendment below.)*
 
 **Its own intent, `ControlLogOneDrinkIntent`.** Parameterless, not discoverable,
 `openAppWhenRun` false, iOS only. It runs the same write as every other ＋, the counter's
@@ -170,7 +173,8 @@ simulator has no torch.
 - **Anyone holding the locked phone can log a drink with it**, from a placed Lock Screen
   slot by a press-and-hold, or from Control Center by a swipe and a tap if Control Center
   is allowed when locked. That is what decision 4 asked for, and each entry is visible and
-  can be removed. It never removes a drink and never shows a figure. But on a day recorded
+  can be removed. It never removes a drink and never shows a figure *(it shows today's
+count since the amendment below)*. But on a day recorded
   as no alcohol, the first press also clears that record, and removing the drink does not
   restore it (Decision, above).
 - **Health.** Like a widget's drink, the control's carries no sample until the app next
@@ -181,11 +185,160 @@ simulator has no torch.
 - **Diagnostics.** A press that ran leaves `intent: entered (control one-drink) · Widget`
   at its time. A control's loads leave no trace of their own, so a press that did nothing
   leaves nothing at all. The timeline cannot tell that from a press that never happened.
+  *(Since the amendment below, each read of the count leaves `control: read N`, so a load
+  shows; a press that did nothing still leaves no `intent:` line.)*
 - **One more intent type.** It is a few lines over `CounterIntent`, and the type is what
   carries the tag and the policy.
 - **The plan's sentence that the control "applies where that intent already runs (the
   widgets … and Shortcuts)" no longer holds.** The policy is the control's alone, and
   Shortcuts keeps the default it has always had.
+
+## Amendment, 2026-12-10 — the control carries today's count
+
+**Why.** The owner's first device pass, the same afternoon, on their iPhone 15 Pro (an
+Xcode build of `main` after this ADR's PR merged): *"It's showing as a droplet and the
+haptic is working when tapping and holding but it's logging drinks without a visual
+indicator changing."* Three drinks were logged at 12:51 that way. A press that changes
+nothing on the screen gives the reader no way to tell one press from two, and the natural
+answer to no answer is to press again. The owner proposed the fix, *"keep the drop the same
+but add a number to the top right so it's a small visual indicator of it logging a drink
+and seeing the number change"*, and chose *"Build numbered drop"* once a scratch build had
+shown what the platform allows.
+
+**What the platform allows**, measured on that scratch build (a throwaway iPhone 17 Pro on
+iOS 27.2, deleted after):
+
+- A `Text` laid over the drop in the control's label: the Lock Screen dropped it and drew
+  the drop alone.
+- An image drawn at run time (`Image(uiImage:)`): refused. The slot drew a question mark.
+- A symbol chosen by the control's value (SF's `1.circle.fill` and `2.circle.fill` as
+  stand-ins): drawn, and redrawn in the same second after a press-and-hold.
+- The value is kept until something asks. Locking and waking did not re-read it, and a row
+  written to the store behind its back left it at 2 while the store held 3. It reads again
+  after its own action, or when `ControlCenter.shared.reloadAllControls()` asks. The iOS
+  27.2 SDK has no time-based refresh for a control: `ControlValueProvider` is a preview
+  value and `currentValue()`, and `ControlCenter` offers reloads and `currentControls()`.
+
+So each count is a symbol of its own, and every write has to ask the control to read again.
+
+**What changed.**
+
+- **A value provider.** `LogDrinkControl.TodaysCount` reads today's drinks the way both
+  widgets do: the App Group checked first, then `SharedModelContainer.open()` and
+  `DrinkRepository.drinksOrThrow(on:)`. A read writes `control: read N · <store mode>` to
+  Settings' widget timeline (a repeat in the same minute is not written again) and its time
+  to `lastControlCountRead`. A failed read writes `control: read failed — …` and gives nil.
+- **The symbol** is `ControlCount.symbolName(for:)` in the core package. The plain drop,
+  `tally.standard`, stands for nil and for 0, so an unreadable store, an empty day and a
+  day recorded as no alcohol (which holds no drinks) all draw the control as Phase 3
+  shipped it. Then `tally.control.1` to `tally.control.9`, and `tally.control.9plus` above
+  nine. The gallery shows the plain drop (`previewValue` is nil). The control never draws
+  a figure it did not read (ADR-0047).
+- **Ten symbols**, a third set from `scripts/make-drink-symbols.py`: the drink glyphs'
+  drop, unchanged, with a badge clear of its top right. The badge is a circle of radius 5
+  at (22, 5.5) in the glyphs' 24-unit frame, a capsule for "9+", with the figures cut out
+  of it, at least 1.2 units from the drop; the script refuses less. The figures are Inter
+  Display Bold's outlines (SIL OFL 1.1), lifted into `docs/design/control-count/` by
+  `scripts/export-count-glyphs.swift`, not SF Pro, whose licence does not cover artwork
+  (ADR-0060).
+- **In the widget extension's own catalog**, `DrinkTrackerWidget/Assets.xcassets`. The ten
+  symbols are about 264 KB of compiled art, and in the shared catalog the app, the watch
+  app and the complication would each carry them unused. The generator checks both
+  catalogs against `ControlCount`, and CI's `drink-symbols` job diffs both.
+- **Why nine.** Each count needs a symbol of its own, and a second figure widens the badge
+  into a capsule, as "9+" already does, which shrinks the drop again (Costs, below). The
+  exact figure is the widget's and the app's.
+- **Concealed when locked.** The control's template is `.privacySensitive()`. Apple: "The
+  system redacts controls marked with this modifier when those controls are displayed on
+  the Lock Screen and the device is locked." That is ADR-0045's rule, and the Lock Screen
+  widget's (ADR-0061): the count is the reader's to see, not the table's. What the
+  redacted control draws cannot be seen on a simulator, which cannot hold a passcode.
+- **Every write asks the control to read again.** `CounterSurfaces.reload()`
+  (`Shared/LogDrinkIntent.swift`) reloads the widgets' timelines and, on the phone, the
+  controls. Every write already reloaded the widgets, and the same call now covers both: in
+  the app process through `WidgetReloads` (the app's own writes, a CloudKit import, the
+  Health sweep, leaving the foreground), and in the extensions through `CounterIntent`
+  (every widget's and the control's own ＋ and −). A region change reloads the widgets
+  alone, because the control carries no unit. A tier-2 test pins that nothing else in the
+  app, `Shared/` or the widget extension calls `reloadAllTimelines()` directly.
+- **Midnight.** Nothing asks a control at midnight, and it keeps yesterday's count until
+  something does. Both widgets' timelines end at the next midnight, so each of their
+  builds now asks `ControlCount.needsReload`: was the count read on an earlier day, and has
+  no build asked yet today? If so, it reloads the controls and writes `reload control — a
+  new day`. `lastControlStaleReload` keeps that to once a day, for a control that has been
+  removed and will never answer.
+
+**Verified,** tier 3, on a throwaway iPhone 17 Pro on iOS 27.2 (`LS3d count render`,
+deleted after), with a signed build of this change. The control was in the Lock Screen's
+leading slot, the flashlight replaced first, and from the middle of the pass the Lock
+Screen rectangle sat above it.
+
+- The control galleries, the Lock Screen's and Control Center's, show the plain drop.
+- Placed on an empty day, the control draws the plain drop (`control: read 0`).
+- A press-and-hold logged one row and the badge read 1 in the same second: `intent:
+  entered` and `saved (control one-drink)`, then `control: read 1`, at 13:18:34.
+- Two drinks logged in the app: `reload widget — app saved a drink` twice, `app left the
+  foreground`, then `control: read 3` (13:19:47), and the Lock Screen showed 3.
+- The rectangle's ＋: `lock: read 4`, then `control: read 4`, in the same second
+  (13:23:30). Its −: back to 3 the same way (13:23:41).
+- Presses on to ten drew 8, 9 and "9+", each in the same second. Control Center drew "9+"
+  too.
+- **The new day.** With `lastControlCountRead` set to yesterday, a region change, the one
+  reload that reaches only the widgets, gave `reload control — a new day · Widget`,
+  `lock: read 3` and `control: read 3`, all at 13:24:41. Run again after the decision
+  moved into `ControlCount.needsReload`, with the ask also dated yesterday: the same three
+  lines at 13:32:46, 68 seconds after the region change, because WidgetKit deferred a
+  reload that came 22 seconds after the one before. A reinstall reloads the control too,
+  so the test's marker has to be set after it.
+- After the symbols moved to the widget's catalog, "9+", then 9 after the rectangle's −,
+  drew from it. The app's, the watch app's and the complication's compiled catalogs hold
+  none of them.
+
+**Tiers 1 and 2:** `ControlCountTests`, six tests: the plain drop for nil, 0 and a negative
+count; one symbol per count up to the cap; "9+" above it, up to `Int.max`; every name in
+`allSymbols`; staleness across a New York midnight; and the once-a-day ask. The generator
+compares the names with `ControlCount` and the catalogs. `WidgetIntentTests` gains the
+reload rule above.
+
+**Costs.**
+
+- **The drop draws smaller beside the badge.** The system fits the whole symbol into the
+  control's circle, and the badged symbol is wider. Measured from 3x frames, the plain drop
+  is 60 × 83 px, and with "1" the drop and badge together are 77 × 71 px, which puts the
+  drop at about 77% of its plain size (3.57 against 4.61 px per unit of the glyphs' frame).
+  With "9+" it is about 72%. The owner asked to keep the drop the same, and the scratch
+  build they chose from drew SF's numbered circle in place of the drop, so they have not
+  seen this. The reopen is below.
+- **Above nine, a press changes nothing visible again:** 10, 11 and 12 all draw "9+". The
+  haptic stays, and the widget beside it prints the figure.
+- **With no widget placed, the count can be yesterday's** after midnight, until the app
+  next leaves the foreground, something writes, or the control is pressed. The press logs
+  first and reads after, so it shows 1. Nothing in the platform runs at midnight for a
+  control alone. A background refresh task would close the gap, at the cost of a new
+  background mode; not built.
+- **A second surface prints today's count,** on the Lock Screen and in Control Center.
+  It is today's count and nothing else, reset at midnight with the caveat above and
+  concealed when locked: the 1.6 spec's constraint 3.
+- **VoiceOver still reads "Log a drink" alone.** The count is not spoken. Speaking it
+  would need a new string through the copy review, on an API whose accessibility was not
+  checked.
+- **Diagnostics.** Each write now leaves a control read beside the widgets', so Settings'
+  twenty-line timeline holds fewer events.
+- **About 264 KB** in the widget extension's compiled catalog: ten symbols in 27 variants
+  each.
+
+**Tier 4, the owner's, added to the list above:**
+
+- The badge after a press on the owner's phone, unlocked; and on a phone locked with a
+  passcode, what the control draws before and after Face ID unlocks it. If the redacted
+  control hides the badge just when a press is made without looking, dropping
+  `.privacySensitive()` is one line, and the owner's call against ADR-0045's rule.
+- The first look at the Lock Screen after midnight: the badge gone with a widget placed,
+  and how long it stays without one.
+- Whether the smaller drop still reads as the same control.
+
+**For Phase 4:** the privacy policy's widget bullet, which Phase 4 rewrites to name the
+control, and the reviewer notes should say the control shows today's count.
 
 ## How to reopen
 
@@ -193,10 +346,18 @@ simulator has no torch.
   one line, and the test's expected string with it. The cost is that the control becomes
   the widget's tap with a longer press. It would no longer be the one route that logs
   without unlocking.
-- **A count in the control:** a `ControlValueProvider` reading the store, and a
-  `ControlCenter` reload after every write. That is a second surface printing the count, on
-  the Lock Screen and in Control Center, and its own decision. The title would then need
-  `privacySensitive`, which a verb phrase does not.
+- **A count in the control:** *built the same day, the amendment above.* Its own reopen
+  paths:
+  - **The drop at full size beside the badge:** a badge inside the drop's own bounds, cut
+    into its shoulder, keeps the symbol's width and so the drop's size, at the cost of
+    smaller figures and a bite out of the drop. A change to the script's badge constants
+    and a render.
+  - **No count:** the static configuration without a provider and the label back to
+    `tally.standard`. The reloads can stay; they cost a control read per write.
+  - **A higher cap:** `ControlCount.maximumShown`; the generator follows it, and `0.svg`
+    is already exported.
+  - **The count on a locked phone:** drop `.privacySensitive()`, one line, against
+    ADR-0045's rule.
 - **A remove control** stays refused, as above.
 - **Running the intent in the app's process** (iOS 27's `allowedExecutionTargets`, Phase 0
   §6) is the owner's open question for the widgets' intents. If it is answered for them, it
