@@ -1,6 +1,6 @@
 # 0061 — The Lock Screen shows what the face shows
 
-**Status:** accepted · **Date:** 2026-12-07 · **Supersedes / superseded by:** —
+**Status:** accepted, amended 2026-12-10 (the card says "No alcohol today") · **Date:** 2026-12-07 · **Supersedes / superseded by:** —
 
 ## Context
 
@@ -168,6 +168,53 @@ the others are read from the system's table. No iPad hardware has been seen.
 - Lock Screen widgets do not follow Dynamic Type (Phase 0), so the fixed sizes lose
   nothing to a reader's text size, and gain nothing either.
 
+## Amendment, 2026-12-10 — the card says "No alcohol today"
+
+**Why.** The owner's device pass of the control's count, on their iPhone 15 Pro, found the
+badge working and asked for one change: *"The only change is the text on the widget should
+just say 'No alcohol today' instead of 'Recorded as no alcohol today' just due to the small
+space let's tighten it up."* The rectangle's column is 40 to 62pt wide. The old sentence
+needs four lines in every box by its word widths, and was rendered so on the 17 Pro and the
+SE below and on the iPad mini in Phase 1. It was drawn at 9.9pt on the SE, 10.3 on the 12
+and 13 mini and the 11 Pro and 8.8 on the iPad mini, because "Recorded" needs 50pt at 11
+(`LockScreenCard.markerSize`).
+
+**What changed.**
+
+- `CounterComplicationMetrics` gains `cardMarker`, the rectangle's sentence on a day
+  recorded as no alcohol and what the card, the circle and the watch's corner speak then
+  (the inline line speaks its own words). The face's `.face` keeps
+  "Recorded as no alcohol today", so the watch draws and speaks what it did. The Lock
+  Screen's `.lockScreen` passes **"No alcohol today"**, the owner's words.
+- `LockScreenCard.longestMarkerWordAdvance` is the new sentence's longest word, "alcohol":
+  37.71 at 11pt with CoreText (macOS), rounded up to 38. It is under the narrowest column,
+  the iPad mini's 40, so the sentence is drawn at the full 11pt in every box. The size rule
+  stays as a guard against a longer word.
+- On the Lock Screen the rectangle and the circle now speak "No alcohol today" on a marked
+  day; the circle draws its check, as before. The inline line is unchanged: it draws and
+  speaks "Recorded as no alcohol" beside the system's date (Phase 0's choice), so the Lock
+  Screen's two marked-day texts now differ.
+- The sentence is shown only on a day the reader recorded as no alcohol. A day with nothing
+  logged shows its 0 and "drinks today", so the two zeros stay distinct (ADR-0033's (b)).
+- Widget catalog 40 → 41 ("No alcohol today", new); synced from a fresh full build into a
+  scratch copy and diffed, one key in and none out. The complication's catalog does not
+  change. Copy review, 2026-12-10.
+
+**Verified.** 442 domain tests under both SwiftPM build systems; `LockScreenCardTests` pins
+the size, 11pt in all fifteen boxes, and a new test that the sentence takes two or three lines
+there and that three fit every box's height. 136 integration tests; the CI-form iOS build
+and the watch build. Rendered on throwaway iOS 27.2 simulators (deleted after), `main`'s build
+against this one, today recorded as no alcohol:
+
+- **iPhone 17 Pro** (52pt column): "Recorded / as no / alcohol / today" at 11pt became
+  "No / alcohol / today" at 11pt.
+- **iPhone SE** (45pt): four lines at 9.9pt became the same three lines at 11pt.
+- **iPhone 17 Pro Max** (62pt): "No alcohol / today", two lines; `main` not rendered there.
+
+The widget was placed by taps on the 17 Pro and its `complicationLayout.plist` copied into
+the other two posters with each device shut down. **Not rendered:** the iPad mini, the
+tightest column, which tier 1 covers; VoiceOver; hardware.
+
 ## How to reopen
 
 - **The whole circle as the ＋**, with the count gone from it (decision 2's alternative,
@@ -181,7 +228,11 @@ the others are read from the system's table. No iPad hardware has been seen.
 - **The inline marker**, if the inline line is ever shown away from the date.
 - **The marker's size rule on the watch**, if the 40mm Smart Stack is seen to break
   "Recorded" on hardware: the flag is one line in the face's metrics, but the width it
-  divides by is SF Pro's, so the watch needs SF Compact's own (about 45 of ink) beside it,
-  and it would change that card's pixels.
+  divides by is the Lock Screen sentence's "alcohol" in SF Pro (amendment, 2026-12-10), so
+  the watch, whose sentence keeps "Recorded", needs its own (about 45 of ink in SF Compact)
+  beside it, and it would change that card's pixels.
+- **One wording for every marked-day text**: "No alcohol today" on the inline line and on
+  the watch's card too, or "Recorded as no alcohol today" back on the Lock Screen's card
+  (one line in `.lockScreen`, and the size rule's word back to "Recorded", 50).
 - **The sizes**, if a translation's words outgrow the columns: `LockScreenCard`'s widths
   are English, and its tests say so.

@@ -525,7 +525,9 @@ draws the owner's 30 and 28, its circle too (ADR-0046's one tile); the ground is
 translucent fill. `LockScreenCard` holds the sizes, Phase 2's gap rule
 `min(4, (width − 132) / 2)`, the row's height and overflow, the fold (a redacted card draws
 one shape whatever the count) and the no-alcohol sentence's size per column, tier-1 tested
-against the fifteen boxes. **What rendering found, beyond the plan:** the system draws past
+against the fifteen boxes. *(Since 2026-12-10 the card's sentence is "No alcohol today", the
+owner's words after their device pass, at the full 11pt in every box: ADR-0061's
+amendment.)* **What rendering found, beyond the plan:** the system draws past
 the content box into the layout inset, so Phase 2's row keeps its 11pt line on the SE and
 the iPad mini (rendered for real from a scratch build: 2pt past the box, whole); on the
 iPad mini `minimumScaleFactor` broke "Recorded" mid-word, so the Lock Screen sets that

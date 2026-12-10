@@ -96,8 +96,10 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **562 keys across six catalogs**, 405 app, 40 widget, 28 core, 4 shortcuts, 50
-watch app, 35 complication (re-counted 2026-12-10 after the Lock Screen's Phase 3,
+Current: **563 keys across six catalogs**, 405 app, 41 widget, 28 core, 4 shortcuts, 50
+watch app, 35 complication (re-counted 2026-12-10 after the Lock Screen card's "No
+alcohol today", ADR-0061's amendment: one key into the widget catalog, none out, none
+changed, synced and diffed the same way; before that, after the Lock Screen's Phase 3,
 ADR-0063: "Log a drink", the control's name, title and Action button hint, into the
 widget catalog; none out, none changed; synced from a fresh full generic build into a
 scratch copy and diffed, and the app catalog, synced the same way, came out

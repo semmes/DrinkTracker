@@ -2994,3 +2994,19 @@ but they are a new thing on the Lock Screen, so they are reviewed here.
   nothing. Pass.
 - **Spoken:** unchanged. VoiceOver reads the control's title, "Log a drink", and not the
   count. A spoken count would be a new string and its own review.
+
+## 2026-12-10 — The Lock Screen card's no-alcohol sentence (ADR-0061's amendment)
+
+One new string, the owner's own words after their device pass, shipped as written.
+
+- **"No alcohol today"** replaces "Recorded as no alcohol today" on the Lock Screen's
+  rectangular card, drawn beside the check tile on a day the reader recorded as no
+  alcohol, and is what the card and the circle speak to VoiceOver then. The owner asked for
+  it because the card's column is 40 to 62pt wide and the old sentence filled it with four
+  small lines. It states the record's content in three words, with no verdict and no
+  exclamation mark. It does not drop the distinction the old wording carried: it appears only
+  on a recorded day, and a day with nothing logged shows its 0 and "drinks today", so the
+  reader is never told "no alcohol" about a day they did not record. Pass.
+- **Unchanged, by scope:** the inline line keeps "Recorded as no alcohol" beside the
+  system's date, and the watch's card keeps "Recorded as no alcohol today". Bringing them in
+  line is a one-line change each, and the owner's call.
