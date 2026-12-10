@@ -283,6 +283,34 @@ enum Diagnostics {
       .map(Date.init(timeIntervalSince1970:))
   }
 
+  static let controlReadKey = "lastControlCountRead"
+  static let controlStaleReloadKey = "lastControlStaleReload"
+
+  /// When the "Log a drink" control last read today's count (ADR-0063's
+  /// amendment). A control keeps the value it last read until it is asked
+  /// again, so this is how a widget's timeline build, which runs at midnight,
+  /// tells that the number on the Lock Screen belongs to an earlier day.
+  static var lastControlRead: Date? {
+    (AppGroup.defaults.object(forKey: controlReadKey) as? Double)
+      .map(Date.init(timeIntervalSince1970:))
+  }
+
+  static func recordControlRead(at date: Date) {
+    AppGroup.defaults.set(date.timeIntervalSince1970, forKey: controlReadKey)
+  }
+
+  /// When a stale count last asked the control to read again, so a timeline
+  /// build asks again only an hour later (`ControlCount.staleRetryInterval`),
+  /// not at every build while no control is placed to answer it.
+  static var lastControlStaleReload: Date? {
+    (AppGroup.defaults.object(forKey: controlStaleReloadKey) as? Double)
+      .map(Date.init(timeIntervalSince1970:))
+  }
+
+  static func recordControlStaleReload(at date: Date) {
+    AppGroup.defaults.set(date.timeIntervalSince1970, forKey: controlStaleReloadKey)
+  }
+
   static let syncSucceededKey = "lastSyncSucceededAt"
   static let syncFailureKey = "lastSyncFailure"
 

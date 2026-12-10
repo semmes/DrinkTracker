@@ -81,7 +81,8 @@ jobs:
 
   # The drink and tab glyphs are generated output (ADR-0036, ADR-0040): thirteen
   # .symbolset folders written by a dependency-free script from the owner's
-  # SVGs into the shared catalog every target compiles. A hand-edited
+  # SVGs into the shared catalog every target compiles, and the control's ten
+  # numbered drops into the widget extension's own (ADR-0063's amendment). A hand-edited
   # symbolset, a renamed case in DrinkType.Symbol or AppTab.symbolName, or a
   # stale catalog would all compile green and render nothing, so this
   # regenerates and requires a clean tree. Linux on purpose, like the policy
@@ -97,8 +98,8 @@ jobs:
       - name: Regenerate the symbolsets and compare
         run: |
           python3 scripts/make-drink-symbols.py
-          git diff --exit-code -- Shared/Assets.xcassets
-          test -z "$(git status --porcelain -- Shared/Assets.xcassets)"
+          git diff --exit-code -- Shared/Assets.xcassets DrinkTrackerWidget/Assets.xcassets
+          test -z "$(git status --porcelain -- Shared/Assets.xcassets DrinkTrackerWidget/Assets.xcassets)"
 
   # The watch's wiring, read from the project file and the targets' own files:
   # memberships of every Shared/ file, the embed phases, the settings that change
