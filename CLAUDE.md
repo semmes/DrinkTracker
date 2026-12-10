@@ -121,7 +121,14 @@ purchases work in the simulator with no App Store Connect setup).
   roles, run with `--ci`, ADR-0055). GitHub sometimes **drops the PR webhook
   event** and no run appears — the reliable remedy is a manual
   `workflow_dispatch` of `ci.yml` on the branch (it associates with the PR).
-  Never push empty commits to kick CI.
+  Never push empty commits to kick CI. A macOS job that ends **cancelled at
+  exactly 15 minutes with no steps** never got a runner: its annotation (`gh api
+  repos/semmes/DrinkTracker/check-runs/<job id>/annotations`) reads "The job was
+  not acquired by Runner of type hosted even after multiple attempts", GitHub's
+  macOS capacity (four jobs over two runs on 2026-12-10). Re-run it with `gh run rerun <run id>
+  --failed` rather than debugging the change. The desktop app's PR monitor counts
+  it as cancelled, not failing, and sends no Auto-fix event, so read the checks
+  before merging.
 - **Xcode Cloud** archives and uploads to TestFlight;
   `ci_scripts/ci_post_clone.sh` stamps unique build numbers. Manual archives
   from Xcode work too (build numbers restart per version train).
@@ -427,9 +434,9 @@ its top right, "9+" above nine (the bullet "The control carries today's count…
 amendment). Phase 4 waits on the owner's device pass of it.**
 **The same day the calendar gained a Month | Year switch, the owner's concept B of three
 drawn on a design canvas: Share is a labelled control under each page's card, the year page
-and the window picker are gone, and the five tabs' titles moved into the navigation bar; built
-on the draft PR, waiting for the owner's device check (the bullet "The calendar shows a month
-or a year…", ADR-0064).**
+and the window picker are gone, and the five tabs' titles moved into the navigation bar. The
+owner tested it on their phone the same day and asked for it on `main` (the bullet "The
+calendar shows a month or a year…", ADR-0064).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5932,13 +5939,17 @@ Open items for v1.2:
   - dark mode switched live, and the largest accessibility size;
   - all five tabs before and after the title change (`renders/tabs-before-after.png`).
 
-  **Not verified:** VoiceOver, a 375pt phone (tier 1 pins 12.5pt cells there), an iPad,
-  hardware. **The contract** described the calendar card's windows
+  **Not verified:** VoiceOver, a 375pt phone (tier 1 pins 12.5pt cells there), an iPad.
+  **Tier 4, the owner, the same day:** a build of the branch on their phone, *"Works, merge
+  it"*, so the titles stay in the bar. The report names no single item; it answered a
+  checklist of the switch on one tap, Share opening its sheet on the first tap, drag-to-fill
+  under the switch, a tapped month opening in Month, the reset on leaving the tab, and the
+  titles at rest and while scrolling. **The contract** described the calendar card's windows
   (`contract/domain/aggregation.md`, "Last 30 days *(default)*…"), so its change is a draft
   PR, semmes/tallyist-product#12 (3.0.0 proposed, MAJOR, the number the owner's): the card's
   windows, "the year view" renamed the calendar's Year page in the aggregation rules and the
   share-card table, and the copy deck's share labels and switch keys. Made inside this
   worktree's `contract/` submodule, because a worktree session may run git only within its
-  worktree; the app PR does not move the pointer. **Open, the owner's:** the device check
-  before merging; whether to keep the title change (one commit to revert); the contract's
-  version number; and the calendar's App Store screenshot candidates, now stale.
+  worktree; the app PR does not move the pointer. **Open, the owner's:** the contract's
+  version number and its merge (the app's `contract/` pointer moves only once #12 has
+  merged), and the calendar's App Store screenshot candidates, now stale.
