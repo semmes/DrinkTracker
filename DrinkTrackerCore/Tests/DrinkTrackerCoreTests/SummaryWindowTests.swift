@@ -363,14 +363,4 @@ struct SummaryWindowTests {
     #expect(us.daysWithDrinks == 3 && uk.daysWithDrinks == 3)
     #expect(us.daysUnlogged == 362 && uk.daysUnlogged == 362)
   }
-
-  // MARK: - The stored preference
-
-  @Test("The window's raw values are the stored contract")
-  func windowRawValues() {
-    #expect(CalendarSummaryWindow.lastThirtyDays.rawValue == "lastThirtyDays")
-    #expect(CalendarSummaryWindow.monthShown.rawValue == "monthShown")
-    #expect(CalendarSummaryWindow.allCases == [.lastThirtyDays, .monthShown])
-    #expect(CalendarSummaryWindow(rawValue: "month") == nil)
-  }
 }

@@ -56,6 +56,23 @@ struct AppTabs: View {
   }
 }
 
+extension View {
+  /// How each of the five tab roots draws its title (ADR-0040's 2026-12-10
+  /// amendment): large, inside the navigation bar's own row, where a large
+  /// title used to sit under that row with the row empty above it. The empty
+  /// row held the calendar's Share and Year until ADR-0064 moved them into
+  /// the page, and was empty on every other tab already: iOS keeps the bar's
+  /// row above a large title whether or not anything is in it. Apple's words
+  /// for the mode: "displays the title as large inside the toolbar and moves
+  /// any leading or centered toolbar items into the overflow menu of the
+  /// toolbar"; no tab has a leading or centered item, and History's trailing
+  /// ＋ stays where it is. One modifier, so the five cannot drift apart.
+  /// Pushed screens and sheets keep their inline titles.
+  func tabRootTitle() -> some View {
+    toolbarTitleDisplayMode(.inlineLarge)
+  }
+}
+
 /// The five tabs, in the bar's order. Today first: it is the home surface and
 /// the launch selection.
 enum AppTab: Hashable {

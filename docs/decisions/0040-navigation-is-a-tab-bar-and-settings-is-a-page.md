@@ -260,3 +260,42 @@ retired.
 **How to reopen.** Size: `TAB_UNITS_PER_SOURCE_UNIT`, one constant. The
 system set: `Tab(_:systemImage:)` per tab, and the five symbolsets and their
 sources go.
+
+## Amendment (2026-12-10): the Year button leaves, and the tab roots' titles move into the bar
+
+**The calendar's toolbar is empty.** ADR-0064 puts a Month | Year switch at
+the top of the calendar and a labelled Share control under each page's card,
+so the labelled "Year" toolbar item this record built, its `ToolbarSpacer`
+and the year view pushed under Calendar's stack are gone. Calendar's stack now
+pushes nothing. The design-system row "Labelled toolbar item" retires with the
+button; its lesson about a `Label` in the navigation bar stays true and is
+kept in that file.
+
+**The five tab roots draw their titles inside the navigation bar.** The owner,
+on concept B (2026-12-10): with Share and Year moved, the space at the top of
+the screen should not be needed. It was not theirs to begin with: a large title
+sits under the navigation bar's 44pt row, and iOS keeps that row whether or not
+anything is in it; on Calendar it held Share and Year, on Today, Trends and
+Settings it was already empty, and on History it holds the ＋. Each tab root
+now uses `.toolbarTitleDisplayMode(.inlineLarge)`, through one modifier,
+`tabRootTitle()` in `AppTabs.swift`, so the five cannot drift. Apple's
+documentation for the mode: it "displays the title as large inside the toolbar
+and moves any leading or centered toolbar items into the overflow menu of the
+toolbar". No tab has a leading or centered item, and History's trailing ＋
+shares the title's row. Pushed screens (the privacy policy, the tip jar) and
+sheets keep their inline titles.
+
+**Consequences.** Every tab's content moves up 52pt on the iPhone 17 Pro
+simulator (the calendar's switch from 191.7pt to 139.4pt); the calendar's card
+shows its figures above the tab bar on the first screen, and its Year page shows
+all twelve months there. The title keeps its large size at rest and becomes the
+usual small centred title in the bar when the page scrolls, where the large
+title used to collapse into the same place. The App Store screenshots and any
+website picture of a tab show the old layout. Before-and-after frames of all
+five tabs are in the untracked `Claude outputs/calendar-concepts/renders/`
+(`tabs-before-after.png`).
+
+**How to reopen.** `tabRootTitle()` is one line: `.navigationBarTitleDisplayMode(.large)`
+puts every large title back under its empty row. A tab that gains a leading or
+centred toolbar item would see it move into the bar's overflow menu, so such an
+item is a reason to look at this again.

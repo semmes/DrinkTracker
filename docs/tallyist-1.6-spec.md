@@ -40,10 +40,25 @@ midnight; no session, no total, no ≈ figure); a Live Activity for a sitting (A
 second rule); a configurable widget (PRD §8); a second sync path (the extension holds no
 iCloud container, ADR-0047); a Health writer (the extension has no HealthKit).
 
+## Feature B: the calendar's Month | Year switch
+
+Added 2026-12-10, ADR-0064: the owner chose concept B of three drawn on a design canvas
+(`https://claude.ai/artifact/D9o51MHWwzxCAREHqfyN4Z`) for moving the calendar's Share
+and Year buttons out of the navigation bar. A Month | Year switch heads the calendar, and
+the grid or the twelve months, the card and a labelled Share control under it cover what it
+chose. The year page and the toolbar go, and so does the "Last 30 days | Month shown"
+window picker (ADR-0026's amendment). With it, the five tab roots draw their titles inside
+the navigation bar (ADR-0040's amendment of the same day), which gives every tab 52pt.
+
+**What it must not become:** a second window chooser beside the switch (the rolling 30 days
+are Trends' Month range); a remembered mode (the switch resets each visit, like Trends'
+grain); a nudge to share (Share is a control under the card, never a prompt, badge or
+banner, ADR-0027); a share image carrying anything the page above it does not show.
+
 ## App Review consistency
 
-Nothing in Phases 1 to 3 changes what was said to Apple: no new permission, no new data,
-no network, no entitlement. Phase 3's control logs a drink from a locked phone, which the
+Nothing in Phases 1 to 3, or in Feature B, changes what was said to Apple: no new
+permission, no new data, no network, no entitlement. Phase 3's control logs a drink from a locked phone, which the
 reviewer notes say in Phase 4 (ADR-0063). The privacy policy's "Widgets and complications" bullet ("The
 home-screen widget shares the app's storage on the same iPhone or iPad, and the watch
 complications share the watch app's storage on your watch. Nothing about that sharing

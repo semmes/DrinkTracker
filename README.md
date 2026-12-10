@@ -355,10 +355,13 @@ iPhone, the top on iPad)
 ([ADR-0040](docs/decisions/0040-navigation-is-a-tab-bar-and-settings-is-a-page.md)).
 The app opens on Today every launch, and nothing about the selection is
 stored: Today is where ＋ is, and a launch that landed elsewhere would put the
-fast path one tap further away. Each tab keeps its own stack — the year view
-is pushed under Calendar (its button now reads "Year", glyph and word), and
-the privacy policy and the tip jar are pushed under Settings, which is a page
-like the other four rather than a sheet. Today carries no chrome of its own.
+fast path one tap further away. Each tab keeps its own stack — the privacy
+policy and the tip jar are pushed under Settings, which is a page like the
+other four rather than a sheet; the calendar's year is a page of its own
+switch, not a pushed screen ([ADR-0064](docs/decisions/0064-the-calendar-shows-a-month-or-a-year-and-share-follows-the-page.md)).
+Each tab's title sits large inside the navigation bar's own row rather than
+under an empty one (ADR-0040's 2026-12-10 amendment). Today carries no chrome
+of its own.
 The bar is the system's: it takes the accessibility sizes, the VoiceOver
 traits and the iPad form from iOS rather than drawing them, and it neither
 minimises on scroll nor carries a badge.
@@ -515,7 +518,7 @@ four weeks and then twelve months once the record was a year old, whatever the
 picker said
 ([ADR-0030](docs/decisions/0030-the-population-comparison-covers-the-surveys-window-and-a-complete-year.md),
 retired on Trends). A year that has ended, with a record, gets the same
-comparison on the year view under its summary card, from the same summary and
+comparison on the calendar's Year page under its summary card, from the same summary and
 the same function — never on a share card. Beside the volume comparison sit two more published, dated
 statistics, each a descriptive figure and never a threshold: how many days
 the user logged drinks on against a mean for US adults who drink
@@ -536,7 +539,7 @@ guidelines, definitions and risk figures, live in the product contract
 **The comparisons are the reader's to show**
 ([ADR-0038](docs/decisions/0038-the-comparisons-are-the-readers-to-show.md)):
 Settings → Comparisons carries three switches, on by default — the weekly
-average (Trends and the year view together), the drinking days, and the
+average (Trends and the calendar's Year page together), the drinking days, and the
 weekend rate — each naming its source, and all three wait for 28 days of
 record, at every range, Week included (ADR-0058; the weekend comparison used to
 wait for four weeks of range instead, and so never showed at Week). **And they are named where they
@@ -561,7 +564,7 @@ share follows the file. A choice of reference stored on the device, not a
 fact about the reader: no gender is asked, and no column the survey does not
 print is offered.
 
-## Calendar and year view
+## Calendar: month and year
 
 The chart on Trends answers *how much*. The calendar answers *which days*.
 Trends spans four ranges: rolling 7- and 30-day windows with daily bars, and
@@ -602,20 +605,26 @@ since the first record, and the total card says "since Aug 12": a day before
 anything was recorded is not a day without a drink. The bars keep the range
 ([ADR-0058](docs/decisions/0058-trends-compares-the-range-the-reader-chose.md)).
 
-- **Month view** — every day shaded by how much was logged. Tap any past day to
+- **Month or Year** — a switch at the top of the calendar, the way the range
+  picker heads Trends, and everything under it covers what it chose: the grid,
+  the card and Share. It opens on Month every visit and is never stored
+  ([ADR-0064](docs/decisions/0064-the-calendar-shows-a-month-or-a-year-and-share-follows-the-page.md)).
+- **Month** — every day shaded by how much was logged. Tap any past day to
   record it. Future days are dimmed and inert; a calendar you can scroll forward
   into invites logging drinks that haven't happened.
-- **Year view** — twelve months at once. Cells are 11pt, far below a touch target,
-  so nothing there is tappable: it is a reading surface, and days are edited in the
-  month view.
-- **Summary window** — the card under the month grid covers the last 30 days by
-  default, or the month shown (whole when past, through today when current)
-  via the picker above it; the year view carries the same four figures for the
-  year shown. Future days are never counted as unlogged, the window's day count
-  sits beside its title, and an average over no drinking days prints "—".
-  Same figures, no delta between windows
+- **Year** — twelve months at once, three across. A day is 12.5 to 15.5pt on a
+  phone, far below a touch target, so no day is tappable: a month is, and opens
+  in Month, where days are edited. Its arrows keep the month, so switching back
+  lands on that month of the year read.
+- **The card** — under the grid it covers the month shown (whole when past,
+  through today when current); under the twelve months, the year shown. Future
+  days are never counted as unlogged, the window's day count sits beside its
+  title, and an average over no drinking days prints "—". Same figures, no
+  delta between windows. The rolling 30 days it once defaulted to are Trends'
+  Month range
   ([ADR-0006](docs/decisions/0006-a-summary-not-a-score.md),
-  [ADR-0026](docs/decisions/0026-the-calendar-summary-covers-the-window-you-choose.md)).
+  [ADR-0026](docs/decisions/0026-the-calendar-summary-covers-the-window-you-choose.md)
+  and its amendment).
 - **Recording a past day** is a count, not a size and a strength. Reconstructing
   exact volumes days later is guesswork, and demanding precision someone doesn't
   have produces worse data than accepting the number they do remember. It seeds
@@ -636,8 +645,8 @@ anything was recorded is not a day without a drink. The bars keep the range
 
 ### Sharing a month, a year, or a year in review
 
-The calendar's share button renders the visible month, and the year view's
-renders the visible year, as an image — the period's name, where the record
+The Share control under each card renders the period on screen, "Share
+December 2026" or "Share 2026", as an image — the period's name, where the record
 stops ("Through September 2") and how many days it covers, the calendar's
 four figures (days with drinks, days with none, total, average on days with
 drinks) with unlogged days named, the grid (twelve mini grids for a year),
@@ -653,7 +662,7 @@ dimensions only — verified by chunk inspection). No comparison to anyone.
 A year that has ended, with something recorded in it, has a second picture:
 the **year in review**
 ([ADR-0029](docs/decisions/0029-a-complete-year-shares-its-months-as-bars.md)).
-The year view's share button becomes a two-item menu — "Share as a
+Its Share control becomes a two-item menu — "Share as a
 calendar", "Share as a year in review" — and the review card carries the
 same four figures over a chart of the year's twelve monthly totals, each bar
 the month card's own total, with the Trends chart's monthly average (total
@@ -666,10 +675,10 @@ share; nothing prompts anyone to share. Arithmetic in `YearInReview`
 
 `AlcoholFreeDay` is a separate model because **"no entries" and "no alcohol" are
 different facts**. Every day before the app was installed has no entries; treating
-that as abstinence would have the year view claim a history that never happened. So
-the calendar has five states, not four, and blank means *no record* — the year view
-says so in as many words, and prints how many of its days are actually accounted
-for.
+that as abstinence would have the year claim a history that never happened. So
+the calendar has five states, not four, and blank means *no record* — the year
+says so in as many words, and its card prints how many of its days are actually
+accounted for.
 
 The repository refuses to mark a day that already has drinks. Keeping a dormant
 contradictory marker would be worse than refusing: it would reassert itself the

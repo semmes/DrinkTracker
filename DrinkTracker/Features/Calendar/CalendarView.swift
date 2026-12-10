@@ -2,10 +2,16 @@ import DrinkTrackerCore
 import SwiftData
 import SwiftUI
 
-/// Month calendar. The pattern over weeks, and the way to record a day you missed.
+/// The calendar: a month, the pattern over weeks and the way to record a day
+/// you missed, or that month's year, the shape of twelve months at once.
 ///
 /// Complements Trends rather than duplicating it: the chart answers "how much", the
 /// calendar answers "which days". Neither frames an answer as good or bad.
+///
+/// One switch heads the page (ADR-0064), the way the range picker heads
+/// Trends, and everything under it covers what it chose: the grid, the card's
+/// four figures and the Share control, which sends exactly the period on
+/// screen (ADR-0027).
 struct CalendarView: View {
   @Environment(AppSettings.self) private var settings
   @Environment(HealthKitService.self) private var health
@@ -16,7 +22,17 @@ struct CalendarView: View {
   @Query(sort: \DrinkEntry.loggedAt, order: .reverse) private var allEntries: [DrinkEntry]
   @Query private var alcoholFreeDays: [AlcoholFreeDay]
 
+  /// The month shown, and in Year the month whose year is shown: one anchor,
+  /// so paging a year and switching back lands on that month in the year just
+  /// read (`CalendarNavigation`).
   @State private var visibleMonth: Date = Calendar.current.startOfDay(for: Date())
+
+  /// Which page the switch shows (ADR-0064). Not stored, and back to Month
+  /// whenever the tab is left: Month is where days are edited, and a switch
+  /// that remembered Year would put that one tap further away on the visit
+  /// that wanted it (the owner's "starts on Month each visit", the reset
+  /// Trends' grain menu uses, ADR-0059).
+  @State private var period: CalendarPeriod = .month
 
   /// Start of the current calendar day, refreshed on the day-change
   /// notification and on every foregrounding (TodayView's `dayChanged`
@@ -61,19 +77,27 @@ struct CalendarView: View {
       if isUnreadable {
         UnreadableLogView()
       } else {
-        ScrollView {
-          VStack(spacing: GlassTokens.Spacing.section) {
-            monthHeader
-            weekdayHeader
-              .padding(.horizontal, -gridBleed)
-            monthGrid
-              .padding(.horizontal, -gridBleed)
-            IntensityLegend()
-            selectionHint
-            summarySection
+        ScrollViewReader { proxy in
+          ScrollView {
+            VStack(spacing: GlassTokens.Spacing.section) {
+              periodPicker
+              switch period {
+              case .month: monthPage
+              case .year: yearPage
+              }
+            }
+            .screenMargin()
+            .padding(.vertical, GlassTokens.Spacing.section)
+            // On the padded stack, so the scroll lands on the page's own top
+            // and not 24pt into it.
+            .id(Self.pageTop)
           }
-          .screenMargin()
-          .padding(.vertical, GlassTokens.Spacing.section)
+          // A switch, or a tapped month in Year, starts the new page at its
+          // top: the year runs a screen and a half, and opening December from
+          // the bottom of it would otherwise land below December's grid.
+          .onChange(of: period) { _, _ in
+            proxy.scrollTo(Self.pageTop, anchor: .top)
+          }
         }
       }
 
@@ -101,7 +125,10 @@ struct CalendarView: View {
     // The bar's visibility also flips with sheet presentation; without this value
     // the dismiss-then-appear pops in unanimated.
     .animation(.smooth(duration: 0.25), value: selectedDay)
-    .onDisappear { pendingDays = [] }
+    .onDisappear {
+      pendingDays = []
+      period = .month
+    }
     // The day sheet and the bulk sheet are drawn from this view's queries —
     // the day's rows and count, which days are recorded, the seed — so once a
     // read fails they show a record nobody read, and their controls act on
@@ -122,58 +149,10 @@ struct CalendarView: View {
       today = calendar.startOfDay(for: Date())
     }
     .navigationTitle("Calendar")
-    .navigationBarTitleDisplayMode(.large)
-    .toolbar {
-      // The share card (1.2 spec, Feature D): user-initiated, every time —
-      // this button is the feature's only entrance. The image renders at
-      // share time from the visible month's data; nothing is persisted and
-      // nothing is recorded about whether or where it went.
-      //
-      // Not while the log cannot be read: the image would be a month of
-      // blank days, a record nobody read, sent somewhere it cannot be taken
-      // back from.
-      if !isLogUnreadable {
-        ToolbarItem(placement: .topBarTrailing) {
-          ShareLink(
-            item: MonthShareImage(
-              grid: grid,
-              region: settings.effectiveRegion,
-              colorScheme: colorScheme,
-              calendar: calendar
-            ),
-            preview: SharePreview(
-              grid.month.formatted(.dateTime.month(.wide).year())
-            )
-          ) {
-            Image(systemName: "square.and.arrow.up")
-          }
-          .accessibilityLabel("Share this month as an image")
-        }
-        // Its own glass shape, apart from the share button: the design draws
-        // the year as a labelled pill, not as a second icon in the share
-        // button's group (`docs/design/bottom-nav/`, ADR-0040).
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      }
-      ToolbarItem(placement: .topBarTrailing) {
-        NavigationLink {
-          YearView()
-        } label: {
-          // Glyph and word: an icon-only grid needed a spoken label to say
-          // what it opened, and sighted readers had no word at all. The
-          // visible title is now the accessible name too. An explicit pair
-          // rather than a `Label`: the navigation bar applies its own
-          // icon-only style to a `Label` here, and `.titleAndIcon` did not
-          // override it (rendered, 2026-09-08).
-          HStack(spacing: GlassTokens.Spacing.tight / 2) {
-            // Hidden from VoiceOver so the button reads "Year", not
-            // "calendar, Year": the word is the name, the glyph decorates it.
-            Image(systemName: "calendar")
-              .accessibilityHidden(true)
-            Text("Year")
-          }
-        }
-      }
-    }
+    .tabRootTitle()
+    // No toolbar since ADR-0064: Share is a labelled control under each
+    // page's card, and the year is the switch's second page rather than a
+    // pushed screen behind a toolbar button (ADR-0040's Year button).
     .sheet(item: $selectedDay) { selection in
       DayLogSheet(
         day: selection.date,
@@ -259,34 +238,19 @@ struct CalendarView: View {
     )
   }
 
-  /// The card's window (ADR-0026): the rolling 30 days ending today, or the
-  /// month the grid shows — whole once past, the 1st through today while in
-  /// progress. Both are one fold in the core package, so the card cannot
-  /// disagree with the grid above it; the region is read at display time
-  /// (invariant 3).
-  private var summary: RecentSummary {
-    switch settings.calendarSummaryWindow {
-    case .lastThirtyDays:
-      TrendSummary.recentSummary(
-        endingOn: today,
-        totalsByDay: totalsByDay,
-        alcoholFreeDays: markedDays,
-        calendar: calendar
-      )
-    case .monthShown:
-      TrendSummary.monthSummary(grid, through: today, calendar: calendar)
-    }
+  /// The card covers the month the grid shows (ADR-0026, ADR-0064): whole once
+  /// past, the 1st through today while in progress. The fold is the core
+  /// package's, the same one the share image calls, so the card, the grid
+  /// above it and the picture Share sends cannot disagree; the region is read
+  /// at display time (invariant 3). The rolling 30 days it once defaulted to
+  /// are Trends' Month range.
+  private var monthSummary: RecentSummary {
+    TrendSummary.monthSummary(grid, through: today, calendar: calendar)
   }
 
-  /// "Clipped" is read off the data, not off the calendar: on the last day of
-  /// a month nothing was cut short and the plain name shows.
-  private var summaryHeading: SummaryHeading {
-    switch settings.calendarSummaryWindow {
-    case .lastThirtyDays:
-      .lastDays(summary.dayCount)
-    case .monthShown:
-      .month(grid.month, isClipped: summary.dayCount < grid.days.count)
-    }
+  /// The year Year shows: the anchor month's.
+  private var shownYear: Int {
+    calendar.component(.year, from: visibleMonth)
   }
 
   /// What a calendar log will look like on `day` — and it has to be *what the
@@ -502,17 +466,33 @@ struct CalendarView: View {
   /// There is nothing to see in the future, and a calendar that scrolls into it
   /// invites logging drinks that haven't happened.
   private var isShowingCurrentMonth: Bool {
-    calendar.isDate(visibleMonth, equalTo: today, toGranularity: .month)
+    CalendarNavigation.isCurrentMonth(visibleMonth, today: today, calendar: calendar)
   }
 
   private func shiftMonth(by months: Int) {
-    guard let shifted = calendar.date(byAdding: .month, value: months, to: visibleMonth) else {
-      return
-    }
     // A selection is a run of days in the visible month; the bar acting on days
     // that scrolled out of sight would be an invisible write.
     pendingDays = []
-    withAnimation(.snappy(duration: 0.2)) { visibleMonth = shifted }
+    withAnimation(.snappy(duration: 0.2)) {
+      visibleMonth = CalendarNavigation.month(
+        visibleMonth, shiftedBy: months, today: today, calendar: calendar
+      )
+    }
+  }
+
+  /// Year's arrows: the same month a year away, never past today's month.
+  private func shiftYear(by years: Int) {
+    withAnimation(.snappy(duration: 0.2)) {
+      visibleMonth = CalendarNavigation.month(
+        visibleMonth, shiftedByYears: years, today: today, calendar: calendar
+      )
+    }
+  }
+
+  /// A month tapped in Year opens in Month.
+  private func openMonth(_ month: Date) {
+    visibleMonth = month
+    withAnimation(.smooth(duration: 0.25)) { period = .month }
   }
 
   private var weekdayHeader: some View {
@@ -581,29 +561,20 @@ struct CalendarView: View {
     .frame(height: gridHeight)
   }
 
-  // MARK: - Summary
+  // MARK: - The switch and its pages
 
-  /// The picker and the card it governs, as one block: a 12pt gap inside,
-  /// the 24pt section gap outside, so the control visibly belongs to the card
-  /// and not to the grid.
-  private var summarySection: some View {
-    VStack(spacing: GlassTokens.Spacing.regular) {
-      summaryWindowPicker
-      RecentSummaryCard(summary: summary, region: settings.effectiveRegion, heading: summaryHeading)
-    }
-  }
+  /// Where `scrollTo` puts a new page: the top of the page's scroll content.
+  private static let pageTop = "calendarPageTop"
 
-  /// The two windows (ADR-0026), in the shape Settings' pickers already use:
-  /// a native segmented control on plain glass. Native rather than the
-  /// ComponentsKit control Trends uses, because that one is a row of Text
-  /// with tap gestures — no button or selected trait for VoiceOver, titles
-  /// the catalog never sees, and a fixed height under Dynamic Type. The
-  /// Picker's title is its VoiceOver label; the segmented style hides it.
-  private var summaryWindowPicker: some View {
-    @Bindable var settings = settings
-    return Picker("Days the summary covers", selection: $settings.calendarSummaryWindow) {
-      Text("Last 30 days").tag(CalendarSummaryWindow.lastThirtyDays)
-      Text("Month shown").tag(CalendarSummaryWindow.monthShown)
+  /// Month or Year (ADR-0064), in the range picker's shape: a native segmented
+  /// control on plain glass, 8pt padding inside `Radius.control`. Native
+  /// rather than a drawn control for the reasons ADR-0026 gave on this same
+  /// spot, VoiceOver's traits, catalog titles and Dynamic Type. "Period", the
+  /// Picker's title, is its VoiceOver label; the segmented style hides it.
+  private var periodPicker: some View {
+    Picker("Period", selection: periodBinding) {
+      Text("Month").tag(CalendarPeriod.month)
+      Text("Year").tag(CalendarPeriod.year)
     }
     .pickerStyle(.segmented)
     .padding(GlassTokens.Spacing.tight)
@@ -615,6 +586,93 @@ struct CalendarView: View {
     // non-interactive glass loses taps, came from synthetic taps, which flip no
     // Toggle on any glass.
     .glassSurface(cornerRadius: GlassTokens.Radius.control)
+  }
+
+  /// A switch drops a parked run of days, which belongs to the month grid the
+  /// new page no longer shows: the bar acting on days out of sight would be an
+  /// invisible write, the reason a month change drops it too.
+  private var periodBinding: Binding<CalendarPeriod> {
+    Binding {
+      period
+    } set: { newValue in
+      pendingDays = []
+      withAnimation(.smooth(duration: 0.25)) { period = newValue }
+    }
+  }
+
+  /// Month: the grid, its legend and tip, then the card and Share.
+  @ViewBuilder
+  private var monthPage: some View {
+    monthHeader
+    weekdayHeader
+      .padding(.horizontal, -gridBleed)
+    monthGrid
+      .padding(.horizontal, -gridBleed)
+    IntensityLegend()
+    selectionHint
+    monthCard
+  }
+
+  /// The month's figures and the control that sends them, as one block: a
+  /// 12pt gap inside, the 24pt section gap outside, so Share visibly belongs
+  /// to the card it sits under.
+  private var monthCard: some View {
+    let summary = monthSummary
+    return VStack(spacing: GlassTokens.Spacing.regular) {
+      RecentSummaryCard(
+        summary: summary,
+        region: settings.effectiveRegion,
+        // "Clipped" is read off the data, not off the calendar: on the last
+        // day of a month nothing was cut short and the plain name shows.
+        heading: .month(grid.month, isClipped: summary.dayCount < grid.days.count)
+      )
+      monthShareLink
+    }
+  }
+
+  /// Share the month (1.2 spec, Feature D; ADR-0027): user-initiated, every
+  /// time — this control is the feature's only entrance, labelled with the
+  /// month it sends since ADR-0064 moved it out of the toolbar. The image
+  /// renders at share time from the visible month's data; nothing is
+  /// persisted and nothing is recorded about whether or where it went. Not
+  /// drawn over a log that cannot be read: the whole page is the unreadable
+  /// state then, so no blank month nobody read can be sent.
+  private var monthShareLink: some View {
+    let name = grid.month.formatted(.dateTime.month(.wide).year())
+    return ShareLink(
+      item: MonthShareImage(
+        grid: grid,
+        region: settings.effectiveRegion,
+        colorScheme: colorScheme,
+        calendar: calendar
+      ),
+      preview: SharePreview(name)
+    ) {
+      CalendarShareLabel(name: name)
+    }
+    .calendarShareControl()
+  }
+
+  /// Year: the twelve months of the anchor's year (`CalendarYearContent`).
+  /// The grids are built here, from the totals the month already reads, and
+  /// only while Year is shown.
+  private var yearPage: some View {
+    let grids = TrendSummary.yearGrids(
+      shownYear,
+      totalsByDay: totalsByDay,
+      alcoholFreeDays: markedDays,
+      calendar: calendar
+    )
+    return CalendarYearContent(
+      year: shownYear,
+      grids: grids,
+      summary: TrendSummary.yearSummary(grids, through: today, calendar: calendar),
+      today: today,
+      isCurrentYear: CalendarNavigation.isCurrentYear(visibleMonth, today: today, calendar: calendar),
+      onPreviousYear: { shiftYear(by: -1) },
+      onNextYear: { shiftYear(by: 1) },
+      onOpenMonth: { month in openMonth(month) }
+    )
   }
 
   /// Discoverability for a gesture with no visible affordance. One quiet line —
@@ -791,6 +849,14 @@ struct CalendarView: View {
     let side = gridWidth > 0 ? (gridWidth - spacing * 6) / 7 : 52
     return CGFloat(rows) * side + CGFloat(max(0, rows - 1)) * spacing
   }
+}
+
+// MARK: - The switch
+
+/// The calendar's two pages (ADR-0064): the month shown, or its year.
+enum CalendarPeriod: Hashable {
+  case month
+  case year
 }
 
 // MARK: - Sheet presentation
