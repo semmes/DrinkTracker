@@ -5853,8 +5853,12 @@ Open items for v1.2:
   - all five tabs before and after the title change (`renders/tabs-before-after.png`).
 
   **Not verified:** VoiceOver, a 375pt phone (tier 1 pins 12.5pt cells there), an iPad,
-  hardware. **The contract** describes the calendar card's windows
-  (`contract/domain/aggregation.md`, "Last 30 days *(default)*…"), so it needs the same
-  change for Android. **Open, the owner's:** the device check before merging; whether to
-  keep the title change (one commit to revert); and the calendar's App Store screenshot
-  candidates, now stale.
+  hardware. **The contract** described the calendar card's windows
+  (`contract/domain/aggregation.md`, "Last 30 days *(default)*…"), so its change is a draft
+  PR, semmes/tallyist-product#12 (3.0.0 proposed, MAJOR, the number the owner's): the card's
+  windows, "the year view" renamed the calendar's Year page in the aggregation rules and the
+  share-card table, and the copy deck's share labels and switch keys. Made inside this
+  worktree's `contract/` submodule, because a worktree session may run git only within its
+  worktree; the app PR does not move the pointer. **Open, the owner's:** the device check
+  before merging; whether to keep the title change (one commit to revert); the contract's
+  version number; and the calendar's App Store screenshot candidates, now stale.
