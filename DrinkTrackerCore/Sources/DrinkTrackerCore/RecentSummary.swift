@@ -52,25 +52,10 @@ public struct RecentSummary: Hashable, Sendable {
   }
 }
 
-/// Which span the calendar's summary card covers (ADR-0026).
-///
-/// A display choice over the same figures, never a change to how a day is
-/// counted. Stored by raw value in `AppSettings` — the raw strings are the
-/// stored contract, so a rename is a migration, not a refactor. Carries no
-/// display names on purpose: the picker's labels are app-catalog `Text`
-/// literals (ADR-0020's presentational clause), so no core key can collide
-/// by case. Two cases and no third: the year view has exactly one window —
-/// the year shown — and offers no choice, so nothing here names it.
-public enum CalendarSummaryWindow: String, CaseIterable, Identifiable, Sendable {
-  /// The 30 days ending today, wherever the grid is paged. The shipped
-  /// behaviour, the window ADR-0006 was decided on, and the default.
-  case lastThirtyDays
-  /// The month the grid shows: whole once it has ended, the 1st through
-  /// today while in progress.
-  case monthShown
-
-  public var id: String { rawValue }
-}
+// The calendar's summary window picker (ADR-0026), "Last 30 days" or "Month
+// shown", left with ADR-0064: the card now covers the period on screen, the
+// month or the year, so nothing chooses a window any more. `recentSummary`
+// below stays, the rolling fold with its tests, unused by the calendar.
 
 extension TrendSummary {
 

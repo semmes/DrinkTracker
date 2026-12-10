@@ -2994,3 +2994,28 @@ but they are a new thing on the Lock Screen, so they are reviewed here.
   nothing. Pass.
 - **Spoken:** unchanged. VoiceOver reads the control's title, "Log a drink", and not the
   count. A spoken count would be a new string and its own review.
+
+## 2026-12-10 — The calendar's Month | Year switch and its Share control (ADR-0064)
+
+One new string, three reused, five retired.
+
+- **"Share %@"**: the Share control under each page's card, with the period's name,
+  "Share December 2026" on Month and "Share 2026" on Year (the owner's concept B, on the
+  concepts canvas). A verb phrase naming exactly what is sent, which the toolbar's bare
+  glyph never did. It promises nothing about where the image goes or who sees it, and the
+  share sheet's own preview shows the image before anything leaves. The visible words are
+  the accessible name. Sentence case, no judgment, no celebration, no exclamation mark, no
+  em dash. Pass.
+- **Reused verbatim:** "Month" and "Year", the switch's two segments, Trends' own range
+  names; "Period", the switch's VoiceOver label, already a catalog key (Trends' chart
+  axis). "Share as a calendar", "Share as a year in review" and "%@ in review" keep their
+  ADR-0029 wording on an ended year's menu, and "Blank days are days without a record, not
+  days without alcohol." keeps its place under the twelve months.
+- **Retired with their controls:** "Days the summary covers", "Last 30 days" as the picker's
+  segment (the key stays, Trends' Month range title), "Month shown", "Last %lld days" (the
+  card's rolling title), and the two spoken labels "Share this month as an image" and
+  "Share this year as an image", which the visible words replace.
+- **What the switch does not say:** nothing explains the switch or names the change; the
+  two words are the control. The card's heading already names its period ("December 2026,
+  through today", "2025"), so nothing on the page can read one period while the card reads
+  another.

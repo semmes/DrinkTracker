@@ -44,7 +44,7 @@ struct HistoryView: View {
       }
     }
     .navigationTitle("History")
-    .navigationBarTitleDisplayMode(.large)
+    .tabRootTitle()
     .toolbar {
       // Not over a log that could not be read: this screen offers nothing
       // that writes to it then, as Today does not.

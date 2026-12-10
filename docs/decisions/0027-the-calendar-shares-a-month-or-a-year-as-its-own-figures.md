@@ -170,3 +170,18 @@ only a figure the in-app calendar surface for that period already shows, from
 the same function. A finer bucket is the same figure at higher resolution, not a
 new one. Cards exported before and after this build will shade 10+ days
 differently; that is the display lens, like a region change.
+
+## Amendment (2026-12-10, ADR-0064) — the entrance moves into the page
+
+The calendar's share button left the navigation bar. Each page of the
+calendar's Month | Year switch now ends in a labelled Share control under its
+card, naming what it sends: "Share December 2026" on Month, "Share 2026" on
+Year (ADR-0029's two-item menu for an ended year with a record). The rule this
+record decided holds more tightly than before: the image is built at share
+time from the page's own grids and the same summary fold as the card above the
+control, so what the reader sends is what the page shows, and a share image
+still carries only a figure that page shows. Still user-initiated, still the
+only entrance, never a prompt, a badge or a banner. The visible words are the
+control's accessible name, so the two "Share this month/year as an image"
+labels and their keys are gone. The images, their filenames and what they
+carry are unchanged.

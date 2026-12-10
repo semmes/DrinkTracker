@@ -121,7 +121,14 @@ purchases work in the simulator with no App Store Connect setup).
   roles, run with `--ci`, ADR-0055). GitHub sometimes **drops the PR webhook
   event** and no run appears — the reliable remedy is a manual
   `workflow_dispatch` of `ci.yml` on the branch (it associates with the PR).
-  Never push empty commits to kick CI.
+  Never push empty commits to kick CI. A macOS job that ends **cancelled at
+  exactly 15 minutes with no steps** never got a runner: its annotation (`gh api
+  repos/semmes/DrinkTracker/check-runs/<job id>/annotations`) reads "The job was
+  not acquired by Runner of type hosted even after multiple attempts", GitHub's
+  macOS capacity (four jobs over two runs on 2026-12-10). Re-run it with `gh run rerun <run id>
+  --failed` rather than debugging the change. The desktop app's PR monitor counts
+  it as cancelled, not failing, and sends no Auto-fix event, so read the checks
+  before merging.
 - **Xcode Cloud** archives and uploads to TestFlight;
   `ci_scripts/ci_post_clone.sh` stamps unique build numbers. Manual archives
   from Xcode work too (build numbers restart per version train).
@@ -425,6 +432,11 @@ control…", ADR-0063).**
 a press changed nothing on the screen but a haptic: the drop with the count in a badge at
 its top right, "9+" above nine (the bullet "The control carries today's count…", ADR-0063's
 amendment). Phase 4 waits on the owner's device pass of it.**
+**The same day the calendar gained a Month | Year switch, the owner's concept B of three
+drawn on a design canvas: Share is a labelled control under each page's card, the year page
+and the window picker are gone, and the five tabs' titles moved into the navigation bar. The
+owner tested it on their phone the same day and asked for it on `main` (the bullet "The
+calendar shows a month or a year…", ADR-0064).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5871,3 +5883,73 @@ Open items for v1.2:
       not before;
     - a widget-only reload is a region change in Settings, now the one path that
       skips `CounterSurfaces`.
+- **The calendar shows a month or a year, and Share follows the page (2026-12-10;
+  ADR-0064, with amendments to ADR-0026, ADR-0027, ADR-0029 and ADR-0040).** The owner
+  asked for concepts that move the calendar's Share and Year buttons out of the top right
+  of the navigation bar, after a competitor's page that puts the year below the month and
+  a large share button under it. Three were drawn on a Design canvas,
+  `https://claude.ai/artifact/D9o51MHWwzxCAREHqfyN4Z` (the generator, a README and the
+  renders below are in the untracked `Claude outputs/calendar-concepts/`): A, both buttons
+  labelled under the calendar; B, a Month | Year switch; C, the year as a section below
+  with share rows that preview the image. The owner chose B, and asked whether the space at
+  the top of every screen is still needed now that the buttons have moved.
+  **What shipped:**
+  - A **Month | Year switch** heads the calendar, the range picker's shape on plain glass,
+    "Period" as its VoiceOver label. Month keeps the grid, legend, tip and drag-to-fill;
+    the card always covers the month shown. Year puts the year page on the calendar
+    (`CalendarYearContent`, replacing `YearView`): three columns, cells 12.5 to 15.5pt on
+    a phone from 11, each month a button that opens it in Month; the year's card; and for
+    an ended year with a record, ADR-0029's menu and the comparison card.
+  - **Share** is a labelled control under each card ("Share December 2026", "Share 2026"),
+    the system's `.glass` button style. The toolbar is empty.
+  - The **"Last 30 days | Month shown" picker** and its setting are gone
+    (`AppSettings.calendarSummaryWindow`, `CalendarSummaryWindow`, `SummaryHeading.lastDays`,
+    their tests). A stored value is left and read by nothing; the key is not to be reused.
+    The trailing 30 days are Trends' Month range.
+  - The switch resets to Month when the tab is left and is never stored. One anchor month
+    serves both pages, and no move passes today's month (`CalendarNavigation` and
+    `YearGridLayout` in the core package, thirteen tier-1 tests).
+  - **The five tab roots draw their titles inside the navigation bar**
+    (`.toolbarTitleDisplayMode(.inlineLarge)` through one modifier, `tabRootTitle()` in
+    `AppTabs.swift`), in its own commit. The empty space was the system's: a large title
+    sits under the bar's 44pt row whether or not anything is in it. Every tab gains 52pt;
+    the calendar's card shows its figures on the first screen and Year shows all twelve
+    months there. History's ＋ shares the title's row.
+
+  App catalog 405 → 401 ("Share %@" in; "Days the summary covers", "Month shown", "Last
+  %lld days" and the two "Share this month/year as an image" labels out), synced from a
+  fresh full generic build and diffed; copy review entry. No schema change, no CloudKit
+  step, no privacy-policy change.
+  **Found by rendering:** a `ShareLink` styled plain inside `glassSurface(interactive: true)`
+  never opened its share sheet on the iOS 27.2 simulator, two taps running: the segmented
+  control's failure on interactive glass, in a second control. The system's `.glass`
+  button style opens it, and a `Menu` in that style opened on the first tap. A switch
+  first scrolled the page 24pt into itself (the scroll target was the switch, not the
+  padded stack); fixed.
+  **Verified (Xcode 27.2):** the domain suite, 447 tests under both SwiftPM build systems,
+  nothing slow in the new tests at 25ms; the iOS build in CI's form and the watch build;
+  133 integration tests; the verifier 0 failing and 0 pending; the glyph generator clean.
+  On a throwaway iPhone 17 Pro (iOS 27.2) over a seeded two-year log, by taps, every figure
+  checked against the seed:
+  - both pages and the switch both ways, and the reset after leaving the tab;
+  - a tapped month opening at the top, and the year arrows;
+  - the share sheet for a month (its PNG opened in Preview as `tallyist-2026-12`) and for
+    the current year;
+  - an ended year's menu, with "2025 in review" opening its sheet, and its comparison card;
+  - dark mode switched live, and the largest accessibility size;
+  - all five tabs before and after the title change (`renders/tabs-before-after.png`).
+
+  **Not verified:** VoiceOver, a 375pt phone (tier 1 pins 12.5pt cells there), an iPad.
+  **Tier 4, the owner, the same day:** a build of the branch on their phone, *"Works, merge
+  it"*, so the titles stay in the bar. The report names no single item; it answered a
+  checklist of the switch on one tap, Share opening its sheet on the first tap, drag-to-fill
+  under the switch, a tapped month opening in Month, the reset on leaving the tab, and the
+  titles at rest and while scrolling. **The contract** described the calendar card's windows
+  (`contract/domain/aggregation.md`, "Last 30 days *(default)*…"), so its change is a draft
+  PR, semmes/tallyist-product#12 (3.0.0 proposed, MAJOR, the number the owner's): the card's
+  windows, "the year view" renamed the calendar's Year page in the aggregation rules and the
+  share-card table, and the copy deck's share labels and switch keys. Made inside this
+  worktree's `contract/` submodule, because a worktree session may run git only within its
+  worktree; the app PR does not move the pointer. **Open, the owner's:** the contract's
+  version number and its merge (the app's `contract/` pointer moves only once #12 has
+  merged), and the calendar's App Store screenshot candidates, now stale.

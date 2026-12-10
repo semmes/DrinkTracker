@@ -224,7 +224,7 @@ struct TrendsView: View {
       }
     }
     .navigationTitle("Trends")
-    .navigationBarTitleDisplayMode(.large)
+    .tabRootTitle()
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { today = Date() }
     }

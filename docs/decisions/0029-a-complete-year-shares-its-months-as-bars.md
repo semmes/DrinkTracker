@@ -228,3 +228,13 @@ tallest month named, or a per-week or per-day rate never returns without an
 answer to ADR-0006's under-logging test and to spec constraint 5. If
 localization arrives, the month symbols already follow the calendar and the
 caption's two phrases are separate keys that wrap as one paragraph.
+
+## Amendment (2026-12-10, ADR-0064) — the menu moves with the year
+
+The year page became the Year side of the calendar's Month | Year switch, and
+its toolbar share button became a labelled control under the year's card,
+"Share 2026". The gate is unchanged (the year has ended and something is
+recorded in it): for such a year the control opens this record's two-item menu,
+"Share as a calendar" and "Share as a year in review", and the year in
+progress keeps its one tap. Rendered on the iOS 27.2 simulator for 2025: the
+menu opened on the first tap and "2025 in review" opened its share sheet.
