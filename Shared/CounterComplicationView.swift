@@ -3,10 +3,11 @@ import DrinkTrackerCore
 import SwiftUI
 import WidgetKit
 
-/// The sizes and the one sentence the host chooses: the watch face draws the
+/// The sizes and the sentences the host chooses: the watch face draws the
 /// counter as the design drew it, and the iPhone's Lock Screen at the owner's
-/// larger sizes (ADR-0061). Passed in rather than decided here, so the shared
-/// view cannot change the face — the face's values are `.face`, the default.
+/// larger sizes and in its own shorter words (ADR-0061). Passed in rather than
+/// decided here, so the shared view cannot change the face — the face's values
+/// are `.face`, the default.
 struct CounterComplicationMetrics {
   /// The tile's numeral, and through it the glyphs that stand in for it
   /// (three quarters of it).
@@ -15,9 +16,14 @@ struct CounterComplicationMetrics {
   let plusGlyphSize: CGFloat
   /// The inline family's line on a day recorded as no alcohol.
   let inlineMarker: LocalizedStringKey
+  /// The rectangular card's sentence on a day recorded as no alcohol, and what
+  /// the card, the circle and the watch's corner speak then. The inline line
+  /// speaks its own words, `inlineMarker`.
+  let cardMarker: LocalizedStringKey
   /// Whether the card sets the no-alcohol sentence's size from its column
-  /// (`LockScreenCard.markerSize`), so "Recorded" is never broken. The Lock
-  /// Screen does; the face keeps the size and scale floor it was drawn with.
+  /// (`LockScreenCard.markerSize`), so its longest word is never broken. The
+  /// Lock Screen does; the face keeps the size and scale floor it was drawn
+  /// with.
   var fitsMarkerToColumn = false
 
   /// The watch face's: a 24pt numeral and a 22pt ＋ (ADR-0046), and the
@@ -26,7 +32,8 @@ struct CounterComplicationMetrics {
     CounterComplicationMetrics(
       figureSize: ComplicationCard.figureSize,
       plusGlyphSize: ComplicationCard.plusGlyphSize,
-      inlineMarker: "Recorded as no alcohol today"
+      inlineMarker: "Recorded as no alcohol today",
+      cardMarker: "Recorded as no alcohol today"
     )
   }
 }
@@ -207,7 +214,7 @@ struct CounterComplicationView: View {
           // families avoid by being one element.
           .accessibilityHidden(true)
 
-        Text(showsMarker ? "Recorded as no alcohol today" : unitWordToday)
+        Text(showsMarker ? metrics.cardMarker : unitWordToday)
           .font(.system(size: wordsSize(forCardWidth: card.size.width)))
           .foregroundStyle(.secondary)
           .lineLimit(ComplicationCard.lineLimit(isMarker: showsMarker, isNarrow: isNarrow))
@@ -405,7 +412,8 @@ struct CounterComplicationView: View {
   }
 
   /// 11pt, the face's; on the Lock Screen, the no-alcohol sentence at the
-  /// size its column holds "Recorded" at — 8.8 to 11pt (`LockScreenCard`).
+  /// size its column holds the sentence's longest word at, which for "No
+  /// alcohol today" is the full 11pt in every box (`LockScreenCard`).
   private func wordsSize(forCardWidth width: CGFloat) -> CGFloat {
     guard showsMarker, metrics.fitsMarkerToColumn else { return 11 }
     return LockScreenCard.markerSize(forColumn: ComplicationCard.wordsColumn(forContentWidth: width))
@@ -438,7 +446,7 @@ struct CounterComplicationView: View {
   /// speaks" is about the user's own tap on the counter, not about the
   /// system's lock.
   private var spokenLabel: LocalizedStringKey {
-    if showsMarker { return "Recorded as no alcohol today" }
+    if showsMarker { return metrics.cardMarker }
     if isFigureless { return "drinks today" }
     return countLabel
   }
