@@ -653,10 +653,11 @@ comment and cites ADR-0043 rather than re-arguing it.
   `LogOneDrinkIntent` would have overwritten `lastIntentBuild` (ADR-0047) each time.
 - The widgets' intents keep the default and declare nothing, which settles the
   consequence ADR-0062 left open: the platform's lock rule governs a widget's button.
-- `WidgetIntentTests` (tier 2, a source scan): every intent a widget, complication or
-  control places takes no parameter; the control's declares `.alwaysAllowed` and is not
-  discoverable; only `LogOneDrinkIntent` writes `lastIntentBuild`. A scratch copy that
-  broke all three failed all three.
+- `WidgetIntentTests` (tier 2, a source scan): every intent passed as an `intent:` or
+  `action:` argument on a widget, complication or control takes no `@Parameter` or
+  `@IntentParameter`; the control's declares `.alwaysAllowed` and is not discoverable;
+  only `LogOneDrinkIntent` calls `recordIntentBuild`. Scratch copies breaking the rules
+  failed exactly the tests they should.
 
 **Tier 3, observed** on a throwaway iPhone 17 Pro on iOS 27.2: the control in the Lock
 Screen's, Control Center's and the Action button's galleries; a single tap in Control
@@ -664,8 +665,8 @@ Center logging one row; on the Lock Screen a short tap doing nothing and a press
 logging one row (3 to 4) with `entered (control one-drink) · Widget` and `saved`, the Lock
 Screen rectangle redrawing to 4 in the same second, and `lastIntentBuild` untouched; the
 Action button accepting it. **What rendering found:** with the flashlight in the leading
-slot the simulator draws no Lock Screen controls at all (no torch), so the next session
-replaces it first, as Phase 0 did.
+slot the simulator draws no Lock Screen controls at all (cause unknown; the simulator has
+no torch), so the next session replaces it first, as Phase 0 did.
 
 **Tier 4, the owner's:** a press-and-hold on a passcode-locked phone; Control Center from
 a locked phone; the Action button's hint and press; a press before the first unlock after
@@ -760,7 +761,8 @@ merge, merge commits only. The owner's script takes any branch:
 
 and re-points it between phases. Phases 0 to 2 are a chain; Phase 3 can run beside Phase 2
 once Phase 1 has landed, but both edit `Shared/LogDrinkIntent.swift` (the − adds an intent,
-the control adds one declaration to `LogOneDrinkIntent`), so whichever lands second
+the control adds one declaration to `LogOneDrinkIntent`; as built, an intent of its own,
+ADR-0063), so whichever lands second
 re-merges main first — a textual conflict, not a design one; Phase 4 is last. Every phase is a local session: Phase 0 needs a simulator, Phase 1 needs the project
 file, and the rest need a render.
 
@@ -849,7 +851,8 @@ Stated plainly, as the two earlier plans do.
   control can be made to require authentication; it does not say what one that does not
   require it does there. From use, they run.
 - **An intent's default `authenticationPolicy`.** The interface hides the getter's body.
-  The plan declares the policy rather than relying on the default.
+  The plan declares the policy rather than relying on the default. *(Answered by ADR-0063: Apple
+  documents the default as `.alwaysAllowed`, and the compiled metadata agrees.)*
 - **Whether a control's intent runs in the extension** as a widget's does. Apple says so of
   widgets; the process label in the breadcrumb answers it for controls in Phase 0.
 - **The store before first unlock after a restart.** A widget built between a reboot and

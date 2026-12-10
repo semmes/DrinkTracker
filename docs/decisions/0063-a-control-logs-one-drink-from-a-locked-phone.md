@@ -44,9 +44,10 @@ on the control's intent recorded 1.
 **A `ControlWidget`, third in the iOS widget bundle.** `LogDrinkControl`, kind
 `"LogDrinkControl"`, a `StaticControlConfiguration` around a `ControlWidgetButton`. Its
 label is the app's drop (`tally.standard`, the owner's choice in Phase 0) and "Log a drink".
-The Action button's hint is "Log a drink", and the gallery shows "Log a drink" over "Logs
-one drink, the same way the app's counter does." (copy review, 2026-12-10). It has no value
-provider: a button has no state, so it never shows the count.
+The Action button's hint is "Log a drink", and the configured description is "Logs one
+drink, the same way the app's counter does." (copy review, 2026-12-10). The galleries
+showed the name alone, so where the system shows the description is unverified. It has no
+value provider: a button has no state, so it never shows the count.
 
 **Its own intent, `ControlLogOneDrinkIntent`.** Parameterless, not discoverable,
 `openAppWhenRun` false, iOS only. It runs the same write as every other ＋, the counter's
@@ -66,30 +67,37 @@ of `CounterIntent.logOne`, which then reloads every timeline. Its breadcrumbs re
 
 **It declares `.alwaysAllowed`.** That is the owner's decision 4, and Apple's default. It is
 declared rather than inherited, so the decision is written where it is made and a test
-pins it (below). It is not "an action that affects security" in the HIG's sense. It adds
-one row to the reader's own log. It reads nothing, shows nothing, and unlocks nothing. The
-worst someone else holding the phone can do with it is log a drink the reader did not have,
-which the reader sees in the count the next time they look and removes with the Lock Screen
-widget's − after unlocking, or in the app.
+pins it (below). The declaration changes nothing at run time; being a control rather than
+a widget's button is what lets it run on a locked phone. It is not "an action that
+affects security" in the HIG's sense. It adds one row to the reader's own log. It reveals
+nothing, shows nothing, and unlocks nothing. The worst someone else holding the phone can
+do with it is log drinks the reader did not have, one per press. The reader sees them in
+the count the next time they look and removes them with the Lock Screen widget's − after
+unlocking, or in the app. One side effect does not come back with that removal: a drink
+logged on a day recorded as no alcohol clears that record, as every ＋ does
+(`saveOrThrow`, ADR-0011), and removing the drink leaves the day unrecorded. The reader
+records it again by hand. A marker that came from Apple Health may not return by
+itself.
 
 **The other intents keep the default.** This settles ADR-0062's open consequence. The
 widgets' intents (`LogOneDrinkIntent`, `RemoveOneDrinkIntent` and the two Lock Screen ones)
 declare nothing. For a widget's button the platform's lock rule governs whatever the intent
-says. For `LogOneDrinkIntent` as an App Shortcut, and for `LogDrinksIntent` and
-`RecordNoAlcoholIntent`, the documented default has applied since they shipped (ADR-0019),
-and this ADR changes nothing for them. What Siri does with them on a locked phone also
+says. For `LogOneDrinkIntent` as an App Shortcut, and for `LogDrinkIntent`,
+`LogDrinksIntent` and `RecordNoAlcoholIntent`, the documented default has applied since
+they shipped (ADR-0019), and this ADR changes nothing for them. What Siri does with them on a locked phone also
 depends on Siri's own settings, and is not verified here.
 
 **No remove control.** That is decision 4, unchanged. A removal from a locked phone with no
 count in sight is a removal the reader cannot see, which ADR-0043 refuses by another door.
 The − sits beside the count, on the rectangle, or nowhere.
 
-**The store is there to write to on a locked phone.** The same default protection says
-the file "remains accessible until the device shuts down or reboots" once the phone has
-been unlocked after starting (Apple, "Encrypting Your App's Files"), and this project
-sets no other class. So a locked phone that has been unlocked since it started can open
-the store and write the row. Only a phone restarted and not yet unlocked is different
-(Tier 4, below).
+**The store is expected to be there to write to on a locked phone.** This project sets
+no file protection, so the store and the App Group's defaults have the system's default
+class, which Apple describes this way: after the first unlock, "the file remains
+accessible until the device shuts down or reboots" ("Encrypting Your App's Files", read
+2026-12-10). So a locked phone that has been unlocked since it started is expected to open
+the store and write the row. That is documented, not seen: the locked press is the first
+Tier 4 item below, and a phone restarted and not yet unlocked is the last.
 
 **The press-and-hold is the accident guard on the Lock Screen.** A short tap on the
 control's slot does nothing and a press-and-hold of about a second runs it. Phase 0
@@ -118,12 +126,18 @@ with a signed build of this branch and a store seeded with two drinks by the app
   simulator has no Action button to press.
 - **The policy, compiled:** the metadata in "What the default is", above.
 - **Tier 2:** `WidgetIntentTests` reads the source, because no test tier reaches an intent.
-  It pins that every intent placed by `Button(intent:)` or `ControlWidgetButton(action:)`
-  on a widget, a complication or a control takes no `@Parameter`. It pins that the
-  control's intent declares `.alwaysAllowed` and is not discoverable, and that only
-  `LogOneDrinkIntent` writes `lastIntentBuild`. A scratch copy that broke all three rules (a
-  parameter on `LockScreenLogOneDrinkIntent`, `.requiresAuthentication` on the control's
-  intent, and an `init` writing the build) failed all three tests with four issues.
+  It pins that every intent passed as an `intent:` or `action:` argument on a widget, a
+  complication or a control (any initializer, `X(` or `X.init(`) takes no `@Parameter` or
+  `@IntentParameter`, reading each struct with string literals and comments left out. It
+  pins that the control's intent declares `.alwaysAllowed` and is not discoverable, and
+  that only `LogOneDrinkIntent` calls `recordIntentBuild`, in the surfaces' folders and
+  the app's. A scratch copy that broke all three rules (a parameter on
+  `LockScreenLogOneDrinkIntent`, `.requiresAuthentication` on the control's intent, and an
+  `init` writing the build) failed all three tests with four issues. A second, after the
+  review widened the test, placed `RemoveOneDrinkIntent` as
+  `Button(role: .destructive, intent: RemoveOneDrinkIntent.init())` with an
+  `@IntentParameter` and put a `}` in a comment inside the control's intent: the first test
+  failed and the other two passed.
 
 **One simulator trap, for the next session.** With Apple's flashlight in the Lock Screen's
 leading slot, the simulator drew no bottom controls at all, neither the flashlight nor this
@@ -132,7 +146,8 @@ completion not called adding <CSQuickActionsViewController …>" each time. Its 
 called the control's session `VisibleSettled`, with `canAppearInSecureEnvironment=true`.
 Replacing the flashlight with a second copy of the control drew both at once. An iOS 26.5
 simulator's Lock Screen also drew no controls with the flashlight in place. Phase 0 had
-replaced the flashlight too, which is why it saw them. The simulator has no torch.
+replaced the flashlight too, which is likely why it saw them. The cause is not known; the
+simulator has no torch.
 
 **Tier 4, the owner's:**
 
@@ -143,10 +158,9 @@ replaced the flashlight too, which is why it saw them. The simulator has no torc
   When Locked → Control Center is on: one tap, one row.
 - **The Action button** on the owner's iPhone 15 Pro: the hint it shows on a press, and the
   press-and-hold logging one row, locked and unlocked.
-- **Before the first unlock after a restart.** This project sets no file protection, so
-  the store and the App Group's defaults have the system's default, "Complete until first
-  user authentication. (Default) The file is inaccessible until the first time the user
-  unlocks the device" (Apple, "Encrypting Your App's Files", read 2026-12-10). So until
+- **Before the first unlock after a restart.** The same default class is "Complete until
+  first user authentication. (Default) The file is inaccessible until the first time the
+  user unlocks the device" (Apple, "Encrypting Your App's Files"). So until
   then the open is expected to throw and nothing is written, and the breadcrumb cannot be
   written either. It is inferred, not seen, and what the control shows when its intent
   throws is unknown.
@@ -155,8 +169,10 @@ replaced the flashlight too, which is why it saw them. The simulator has no torc
 
 - **Anyone holding the locked phone can log a drink with it**, from a placed Lock Screen
   slot by a press-and-hold, or from Control Center by a swipe and a tap if Control Center
-  is allowed when locked. That is what decision 4 asked for, and the entry is recoverable
-  and visible. It never removes, and it never shows a figure.
+  is allowed when locked. That is what decision 4 asked for, and each entry is visible and
+  can be removed. It never removes a drink and never shows a figure. But on a day recorded
+  as no alcohol, the first press also clears that record, and removing the drink does not
+  restore it (Decision, above).
 - **Health.** Like a widget's drink, the control's carries no sample until the app next
   comes to the foreground and backfills it (invariant 6). Until then the Lock Screen
   widget's − can remove it, the cost ADR-0062 already accepted.

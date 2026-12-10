@@ -355,8 +355,8 @@ enum CounterIntent {
 #if os(iOS)
 // The phone's widgets' and control's own intents (ADR-0062, ADR-0063). iOS
 // only: the watch's card places `LogOneDrinkIntent` and has no −, the watch's
-// counter removes through the repository directly, and watchOS has no
-// controls.
+// counter removes through the repository directly, and the watch has no
+// control (watchOS 26 offers them; none was asked for).
 //
 // None of the four writes `lastIntentBuild`. That key is the Home Screen
 // widget's ＋'s bisect evidence (ADR-0047), and a second writer in the same

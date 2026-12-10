@@ -2954,12 +2954,13 @@ newest drink Health owns, as on the medium. Pass.
 One new string, used three times, and one reused.
 
 - **"Log a drink"**: the control's name in the Lock Screen's, Control Center's and the
-  Action button's galleries, its title beside the drop in Control Center, and its Action
-  button hint. The name is the owner's from decision 4 and Phase 0. It is a verb phrase in
-  sentence case. It says what a press does and nothing about how much, so the control
-  carries no figure and needs no `privacySensitive`. "A drink" rather than "one drink"
-  because it names the action, as Apple's own controls do ("Flashlight", "Scan Code"),
-  where the ＋'s spoken "Log one drink" describes one tap of a counter. As the Action
+  Action button's galleries (seen in all three), its title wherever Control Center draws
+  one (the HIG says at larger sizes; not seen), and its Action button hint. The name is
+  the owner's from decision 4 and Phase 0. It is a verb phrase in sentence case. It says
+  what a press does and nothing about how much, so the control carries no figure and needs
+  no `privacySensitive`. "A drink" is the App Shortcut's own wording for the same write,
+  "Log a drink in Tallyist" (`DrinkTrackerShortcuts.swift`), where the ＋'s spoken "Log one
+  drink" describes one tap of a counter. As the Action
   button's hint it follows the HIG ("Use verbs to construct the hint text"); whether the
   system shows it as written or wraps it in words of its own ("Hold to…") is the owner's
   device check, because the simulator has no Action button. No judgment, no celebration,

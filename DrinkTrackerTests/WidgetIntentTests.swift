@@ -43,10 +43,12 @@ struct WidgetIntentTests {
     return walk.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
   }
 
-  /// Every intent type named by `Button(intent: X(` or
-  /// `ControlWidgetButton(action: X(` in the surfaces' folders.
+  /// Every intent type passed as an `intent:` or `action:` argument in the
+  /// surfaces' folders, whatever the initializer around it — `Button(intent:)`,
+  /// `Button(role:intent:)`, `Toggle(isOn:intent:)`,
+  /// `ControlWidgetButton(_:action:)` — written as `X(` or `X.init(`.
   private func placedIntents() throws -> Set<String> {
-    let pattern = try Regex(#"(?:Button\(intent:|ControlWidgetButton\(action:)\s*([A-Z][A-Za-z0-9]*)\("#)
+    let pattern = try Regex(#"\b(?:intent|action):\s*([A-Z][A-Za-z0-9]*)(?:\.init)?\("#)
     var names: Set<String> = []
     for folder in Self.surfaceFolders {
       for url in try swiftFiles(in: folder) {
@@ -59,24 +61,52 @@ struct WidgetIntentTests {
   }
 
   /// The body of `struct <name>`, from its opening brace to the one that
-  /// closes it, in `Shared/LogDrinkIntent.swift`.
+  /// closes it, in `Shared/LogDrinkIntent.swift`, with string literals and
+  /// comments left out, so a brace or a word inside one cannot end the body
+  /// early or be read as code. An intent that is not a plain `AppIntent` in
+  /// that file (a toggle's `SetValueIntent`, say) fails here, loudly, and
+  /// needs a rule of its own.
   private func body(of name: String) throws -> String {
-    let source = try code(of: repository.appendingPathComponent("Shared/LogDrinkIntent.swift"))
+    let source = try String(
+      contentsOf: repository.appendingPathComponent("Shared/LogDrinkIntent.swift"),
+      encoding: .utf8
+    )
     let header = try #require(
       source.range(of: "struct \(name): AppIntent {"),
       "No `struct \(name): AppIntent` in Shared/LogDrinkIntent.swift"
     )
+    var body = ""
     var depth = 1
+    var inString = false
+    var inLineComment = false
+    var inBlockComment = false
+    var previous: Character = " "
     var index = header.upperBound
     while index < source.endIndex, depth > 0 {
-      switch source[index] {
-      case "{": depth += 1
-      case "}": depth -= 1
-      default: break
+      let character = source[index]
+      if inLineComment {
+        if character == "\n" { inLineComment = false; body.append(character) }
+      } else if inBlockComment {
+        if previous == "*" && character == "/" { inBlockComment = false }
+      } else if inString {
+        if character == "\"" && previous != "\\" { inString = false }
+      } else if previous == "/" && character == "/" {
+        body.removeLast()
+        inLineComment = true
+      } else if previous == "/" && character == "*" {
+        body.removeLast()
+        inBlockComment = true
+      } else if character == "\"" {
+        inString = true
+      } else {
+        if character == "{" { depth += 1 }
+        if character == "}" { depth -= 1 }
+        if depth > 0 { body.append(character) }
       }
+      previous = character
       index = source.index(after: index)
     }
-    return String(source[header.upperBound..<index])
+    return body
   }
 
   @Test("Every intent a widget, complication or control places takes no parameter")
@@ -92,8 +122,10 @@ struct WidgetIntentTests {
       "ControlLogOneDrinkIntent",
     ])
     for name in placed {
+      let body = try body(of: name)
+      // `@IntentParameter` is the same property wrapper under its own name.
       #expect(
-        try !body(of: name).contains("@Parameter"),
+        !body.contains("@Parameter") && !body.contains("IntentParameter"),
         "\(name) is placed on a widget or a control and must take no parameter"
       )
     }
@@ -110,10 +142,13 @@ struct WidgetIntentTests {
 
   @Test("Only LogOneDrinkIntent records that it was built")
   func oneWriterOfTheIntentBuild() throws {
+    // The app's folder too: its process writes to the same App Group.
     var callers: [String: Int] = [:]
-    for folder in Self.surfaceFolders {
+    for folder in Self.surfaceFolders + ["DrinkTracker"] {
       for url in try swiftFiles(in: folder) {
-        let calls = try code(of: url).components(separatedBy: "Diagnostics.recordIntentBuild(").count - 1
+        let source = try code(of: url)
+        let calls = source.components(separatedBy: "recordIntentBuild(").count
+          - source.components(separatedBy: "func recordIntentBuild(").count
         if calls > 0 { callers[url.lastPathComponent] = calls }
       }
     }
