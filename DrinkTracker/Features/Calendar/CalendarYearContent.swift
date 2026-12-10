@@ -292,20 +292,20 @@ struct CalendarShareLabel: View {
     }
     .font(.body.weight(.semibold))
     .foregroundStyle(Color.accentColor)
-    .padding(.horizontal, GlassTokens.Spacing.cardPadding)
-    .padding(.vertical, GlassTokens.Spacing.tight)
-    .frame(maxWidth: .infinity, minHeight: 50)
-    .contentShape(.rect(cornerRadius: GlassTokens.Radius.pill, style: .continuous))
+    .frame(maxWidth: .infinity)
   }
 }
 
 extension View {
-  /// The Share control's surface: interactive glass, the pill radius. A
-  /// button, not a segmented control, so interactive glass keeps its taps on
-  /// iOS 27 (the range picker's row in `docs/design-system.md` has the
-  /// probe).
+  /// The Share control's surface: the system's own glass button style, a
+  /// capsule. Not `glassSurface(interactive: true)` around a plain-styled
+  /// `ShareLink`: on the iOS 27 simulator that took the tap for its press
+  /// highlight and the share sheet never opened, the segmented control's
+  /// failure on interactive glass (the range picker's row in
+  /// `docs/design-system.md`) in another control.
   func calendarShareControl() -> some View {
-    buttonStyle(.plain)
-      .glassSurface(cornerRadius: GlassTokens.Radius.pill, interactive: true)
+    buttonStyle(.glass)
+      .buttonBorderShape(.capsule)
+      .controlSize(.large)
   }
 }
