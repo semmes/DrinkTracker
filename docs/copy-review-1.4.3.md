@@ -2973,3 +2973,24 @@ One new string, used three times, and one reused.
   `ControlLogOneDrinkIntent`, which is not discoverable, so it is never shown.
 - **Nothing says the control works on a locked phone.** That is a fact for the reviewer
   notes and the privacy policy in Phase 4, not for a gallery label.
+
+## 2026-12-10 — The control's count (ADR-0063's amendment)
+
+No new string. The "Log a drink" control now draws today's count in a badge at the drop's
+top right: the figures 1 to 9, and "9+" above nine. Figures and a plus sign are not copy,
+but they are a new thing on the Lock Screen, so they are reviewed here.
+
+- **Today's count and nothing else**, the figure the Lock Screen widget and the app's
+  counter already print, reset at midnight (the control is asked to read again then
+  when a widget is placed; without one it can show yesterday's figure until the next
+  write or press, ADR-0063's amendment). No band, no colour, no total, no ≈ figure, no
+  word beside it. It rises with each press and falls with each removal, and says nothing
+  about whether the number is high. Pass.
+- **"9+"** says "more than nine" and no more. It is not a limit and not a warning: each
+  count is a symbol of its own, so the set ends where the figure still fits the round
+  badge. The exact count is one look away, on the widget or in the app. Pass.
+- **Nothing at 0.** An empty day, a day recorded as no alcohol and a store that could not
+  be read all draw the plain drop, never a 0. A zero badge would read as a score of
+  nothing. Pass.
+- **Spoken:** unchanged. VoiceOver reads the control's title, "Log a drink", and not the
+  count. A spoken count would be a new string and its own review.

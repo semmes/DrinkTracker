@@ -19,6 +19,15 @@ same winding rules; only the placement differs: a tab glyph is centred on the
 capital-letter height and drawn at the bar's size rather than sitting on the
 drink glyphs' shared baseline at cap height (see `TabPlacement`).
 
+A third set, the "Log a drink" control's numbered drops (ADR-0063's
+amendment), writes `tally.control.<n>.symbolset` for each count from 1 to
+`ControlCount.maximumShown`, read from the Swift file, and one
+`tally.control.<cap>plus`: the drink glyphs' drop with the count in a badge
+at its top right. These go to the widget extension's own catalog,
+`DrinkTrackerWidget/Assets.xcassets`, the one target that draws them. The figures are Inter Display Bold's outlines, lifted into
+`docs/design/control-count/` by `scripts/export-count-glyphs.swift`, so this
+script still needs nothing but Python.
+
 Deliberately dependency-free, like `make-app-icon.py`: it carries its own SVG
 path parser rather than needing a library, so it runs anywhere Python does.
 
@@ -57,9 +66,21 @@ TAB_SOURCE = ROOT / "docs" / "design" / "bottom-nav" / "icons"
 # The shared catalog, compiled into the app, both widgets and the watch app
 # (watch Phase 1): the symbols have one home, and every target reads it.
 CATALOG = ROOT / "Shared" / "Assets.xcassets"
+# The control's numbered drops are drawn only by the widget extension, so they
+# live in its own catalog: in the shared one they would add about 264 KB to
+# the app, the watch app and the complication, none of which draws them.
+CONTROL_CATALOG = ROOT / "DrinkTrackerWidget" / "Assets.xcassets"
 
 GLYPHS = ["beer", "wine", "spirit", "cocktail", "other", "standard", "health", "alcoholfree"]
 TAB_GLYPHS = ["today", "calendar", "trends", "history", "settings"]
+
+# The "Log a drink" control's numbered drops (ADR-0063's amendment): the drop
+# with today's count in a badge at its top right, `tally.control.<n>` for 1 to
+# the cap and `tally.control.<cap>plus` above it. The digits are outlines from
+# Inter Display Bold, written once by `scripts/export-count-glyphs.swift`; the
+# cap is read from the package, so the app and the catalog cannot disagree.
+COUNT_SOURCE = ROOT / "docs" / "design" / "control-count"
+CONTROL_COUNT_SWIFT = ROOT / "DrinkTrackerCore" / "Sources" / "DrinkTrackerCore" / "ControlCount.swift"
 
 # Template geometry (Apple's sheet; the caplines/baselines are the values the
 # SF Symbols app writes into every exported template).
@@ -645,6 +666,144 @@ def write_symbolset(name, source=SOURCE, prefix="tally.", placement=Placement):
     return symbol, contours
 
 
+# MARK: - The control's numbered drops
+
+# In the drink glyphs' 24-unit frame, where the drop's ink runs x 5.5–18.5 and
+# y 2.5–20.5. The badge stands clear of the drop rather than overlapping it:
+# a cut into the drop would need boolean geometry this script does without,
+# and a symbol renders in one ink, so a gap is what separates the two.
+BADGE_RADIUS = 5.0
+BADGE_CENTRE = (22.0, 5.5)
+BADGE_FIGURE_HEIGHT = 6.6  # the digits' height inside the badge
+BADGE_TRACKING = 0.5  # between the figure and the plus, above the cap
+BADGE_PADDING = 2.0  # the capsule's ink either side of "<cap>+"
+BADGE_GAP_MIN = 1.2  # the least clearance between the badge and the drop
+
+
+def count_cap():
+    """`ControlCount.maximumShown`, the highest count the badge prints."""
+    swift = CONTROL_COUNT_SWIFT.read_text(encoding="utf-8")
+    found = re.search(r"public static let maximumShown = (\d+)", swift)
+    if not found:
+        raise SystemExit(f"{CONTROL_COUNT_SWIFT.name} declares no `maximumShown`")
+    if '"tally.control.' not in swift:
+        raise SystemExit(f"{CONTROL_COUNT_SWIFT.name} no longer names `tally.control.` symbols")
+    return int(found.group(1))
+
+
+def control_glyph_names(cap):
+    return [f"control.{n}" for n in range(1, cap + 1)] + [f"control.{cap}plus"]
+
+
+def moved(contours, scale, dx, dy):
+    """The contours scaled about the origin, then shifted."""
+    def p(point):
+        return (point[0] * scale + dx, point[1] * scale + dy)
+
+    out = []
+    for subpath in contours:
+        segs = []
+        for seg in subpath:
+            if seg.kind == "L":
+                segs.append(Seg("L", p(seg.start), p(seg.end)))
+            elif seg.kind == "C":
+                segs.append(Seg("C", p(seg.start), p(seg.end), c1=p(seg.c1), c2=p(seg.c2)))
+            else:
+                rx, ry, rot, large, sweep = seg.arc
+                segs.append(Seg("A", p(seg.start), p(seg.end), arc=(rx * scale, ry * scale, rot, large, sweep)))
+        out.append(segs)
+    return out
+
+
+def bounds(contours):
+    points = [point for subpath in contours for point in polygon(subpath)]
+    xs, ys = [q[0] for q in points], [q[1] for q in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def badge_text(text):
+    """The figures of `text` ("7", "9+"), scaled to the badge, laid side by
+    side with their ink `BADGE_TRACKING` apart, and the plus centred on the
+    figures' height rather than its own baseline."""
+    scale = BADGE_FIGURE_HEIGHT / 10.0  # the source draws the 0 10 units tall
+    pieces = []
+    x = 0.0
+    for character in text:
+        name = "plus" if character == "+" else character
+        contours = moved(source_contours(name, source=COUNT_SOURCE), scale, 0.0, 0.0)
+        left, top, right, bottom = bounds(contours)
+        dy = 0.0
+        if character == "+":
+            figure_middle = 20.0 * scale - BADGE_FIGURE_HEIGHT / 2
+            dy = figure_middle - (top + bottom) / 2
+        pieces += moved(contours, 1.0, x - left, dy)
+        x += (right - left) + BADGE_TRACKING
+    return pieces
+
+
+def badge_shape(width):
+    """A circle when the text fits one, otherwise a capsule `width` wide that
+    starts where the circle would."""
+    cx, cy = BADGE_CENTRE
+    r = BADGE_RADIUS
+    if width <= 2 * r:
+        return [circle(cx, cy, r, sweep=1)]
+    length = width - 2 * r
+    return [[
+        Seg("L", (cx, cy - r), (cx + length, cy - r)),
+        Seg("A", (cx + length, cy - r), (cx + length, cy + r), arc=(r, r, 0, 0, 1)),
+        Seg("L", (cx + length, cy + r), (cx, cy + r)),
+        Seg("A", (cx, cy + r), (cx, cy - r), arc=(r, r, 0, 0, 1)),
+    ]]
+
+
+def distance_to_segment(point, a, b):
+    (px, py), (ax, ay), (bx, by) = point, a, b
+    dx, dy = bx - ax, by - ay
+    length2 = dx * dx + dy * dy
+    t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def numbered_drop(text):
+    """The drop, a badge clear of its top right, and `text` cut out of the
+    badge. Refuses a badge closer to the drop than `BADGE_GAP_MIN`, which a
+    retuned constant could otherwise produce without anyone noticing."""
+    drop = source_contours("standard")
+    figures = badge_text(text)
+    left, top, right, bottom = bounds(figures)
+    text_width = right - left
+    shape = badge_shape(max(2 * BADGE_RADIUS, text_width + 2 * BADGE_PADDING))
+    shape_left, shape_top, shape_right, shape_bottom = bounds(shape)
+    cx = (shape_left + shape_right) / 2
+    figures = moved(figures, 1.0, cx - (left + right) / 2, BADGE_CENTRE[1] - (top + bottom) / 2)
+
+    drop_poly = polygon(drop[0])
+    gap = min(
+        distance_to_segment(point, a, b)
+        for point in polygon(shape[0])
+        for a, b in zip(drop_poly, drop_poly[1:] + drop_poly[:1])
+    )
+    if gap < BADGE_GAP_MIN:
+        raise SystemExit(f"the badge for {text!r} is {gap:.2f} units from the drop, under {BADGE_GAP_MIN}")
+    # Inside the badge the figures are holes (depth one) and their own
+    # counters, in 4, 6, 8 and 9, are solid again (depth two).
+    return normalise_winding(drop + shape + figures)
+
+
+def write_numbered_drop(name, text):
+    contours = numbered_drop(text)
+    symbol = f"tally.{name}"
+    folder = CONTROL_CATALOG / f"{symbol}.symbolset"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{symbol}.svg").write_text(template(symbol, contours, Placement), encoding="utf-8")
+    (folder / "Contents.json").write_text(json.dumps({
+        "info": {"author": "xcode", "version": 1},
+        "symbols": [{"filename": f"{symbol}.svg", "idiom": "universal"}],
+    }, indent=2, separators=(",", " : ")) + "\n", encoding="utf-8")
+    return symbol, contours
+
+
 def preview(results, path):
     """A contact sheet of the normalised art at 96px, for a human eye."""
     cell = 120
@@ -689,10 +848,17 @@ def check_swift_names():
         raise SystemExit(
             f"AppTab.symbolName names {sorted(declared_tabs)} but the generator writes {sorted(expected_tabs)}"
         )
-    on_disk = {p.name.removeprefix("tally.").removesuffix(".symbolset") for p in CATALOG.glob("tally.*.symbolset")}
-    expected_all = expected | {f"tab.{name}" for name in expected_tabs}
-    if on_disk != expected_all:
-        raise SystemExit(f"the catalog holds {sorted(on_disk)} but the generator writes {sorted(expected_all)}")
+    def held(catalog):
+        return {p.name.removeprefix("tally.").removesuffix(".symbolset") for p in catalog.glob("tally.*.symbolset")}
+
+    expected_shared = expected | {f"tab.{name}" for name in expected_tabs}
+    if held(CATALOG) != expected_shared:
+        raise SystemExit(f"the shared catalog holds {sorted(held(CATALOG))} but the generator writes {sorted(expected_shared)}")
+    expected_control = set(control_glyph_names(count_cap()))
+    if held(CONTROL_CATALOG) != expected_control:
+        raise SystemExit(
+            f"the widget's catalog holds {sorted(held(CONTROL_CATALOG))} but the generator writes {sorted(expected_control)}"
+        )
 
 
 if __name__ == "__main__":
@@ -703,6 +869,9 @@ if __name__ == "__main__":
         write_symbolset(name, source=TAB_SOURCE, prefix="tally.tab.", placement=TabPlacement)
         for name in TAB_GLYPHS
     ]
+    cap = count_cap()
+    results += [write_numbered_drop(f"control.{n}", str(n)) for n in range(1, cap + 1)]
+    results.append(write_numbered_drop(f"control.{cap}plus", f"{cap}+"))
     check_swift_names()
     for symbol, contours in results:
         areas = [round(signed_area(polygon(sp)), 2) for sp in contours]

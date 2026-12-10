@@ -157,7 +157,7 @@ struct LogDrinkIntent: AppIntent {
       )
       Diagnostics.record("saved")
 
-      WidgetCenter.shared.reloadAllTimelines()
+      CounterSurfaces.reload()
       // The widget ignores dialogs; Siri speaks them. Factual, like all copy.
       return .result(dialog: IntentDialog(Self.loggedLine(saved)))
     } catch {
@@ -312,7 +312,7 @@ enum CounterIntent {
       )
       Diagnostics.record("saved (\(tag))")
 
-      WidgetCenter.shared.reloadAllTimelines()
+      CounterSurfaces.reload()
       return drink
     } catch {
       Diagnostics.record("failed (\(tag)): \(error)")
@@ -344,12 +344,47 @@ enum CounterIntent {
       case .nothingToday:
         Diagnostics.record("nothing to remove (\(tag))")
       }
-      WidgetCenter.shared.reloadAllTimelines()
+      CounterSurfaces.reload()
     } catch {
       Diagnostics.record("failed (\(tag)): \(error)")
       throw error
     }
   }
+}
+
+/// Every surface that shows today's count, told to read it again: the
+/// widgets' timelines and, on the phone, the "Log a drink" control, which
+/// keeps the count it last read until it is asked (ADR-0063's amendment).
+/// Every write that changes today's count ends here, in the app process
+/// (through `WidgetReloads`, and the Siri intents directly) and in the
+/// extensions alike. A reload is a request, not a read: the system can merge
+/// requests that come close together.
+enum CounterSurfaces {
+  static func reload() {
+    WidgetCenter.shared.reloadAllTimelines()
+    #if os(iOS)
+    ControlCenter.shared.reloadAllControls()
+    #endif
+  }
+
+  #if os(iOS)
+  /// Asks the control to read again when the count it holds was read on an
+  /// earlier day, and again an hour later while that ask goes unanswered.
+  /// Called from the widgets' timeline builds, which run after midnight when
+  /// nothing else does; with no widget placed, the count stays stale until
+  /// the app next leaves the foreground, something writes, or the control is
+  /// pressed (ADR-0063's amendment).
+  static func reloadControlIfStale(now: Date = Date()) {
+    guard ControlCount.needsReload(
+      lastRead: Diagnostics.lastControlRead,
+      lastAsked: Diagnostics.lastControlStaleReload,
+      now: now
+    ) else { return }
+    Diagnostics.recordControlStaleReload(at: now)
+    Diagnostics.appendTimeline("reload control — a new day")
+    ControlCenter.shared.reloadAllControls()
+  }
+  #endif
 }
 
 #if os(iOS)
@@ -521,7 +556,7 @@ struct LogDrinksIntent: AppIntent {
       to: repository
     )
 
-    WidgetCenter.shared.reloadAllTimelines()
+    CounterSurfaces.reload()
     return .result(dialog: IntentDialog(LogDrinkIntent.loggedLine(saved)))
   }
 }

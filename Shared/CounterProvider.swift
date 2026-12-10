@@ -132,6 +132,12 @@ struct CounterProvider: TimelineProvider {
       matching: DateComponents(hour: 0, minute: 0),
       matchingPolicy: .nextTime
     ) ?? now.addingTimeInterval(3600)
+    #if os(iOS)
+    // As the Home Screen widget's build does: after midnight, the control's
+    // count belongs to yesterday until it is asked again (ADR-0063's
+    // amendment).
+    CounterSurfaces.reloadControlIfStale(now: now)
+    #endif
 
     guard let snapshot = Self.load(at: now) else {
       completion(Timeline(
