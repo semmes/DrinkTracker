@@ -142,41 +142,35 @@ struct TrendsView: View {
       if isUnreadable {
         UnreadableLogView()
       } else {
-        ScrollView {
-          VStack(spacing: GlassTokens.Spacing.section) {
-            rangePicker
-            chartCard(snapshot)
-            summaryCards(snapshot)
-            // The reader's own log by weekday — outside the Comparisons section
-            // below it, and gated by nothing (ADR-0038's 2026-09-10 amendment)
-            // — over the window, so each row's "of N" counts no day before the
-            // first record (ADR-0058).
-            WeekdayCard(
-              totals: snapshot.fold.weekdays,
-              region: settings.effectiveRegion,
-              calendar: calendar
-            )
-            // The three published comparisons under one heading that names them,
-            // over the same fold as the cards above. The section owns all three
-            // gates, so it renders nothing at all when the reader has turned
-            // every comparison off or the record is under the floor.
-            ComparisonsSection(
-              fold: snapshot.comparisons,
-              region: settings.effectiveRegion
-            )
-            // Apple Health beside the log, last on the screen (ADR-0050). The
-            // section owns the row's gate and the offer's, and renders nothing
-            // when neither holds; the read that feeds it is the task below.
-            HealthPairingSection(
-              request: snapshot.pairing,
-              loaded: pairing.loaded,
-              onAcceptOffer: acceptHealthPairingOffer,
-              onDeclineOffer: declineHealthPairingOffer
-            )
+        // The chart beside the cards under it on a window wider than tall —
+        // iPhone Duo open or half open, iPad in landscape — so a half-open
+        // Duo's fold runs between them rather than through the chart
+        // (ADR-0065). In a tall window, every iPhone included, the page is the
+        // one scroll it always was.
+        SideBySidePage { isSideBySide in
+          ScrollView {
+            VStack(spacing: GlassTokens.Spacing.section) {
+              rangePicker
+              chartCard(snapshot)
+              if !isSideBySide {
+                belowTheChart(snapshot)
+              }
+            }
+            .screenMargin()
+            .padding(.vertical, GlassTokens.Spacing.section)
           }
-          .screenMargin()
-          .padding(.vertical, GlassTokens.Spacing.section)
+        } secondary: {
+          ScrollView {
+            VStack(spacing: GlassTokens.Spacing.section) {
+              belowTheChart(snapshot)
+            }
+            .screenMargin()
+            .padding(.vertical, GlassTokens.Spacing.section)
+          }
         }
+        // On the page rather than on either scroll, so a split or an unsplit
+        // window reads Health and resets a visit the same way (ADR-0065).
+        //
         // Re-read exactly when the range, the day, the buckets or a switch
         // change, and on every return to this tab — there is no cache to make
         // the second read cheaper than the first (ADR-0049). With every switch
@@ -231,6 +225,39 @@ struct TrendsView: View {
     .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
       today = Date()
     }
+  }
+
+  /// Everything under the chart: under it in a tall window, in the pane
+  /// beside it in a wide one (ADR-0065).
+  @ViewBuilder
+  private func belowTheChart(_ snapshot: Snapshot) -> some View {
+    summaryCards(snapshot)
+    // The reader's own log by weekday — outside the Comparisons section
+    // below it, and gated by nothing (ADR-0038's 2026-09-10 amendment)
+    // — over the window, so each row's "of N" counts no day before the
+    // first record (ADR-0058).
+    WeekdayCard(
+      totals: snapshot.fold.weekdays,
+      region: settings.effectiveRegion,
+      calendar: calendar
+    )
+    // The three published comparisons under one heading that names them,
+    // over the same fold as the cards above. The section owns all three
+    // gates, so it renders nothing at all when the reader has turned
+    // every comparison off or the record is under the floor.
+    ComparisonsSection(
+      fold: snapshot.comparisons,
+      region: settings.effectiveRegion
+    )
+    // Apple Health beside the log, last on the screen (ADR-0050). The
+    // section owns the row's gate and the offer's, and renders nothing
+    // when neither holds; the read that feeds it is the task in `body`.
+    HealthPairingSection(
+      request: snapshot.pairing,
+      loaded: pairing.loaded,
+      onAcceptOffer: acceptHealthPairingOffer,
+      onDeclineOffer: declineHealthPairingOffer
+    )
   }
 
   // MARK: - Data

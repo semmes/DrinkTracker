@@ -266,7 +266,8 @@ line with these answers the same day.
 
 **Also stale since 2026-12-07, corrected here:** the next free ADR number is 0065, not
 0061, because 0061 to 0064 went to the Lock Screen widget, its −, its control and the
-calendar's Month | Year switch; take whichever numbers are free when Phase 1 writes its
+calendar's Month | Year switch (and 0065 went to iPhone Duo's layout the same night, so
+0066 is next); take whichever numbers are free when Phase 1 writes its
 three ADRs. The Lock Screen widget and the "Log a drink" control are built (ADR-0061 to
 ADR-0063), so decision 3's "if it is built" no longer applies, and the control joins the
 surfaces spending never touches. The calendar's summary card is now two, the Month page's
@@ -437,11 +438,11 @@ forces. Then the owner decides decision 0.
 ### Phase 1: the domain, the ADRs and the contract
 
 The value type and the fold in `DrinkTrackerCore` with their tier-1 tests; no store, no UI.
-Three ADRs at the next free numbers (0065 on 2026-12-10): "Tallyist records what was
-spent, never what it should cost": the model, no budget, no "money saved", no share
-figure, the unknown rule; the currency and its storage; and the location tag: optional, no
-default, the reader's own pick from fixed labels, never GPS or a venue name. The
-contract's draft PR.
+Three ADRs at the next free numbers (0066 on, since ADR-0065 went to iPhone Duo on
+2026-12-10): "Tallyist records what was spent, never what it should cost": the model, no
+budget, no "money saved", no share figure, the unknown rule; the currency and its storage;
+and the location tag: optional, no default, the reader's own pick from fixed labels, never
+GPS or a venue name. The contract's draft PR.
 
 ### Phase 2: the schema and the repository
 

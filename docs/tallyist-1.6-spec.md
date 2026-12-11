@@ -55,9 +55,24 @@ are Trends' Month range); a remembered mode (the switch resets each visit, like 
 grain); a nudge to share (Share is a control under the card, never a prompt, badge or
 banner, ADR-0027); a share image carrying anything the page above it does not show.
 
+## Feature C: iPhone Duo
+
+Added 2026-12-10, ADR-0065: the owner asked for the app to be ready for iPhone Duo. Apple's
+checklist found nothing to modernize — a launch screen, every iPad orientation, no
+`UIRequiresFullScreen`, none of the APIs it replaces — and the closed Duo already worked,
+the system's tab bar running down the side. Open, the pages stretched across the wide inner
+display and half open the fold ran through Today's count, so on a window wider than tall
+Today, the calendar and Trends now put their two halves side by side, meeting at the fold,
+on iOS 27.1 and later. Every iPhone keeps the one page it had. The App Store build must be
+made with Xcode 27.1 or later to carry it (ADR-0065's consequences).
+
+**What it must not become:** a different app on a bigger screen (each pane is the phone's
+own content, nothing new is shown); a layout that moves when the Duo folds (the panes meet
+at the fold whether or not it is folded); a stored layout preference.
+
 ## App Review consistency
 
-Nothing in Phases 1 to 3, or in Feature B, changes what was said to Apple: no new
+Nothing in Phases 1 to 3, or in Features B and C, changes what was said to Apple: no new
 permission, no new data, no network, no entitlement. Phase 3's control logs a drink from a locked phone, which the
 reviewer notes say in Phase 4 (ADR-0063). The privacy policy's "Widgets and complications" bullet ("The
 home-screen widget shares the app's storage on the same iPhone or iPad, and the watch

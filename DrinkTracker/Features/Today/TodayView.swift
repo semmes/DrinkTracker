@@ -94,40 +94,15 @@ struct TodayView: View {
   }
 
   var body: some View {
-    // A List rather than a ScrollView so today's entries get native
-    // swipe-to-delete. The counter sits in a chrome-less first section so the
-    // screen still reads as one surface rather than a form.
-    List {
-      Section {
-        VStack(spacing: GlassTokens.Spacing.block) {
-          if isTodayUnreadable {
-            unreadableHero
-          } else {
-            counterHero
-            SessionPaceCard()
-          }
-        }
-        .padding(.top, GlassTokens.Spacing.tight)
-      }
-      .listRowBackground(Color.clear)
-      .listRowSeparator(.hidden)
-      .listRowInsets(EdgeInsets(
-        top: 0,
-        leading: GlassTokens.Spacing.screenMargin,
-        bottom: GlassTokens.Spacing.section,
-        trailing: GlassTokens.Spacing.screenMargin
-      ))
-
-      if !isTodayUnreadable {
-        todaysDrinksSection
-      }
+    // The counter beside today's drinks on a window wider than tall — iPhone
+    // Duo open or half open, iPad in landscape — so a half-open Duo's fold runs
+    // between them rather than through the count (ADR-0065). Everywhere else,
+    // every iPhone included, it is the one list it always was.
+    SideBySidePage { isSideBySide in
+      todayList(includesDrinks: !isSideBySide)
+    } secondary: {
+      drinksList
     }
-    .listStyle(.plain)
-    // Rebuilt from the data after a removal that wrote nothing, whose swipe
-    // had already animated its row away (`DeletionCoordinator.failedRemovals`).
-    .id(deletion.failedRemovals)
-    .scrollContentBackground(.hidden)
-    .scrollBounceBehavior(.basedOnSize)
     .navigationTitle("Today")
     .tabRootTitle()
     .safeAreaInset(edge: .bottom) {
@@ -176,6 +151,64 @@ struct TodayView: View {
     .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
       dayChanged = Date()
     }
+  }
+
+  /// The page: the counter, then today's entries beneath it unless they have a
+  /// pane of their own beside it (ADR-0065).
+  ///
+  /// A List rather than a ScrollView so today's entries get native
+  /// swipe-to-delete. The counter sits in a chrome-less first section so the
+  /// screen still reads as one surface rather than a form.
+  private func todayList(includesDrinks: Bool) -> some View {
+    List {
+      counterSection
+
+      if includesDrinks && !isTodayUnreadable {
+        todaysDrinksSection
+      }
+    }
+    .modifier(TodayListChrome(failedRemovals: deletion.failedRemovals))
+  }
+
+  /// Today's entries in the pane beside the counter, on a wide window
+  /// (ADR-0065). The same section as under the counter, in a list of its own,
+  /// so its rows keep their swipes, taps and Undo exactly as they are there.
+  ///
+  /// A list takes its 20pt margin only at a window's edge, and this pane's
+  /// leading edge is the middle of the window: its rows started 0.3pt from it
+  /// (iPhone Duo simulator, 2026-12-10), where the calendar's and Trends'
+  /// panes, padded by `screenMargin`, start 20pt in. The padding gives it the
+  /// margin the window edge would.
+  private var drinksList: some View {
+    List {
+      if !isTodayUnreadable {
+        todaysDrinksSection
+      }
+    }
+    .modifier(TodayListChrome(failedRemovals: deletion.failedRemovals))
+    .safeAreaPadding(.leading, GlassTokens.Spacing.screenMargin)
+  }
+
+  private var counterSection: some View {
+    Section {
+      VStack(spacing: GlassTokens.Spacing.block) {
+        if isTodayUnreadable {
+          unreadableHero
+        } else {
+          counterHero
+          SessionPaceCard()
+        }
+      }
+      .padding(.top, GlassTokens.Spacing.tight)
+    }
+    .listRowBackground(Color.clear)
+    .listRowSeparator(.hidden)
+    .listRowInsets(EdgeInsets(
+      top: 0,
+      leading: GlassTokens.Spacing.screenMargin,
+      bottom: GlassTokens.Spacing.section,
+      trailing: GlassTokens.Spacing.screenMargin
+    ))
   }
 
   /// The foreground sweep — authorization refresh, Health backfill, Health
@@ -761,6 +794,22 @@ struct TodayView: View {
     }
   }
 
+}
+
+/// What Today's lists share, so the counter's list and the drinks' pane beside
+/// it on a wide window (ADR-0065) cannot drift apart.
+private struct TodayListChrome: ViewModifier {
+  let failedRemovals: Int
+
+  func body(content: Content) -> some View {
+    content
+      .listStyle(.plain)
+      // Rebuilt from the data after a removal that wrote nothing, whose swipe
+      // had already animated its row away (`DeletionCoordinator.failedRemovals`).
+      .id(failedRemovals)
+      .scrollContentBackground(.hidden)
+      .scrollBounceBehavior(.basedOnSize)
+  }
 }
 
 // `DrinkDraft`'s `Identifiable` conformance (which `.sheet(item:)` relies on)

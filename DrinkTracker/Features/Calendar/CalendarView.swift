@@ -77,27 +77,20 @@ struct CalendarView: View {
       if isUnreadable {
         UnreadableLogView()
       } else {
-        ScrollViewReader { proxy in
-          ScrollView {
-            VStack(spacing: GlassTokens.Spacing.section) {
-              periodPicker
-              switch period {
-              case .month: monthPage
-              case .year: yearPage
-              }
-            }
-            .screenMargin()
-            .padding(.vertical, GlassTokens.Spacing.section)
-            // On the padded stack, so the scroll lands on the page's own top
-            // and not 24pt into it.
-            .id(Self.pageTop)
-          }
-          // A switch, or a tapped month in Year, starts the new page at its
-          // top: the year runs a screen and a half, and opening December from
-          // the bottom of it would otherwise land below December's grid.
-          .onChange(of: period) { _, _ in
-            proxy.scrollTo(Self.pageTop, anchor: .top)
-          }
+        // The year's months and figures, built once for both panes when the
+        // page is split (`yearPage(_:part:)`).
+        let year = period == .year ? yearPageData : nil
+
+        // The grid beside its figures on a window wider than tall — iPhone Duo
+        // open or half open, iPad in landscape — where the month drawn across
+        // the whole width grew cells past 110pt and no longer fitted, and a
+        // half-open Duo's fold ran down its middle column (ADR-0065). In a
+        // tall window, every iPhone included, the page is the one scroll it
+        // always was.
+        SideBySidePage { isSideBySide in
+          pageScroll(year: year, includesFigures: !isSideBySide)
+        } secondary: {
+          figuresScroll(year: year)
         }
       }
 
@@ -600,9 +593,63 @@ struct CalendarView: View {
     }
   }
 
-  /// Month: the grid, its legend and tip, then the card and Share.
+  /// The page's one scroll: the switch, then the period's grid, and — unless
+  /// they have the pane beside it (ADR-0065) — its card and Share, and an
+  /// ended year's comparison, beneath.
+  private func pageScroll(year: YearPageData?, includesFigures: Bool) -> some View {
+    ScrollViewReader { proxy in
+      ScrollView {
+        VStack(spacing: GlassTokens.Spacing.section) {
+          periodPicker
+          switch period {
+          case .month:
+            monthPage(includesCard: includesFigures)
+          case .year:
+            if let year {
+              yearPage(year, part: includesFigures ? .whole : .months)
+            }
+          }
+        }
+        .screenMargin()
+        .padding(.vertical, GlassTokens.Spacing.section)
+        // On the padded stack, so the scroll lands on the page's own top
+        // and not 24pt into it.
+        .id(Self.pageTop)
+      }
+      // A switch, or a tapped month in Year, starts the new page at its
+      // top: the year runs a screen and a half, and opening December from
+      // the bottom of it would otherwise land below December's grid.
+      .onChange(of: period) { _, _ in
+        proxy.scrollTo(Self.pageTop, anchor: .top)
+      }
+    }
+  }
+
+  /// The pane beside the grid on a wide window (ADR-0065): the period's card
+  /// and Share, and an ended year's comparison. A new period starts it at its
+  /// top, as the switch starts the page beside it.
+  private func figuresScroll(year: YearPageData?) -> some View {
+    ScrollView {
+      VStack(spacing: GlassTokens.Spacing.section) {
+        switch period {
+        case .month:
+          monthCard
+        case .year:
+          if let year {
+            yearPage(year, part: .figures)
+          }
+        }
+      }
+      .screenMargin()
+      .padding(.vertical, GlassTokens.Spacing.section)
+    }
+    .id(period)
+  }
+
+  /// Month: the grid, its legend and tip, then — unless it has the pane beside
+  /// the grid — the card and Share.
   @ViewBuilder
-  private var monthPage: some View {
+  private func monthPage(includesCard: Bool) -> some View {
     monthHeader
     weekdayHeader
       .padding(.horizontal, -gridBleed)
@@ -610,7 +657,9 @@ struct CalendarView: View {
       .padding(.horizontal, -gridBleed)
     IntensityLegend()
     selectionHint
-    monthCard
+    if includesCard {
+      monthCard
+    }
   }
 
   /// The month's figures and the control that sends them, as one block: a
@@ -653,25 +702,40 @@ struct CalendarView: View {
     .calendarShareControl()
   }
 
-  /// Year: the twelve months of the anchor's year (`CalendarYearContent`).
-  /// The grids are built here, from the totals the month already reads, and
-  /// only while Year is shown.
-  private var yearPage: some View {
+  /// What the Year page draws: the anchor's twelve months and the year's
+  /// figures, built from the totals the month already reads, only while Year
+  /// is shown, and once per render for whichever panes show them.
+  private struct YearPageData {
+    let grids: [MonthGrid]
+    let summary: RecentSummary
+  }
+
+  private var yearPageData: YearPageData {
     let grids = TrendSummary.yearGrids(
       shownYear,
       totalsByDay: totalsByDay,
       alcoholFreeDays: markedDays,
       calendar: calendar
     )
-    return CalendarYearContent(
-      year: shownYear,
+    return YearPageData(
       grids: grids,
-      summary: TrendSummary.yearSummary(grids, through: today, calendar: calendar),
+      summary: TrendSummary.yearSummary(grids, through: today, calendar: calendar)
+    )
+  }
+
+  /// Year (`CalendarYearContent`): all of it in a tall window, or one of its
+  /// two halves in each pane of a wide one (ADR-0065).
+  private func yearPage(_ data: YearPageData, part: CalendarYearContent.Part) -> some View {
+    CalendarYearContent(
+      year: shownYear,
+      grids: data.grids,
+      summary: data.summary,
       today: today,
       isCurrentYear: CalendarNavigation.isCurrentYear(visibleMonth, today: today, calendar: calendar),
       onPreviousYear: { shiftYear(by: -1) },
       onNextYear: { shiftYear(by: 1) },
-      onOpenMonth: { month in openMonth(month) }
+      onOpenMonth: { month in openMonth(month) },
+      part: part
     )
   }
 

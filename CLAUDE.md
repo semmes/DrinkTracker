@@ -454,6 +454,12 @@ recommended: entries on a day, separate from the drinks, with an optional locati
 reader picks and an "Add spending" link on Today, all behind a switch that starts off, on
 1.7 at the earliest. Nothing is built, and the next step is the owner's: the requester's
 answers (the bullet "The spending plan's decisions are answered…").**
+**That night the app was made ready for iPhone Duo: Apple's resizability checklist found
+nothing to modernize and the closed Duo already worked, and on a window wider than tall
+Today, the calendar and Trends now put their two halves side by side, meeting at the Duo's
+fold, with every iPhone and the closed Duo pixel-identical (the bullet "Tallyist is ready
+for iPhone Duo…", ADR-0065). The App Store build must come from Xcode 27.1 or later to
+carry it.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6108,3 +6114,75 @@ Open items for v1.2:
   are answered. **Next, the owner's:** the six questions to the requester, and a look
   through support email, App Store reviews and Android feedback. Nothing is built until
   those answers are in.
+- **Tallyist is ready for iPhone Duo (2026-12-10; ADR-0065).** The owner asked for the
+  app to be made ready for the foldable iPhone iOS 27.1 introduced. **Apple's checklist
+  first:** the resizability skill Xcode exports (`app-resizability`), TN3192, "Preparing
+  your app for iPhone Duo" and "Designing for iPhone Duo" (read as JSON, the memory "Apple
+  docs read as JSON"). Nothing to modernize: a launch screen (`UILaunchScreen_Generation`),
+  all four iPad orientations, no `UIRequiresFullScreen`, and none of `UIScreen.main`,
+  interface orientation, the idiom, `UIApplicationDelegate` or hard-coded insets anywhere.
+  **Then the app on a throwaway iPhone Duo simulator** (iOS 27.2, the device runtime
+  `iOS-27-2-iPhone19-4`), seeded with sixteen weeks of drinks:
+  - **Closed** (outer display, 466 × 678pt, portrait): the system tab bar runs down the
+    trailing edge, History's ＋ joins it, every tab fits beside it. Turned sideways, the
+    outer display keeps the app portrait.
+  - **Open** (inner, 951 × 669pt): laid out in landscape although the iPhone orientation
+    is portrait only; turned upright (669 × 951) it lays out in portrait with the tab bar
+    along the bottom. Every page stretched; the calendar's cells passed 110pt and the
+    month no longer fitted.
+  - **Half open:** the fold is a 40pt division at 455.5–495.5pt (20pt either side of the
+    crease at 475.5, `GeometryProxy.reservedRegions`), active half open and inactive open,
+    at the same place, and it ran through Today's count tile.
+
+  **The owner chose side by side** over only moving things off the fold. On a window
+  wider than tall, Today puts the counter beside the day's drinks, the calendar its switch
+  and grid (or the twelve months) beside the card, Share and an ended year's comparison,
+  Trends its picker and chart beside every card under it. History and Settings stay one
+  list. `SideBySidePage` (`DesignSystem/`) is the container and `SideBySideLayout` (core,
+  ten tier-1 tests) its arithmetic: split only when wider than tall with both panes at
+  least 320pt; meet at the fold, folded or not, the fold's region as the gap; halves
+  without a fold (iPad landscape); otherwise `primary(false)`, the page as it was. iOS 27.1
+  and later only, and compiled only with Swift 6.4.1 or later (`#if compiler(>=6.4.1)`):
+  **CI's runner has Xcode 26.6 and the iOS 26.5 SDK**, so CI compiles and tests the
+  fallback only, and the split was verified locally with Xcode 27.2. No string, catalog,
+  schema, CloudKit, setting, project-file or privacy change; the iPhone stays portrait only.
+  **Not `ArrangementView`**, which was built first and is what Apple names: after the Duo
+  went from closed straight to half open it kept an even split through the fold while the
+  Settings app's split view moved to it, recreating it changed nothing, and a geometry
+  reader inside the safe area saw no fold at all there while one ignoring it did. So the
+  fold comes from a reader that ignores the safe area and the size from a
+  `GeometryReader` in the layout pass (`onGeometryChange` reported the page as 867 × 0).
+  **Verified:** 464 domain tests under both SwiftPM build systems, nothing slow at 25ms;
+  134 integration tests on a throwaway iPhone 17 Pro; the CI-form iOS build, whose only
+  warnings in changed files are TrendsView's four existing `Text +`; and a scratch copy
+  with the split compiled out (`#if compiler(>=99)`), the path CI's Xcode takes, built
+  with the same four. **Before against after on that iPhone 17 Pro, same seed, clock
+  pinned:** Today and the Year page 0 pixels, the calendar 2 pixels by one level, Trends
+  63 by at most two (the cards' shadows and the tab bar's glass edge, scattered single
+  pixels); the Duo closed, Today 0 pixels. On the Duo: half open and open give one layout
+  (455.5 | 40 | 371.5), the calendar's month fits whole in its pane, the Year page and
+  Trends split, the upright inner display and the closed Duo show the whole page. **One
+  render found a margin missing:** Today's drinks list began 0.3pt from the fold's side of
+  its pane, because a list takes its 20pt margin only at a window's edge. It is padded by
+  `screenMargin` there, and its first text now starts 21.2pt into the pane against 21.0pt
+  from the closed Duo's edge; its other edge runs to the tab bar's strip, as on the closed
+  Duo. Today on the iPhone and on the closed Duo were compared again after it, 0 pixels.
+  **Not verified:** hardware; an iPad; dark mode and accessibility sizes in the panes
+  (layout only, colours untouched); VoiceOver; sheets over a split page; right to left
+  (the app has no right-to-left language). **Costs, in the ADR:** a window that turns from tall to wide rebuilds
+  the page, so scrolls start at the top; Today's trailing pane is blank on an empty day;
+  History's and Settings' lists still cross the fold half open; iPad in landscape splits
+  too, unseen. **Simulator traps:** `simctl io <duo> screenshot` needs `--display=1` (outer)
+  or `3` (inner); the tool's `set_posture` drives closed, half open (with an angle) and
+  open, and `rotate` turns the inner display upright; **closed straight to half open
+  leaves SwiftUI's geometry stale** (a 669pt bottom inset, the page 867 × 0) until the next
+  layout such as a tab switch, so that transition renders the whole page; stepping the
+  angle from closed flipped between the two displays. A probe that draws
+  `reservedRegions(kind: .division, options: .includeInactive)` in an overlay ignoring the
+  safe area is the fastest way to see the fold. **Open, the owner's:** the Xcode Cloud
+  workflow's Xcode version (App Store Connect → the workflow → Environment), which must be
+  27.1 or later for the build to carry this, and per Apple 27 or later for the app to use
+  the Duo's whole screen; whether What's New (1.6) mentions the Duo; a line for Today's
+  empty pane; History and Settings on the inner display; a look on an iPad. **ADR-0065
+  was the number the spending plan had named as next** (the bullet "The spending plan's
+  decisions are answered…", merged while this was in review); the plan now says 0066.

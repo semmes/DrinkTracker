@@ -368,7 +368,15 @@ under an empty one (ADR-0040's 2026-12-10 amendment). Today carries no chrome
 of its own.
 The bar is the system's: it takes the accessibility sizes, the VoiceOver
 traits and the iPad form from iOS rather than drawing them, and it neither
-minimises on scroll nor carries a badge.
+minimises on scroll nor carries a badge. On iPhone Duo closed it runs down the
+side, as every system bar there does.
+
+On a window wider than tall — iPhone Duo open or half open, iPad in landscape,
+on iOS 27.1 and later — Today, the calendar and Trends put their two halves
+side by side: the counter beside the day's drinks, the month beside its card,
+the chart beside its cards, the panes meeting at the Duo's fold
+([ADR-0065](docs/decisions/0065-a-wide-window-puts-a-pages-two-halves-side-by-side.md)).
+Every iPhone, and the Duo closed, keeps the one page it always had.
 
 ## Count-first logging
 

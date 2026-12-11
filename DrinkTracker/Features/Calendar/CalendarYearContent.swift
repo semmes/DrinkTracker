@@ -28,6 +28,20 @@ struct CalendarYearContent: View {
   let onNextYear: () -> Void
   let onOpenMonth: (Date) -> Void
 
+  /// The whole page, one half above the other, in a tall window; one half in
+  /// each pane of a wide one, the months beside the figures (ADR-0065).
+  var part: Part = .whole
+
+  enum Part {
+    /// The header, the twelve months, the legend and the note on blank days,
+    /// then the card, Share and an ended year's comparison.
+    case whole
+    /// The header, the twelve months, the legend and the note.
+    case months
+    /// The card, Share and an ended year's comparison.
+    case figures
+  }
+
   @Environment(AppSettings.self) private var settings
   @Environment(\.colorScheme) private var colorScheme
 
@@ -38,34 +52,38 @@ struct CalendarYearContent: View {
 
   var body: some View {
     VStack(spacing: GlassTokens.Spacing.section) {
-      yearHeader
-      monthsGrid
-      IntensityLegend(isCompact: true)
+      if part != .figures {
+        yearHeader
+        monthsGrid
+        IntensityLegend(isCompact: true)
 
-      // A year grid that is mostly blank looks like a year of not drinking.
-      // At these sizes the legend's "Not logged" swatch needs the words, and
-      // the card below names how many days that is.
-      Text("Blank days are days without a record, not days without alcohol.")
-        .font(.caption)
-        .foregroundStyle(.secondaryInk)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-
-      VStack(spacing: GlassTokens.Spacing.regular) {
-        RecentSummaryCard(
-          summary: summary,
-          region: settings.effectiveRegion,
-          heading: .year(year, isClipped: summary.dayCount < yearDayCount)
-        )
-        shareControl
+        // A year grid that is mostly blank looks like a year of not drinking.
+        // At these sizes the legend's "Not logged" swatch needs the words, and
+        // the card below names how many days that is.
+        Text("Blank days are days without a record, not days without alcohol.")
+          .font(.caption)
+          .foregroundStyle(.secondaryInk)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .fixedSize(horizontal: false, vertical: true)
       }
 
-      // A year that has ended, with a record, is compared to the same
-      // published distribution as Trends, by the same rule, in the same
-      // words (ADR-0030). Never for the year in progress: its weekly average
-      // would be a partial year's, and Trends already covers that window.
-      if isReviewable {
-        YearComparisonCard(year: year, summary: summary, region: settings.effectiveRegion)
+      if part != .months {
+        VStack(spacing: GlassTokens.Spacing.regular) {
+          RecentSummaryCard(
+            summary: summary,
+            region: settings.effectiveRegion,
+            heading: .year(year, isClipped: summary.dayCount < yearDayCount)
+          )
+          shareControl
+        }
+
+        // A year that has ended, with a record, is compared to the same
+        // published distribution as Trends, by the same rule, in the same
+        // words (ADR-0030). Never for the year in progress: its weekly average
+        // would be a partial year's, and Trends already covers that window.
+        if isReviewable {
+          YearComparisonCard(year: year, summary: summary, region: settings.effectiveRegion)
+        }
       }
     }
   }
