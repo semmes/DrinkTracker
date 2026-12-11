@@ -449,6 +449,11 @@ the control on a passcode-locked phone.**
 **That evening the Lock Screen's inline line took the card's words, "No alcohol today", at
 the owner's word, so the Lock Screen's two marked-day texts match (the bullet "The inline
 line says "No alcohol today"…", ADR-0061's second amendment of the day).**
+**The same evening the owner answered the spending plan's twelve decisions, nine as
+recommended: entries on a day, separate from the drinks, with an optional location tag the
+reader picks and an "Add spending" link on Today, all behind a switch that starts off, on
+1.7 at the earliest. Nothing is built, and the next step is the owner's: the requester's
+answers (the bullet "The spending plan's decisions are answered…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6080,3 +6085,26 @@ Open items for v1.2:
     were not run locally, since nothing they compile changed; CI runs both.
   - **Not rendered:** the SE and the iPad mini (whose slots held the longer words whole),
     VoiceOver, hardware.
+- **The spending plan's decisions are answered (2026-12-10; records only).** Asked in four
+  batches, each option with its cost, the owner answered all twelve in
+  `docs/tallyist-spending-plan.md`'s "Decisions this plan needs", nine as recommended:
+  spending entries on a day, separate from the drinks; no budget; shown on Trends (one card
+  following the range's window), in the day sheet and in History, with the calendar's
+  cards left to the design; currency per entry, never converted; "Track spending" off by
+  default, per device; never on a share image; a second CSV file in the export; the
+  contract's draft PR in Phase 1; and 1.7 or later, since 1.6 is the Lock Screen widget's
+  train and its release text has landed. **Three differ from the plan.** Decision 0 starts
+  narrower: the owner sends the requester the six questions and looks for the same request
+  elsewhere first, and the session work (two devices on one iCloud account, a scratch V3
+  build, the design) runs only if the answers justify it. **A manual location tag is in
+  the first version**, optional with no default, so untagged money is its own line on
+  Trends and nothing infers a tag; Phase 0's design draws its labels once the requester has
+  answered; never GPS or a venue name; its own ADR. And **Today gains an "Add spending"
+  link** under "Add specific", drawn only while the switch is on. The answers are a dated
+  block at the end of that section, which also corrects what went stale since 2026-12-07
+  (the next free ADR is 0065; the Lock Screen widget and its control are built; the
+  calendar's card is now the Month and Year pages' cards). The plan's status, summary,
+  architecture, phases and testing table follow the answers, and PRD §8's row says they
+  are answered. **Next, the owner's:** the six questions to the requester, and a look
+  through support email, App Store reviews and Android feedback. Nothing is built until
+  those answers are in.
