@@ -446,7 +446,15 @@ widget and the control, and says the control logs on a locked device; the suppor
 What's New (1.6), reviewer notes (1.6) and the 1.6 spec's claims table follow (the bullet
 "The Lock Screen's Phase 4: the release text…"). Before 1.6 is submitted, the owner checks
 the control on a passcode-locked phone.**
-**The same day the app was made ready for iPhone Duo: Apple's resizability checklist found
+**That evening the Lock Screen's inline line took the card's words, "No alcohol today", at
+the owner's word, so the Lock Screen's two marked-day texts match (the bullet "The inline
+line says "No alcohol today"…", ADR-0061's second amendment of the day).**
+**The same evening the owner answered the spending plan's twelve decisions, nine as
+recommended: entries on a day, separate from the drinks, with an optional location tag the
+reader picks and an "Add spending" link on Today, all behind a switch that starts off, on
+1.7 at the earliest. Nothing is built, and the next step is the owner's: the requester's
+answers (the bullet "The spending plan's decisions are answered…").**
+**That night the app was made ready for iPhone Duo: Apple's resizability checklist found
 nothing to modernize and the closed Duo already worked, and on a window wider than tall
 Today, the calendar and Trends now put their two halves side by side, meeting at the Duo's
 fold, with every iPhone and the closed Duo pixel-identical (the bullet "Tallyist is ready
@@ -5989,7 +5997,8 @@ Open items for v1.2:
       the iPad mini, on four lines.
     - The inline line keeps "Recorded as no alcohol" (Phase 0's choice), so the Lock Screen's
       two marked-day texts now differ. Bringing it, or the watch card, in line is one line
-      each and the owner's call; ADR-0061's reopen names both.
+      each and the owner's call; ADR-0061's reopen names both. *(The inline line matched
+      the same evening: the bullet "The inline line says "No alcohol today"…".)*
     - Widget catalog 40 → 41, synced and diffed (one in, none out); the complication catalog
       is unchanged. Copy review entry the same day.
   - **Verified:** 442 domain tests under both build systems, a new `LockScreenCardTests`
@@ -6062,6 +6071,49 @@ Open items for v1.2:
     stale; the Lock Screen widget's gallery description, "See today's count and log a
     drink in one tap." (the Home Screen widget's key), shows for its circle and inline line
     too, which have no ＋; and What's New and the notes are to paste.
+- **The inline line says "No alcohol today" (2026-12-10; ADR-0061's second amendment of the
+  day).** The owner, on the two marked-day texts the card's change left apart: *"Let's match
+  them."*
+  - `.lockScreen` passes the card's words as `inlineMarker` too, so on a day recorded as no
+    alcohol the inline line draws and speaks "No alcohol today" beside the no-alcohol
+    glyph. One argument. The watch's `.face` keeps "Recorded as no alcohol today" on every
+    family.
+  - The words are shorter than "Recorded as no alcohol" (127.7pt against 177.6 at 17pt,
+    CoreText), so they fit wherever that was rendered whole: the 17 Pro, the SE and the
+    iPad mini in Phase 1.
+  - Widget catalog 41 → 40 ("Recorded as no alcohol" out, none in), synced from a fresh full
+    generic build's x86_64 strings data into a scratch copy and diffed; the app catalog came
+    out byte-identical. Copy review, 2026-12-10.
+  - **Verified:** the CI-form generic iOS build and a signed Release simulator build, no
+    warning in the changed file. Rendered on a throwaway iPhone 18 Pro Max on iOS 27.2, the
+    inline widget placed by taps over a seeded store with today recorded as no alcohol: the
+    Lock Screen reads "Thu 10 · No alcohol today", whole. The domain and integration tests
+    were not run locally, since nothing they compile changed; CI runs both.
+  - **Not rendered:** the SE and the iPad mini (whose slots held the longer words whole),
+    VoiceOver, hardware.
+- **The spending plan's decisions are answered (2026-12-10; records only).** Asked in four
+  batches, each option with its cost, the owner answered all twelve in
+  `docs/tallyist-spending-plan.md`'s "Decisions this plan needs", nine as recommended:
+  spending entries on a day, separate from the drinks; no budget; shown on Trends (one card
+  following the range's window), in the day sheet and in History, with the calendar's
+  cards left to the design; currency per entry, never converted; "Track spending" off by
+  default, per device; never on a share image; a second CSV file in the export; the
+  contract's draft PR in Phase 1; and 1.7 or later, since 1.6 is the Lock Screen widget's
+  train and its release text has landed. **Three differ from the plan.** Decision 0 starts
+  narrower: the owner sends the requester the six questions and looks for the same request
+  elsewhere first, and the session work (two devices on one iCloud account, a scratch V3
+  build, the design) runs only if the answers justify it. **A manual location tag is in
+  the first version**, optional with no default, so untagged money is its own line on
+  Trends and nothing infers a tag; Phase 0's design draws its labels once the requester has
+  answered; never GPS or a venue name; its own ADR. And **Today gains an "Add spending"
+  link** under "Add specific", drawn only while the switch is on. The answers are a dated
+  block at the end of that section, which also corrects what went stale since 2026-12-07
+  (the next free ADR is 0065; the Lock Screen widget and its control are built; the
+  calendar's card is now the Month and Year pages' cards). The plan's status, summary,
+  architecture, phases and testing table follow the answers, and PRD §8's row says they
+  are answered. **Next, the owner's:** the six questions to the requester, and a look
+  through support email, App Store reviews and Android feedback. Nothing is built until
+  those answers are in.
 - **Tallyist is ready for iPhone Duo (2026-12-10; ADR-0065).** The owner asked for the
   app to be made ready for the foldable iPhone iOS 27.1 introduced. **Apple's checklist
   first:** the resizability skill Xcode exports (`app-resizability`), TN3192, "Preparing
@@ -6131,4 +6183,6 @@ Open items for v1.2:
   workflow's Xcode version (App Store Connect → the workflow → Environment), which must be
   27.1 or later for the build to carry this, and per Apple 27 or later for the app to use
   the Duo's whole screen; whether What's New (1.6) mentions the Duo; a line for Today's
-  empty pane; History and Settings on the inner display; a look on an iPad.
+  empty pane; History and Settings on the inner display; a look on an iPad. **ADR-0065
+  was the number the spending plan had named as next** (the bullet "The spending plan's
+  decisions are answered…", merged while this was in review); the plan now says 0066.
