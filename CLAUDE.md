@@ -460,6 +460,9 @@ Today, the calendar and Trends now put their two halves side by side, meeting at
 fold, with every iPhone and the closed Duo pixel-identical (the bullet "Tallyist is ready
 for iPhone Duo…", ADR-0065). The App Store build must come from Xcode 27.1 or later to
 carry it.**
+**Later that night a split page stopped losing its title when its right pane scrolled: on
+the Duo the system minimizes the navigation bar on scroll, which had moved the other pane
+58pt (the bullet "A split page keeps its title…", ADR-0065's amendment).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6186,3 +6189,42 @@ Open items for v1.2:
   empty pane; History and Settings on the inner display; a look on an iPad. **ADR-0065
   was the number the spending plan had named as next** (the bullet "The spending plan's
   decisions are answered…", merged while this was in review); the plan now says 0066.
+- **A split page keeps its title (2026-12-10; ADR-0065's amendment).** On the open Duo,
+  Trends lost its title once its right pane had scrolled, and the owner asked for it to
+  be looked into. **The cause is iOS 27's bar minimization.** Measured on a
+  throwaway iPhone Duo simulator (iOS 27.2) with a scratch build that chose the behaviour
+  at launch:
+  - The navigation bar minimizes when the scroll view it follows scrolls down, and
+    returns when that scroll view scrolls up, mid-content.
+  - Apple documents the default, `.automatic`, as minimizing only "when the view has a
+    searchable using the toolbarPrincipal placement". Tallyist has none, and History's bar
+    minimized too.
+  - It follows the trailing pane alone. The calendar's Year page, scrolled in its left
+    pane, kept its bar.
+  - The safe area follows the bar, so Trends' chart, which had not scrolled, moved 58.0pt
+    up.
+
+  **What shipped:** `SideBySidePage` applies
+  `.toolbarMinimizationBehavior(.never, for: .navigationBar)` to the split, and nowhere
+  else. `arranged(in:)` moved inside the `#if compiler(>=6.4.1)` block, because the
+  modifier is iOS 27 API. Whole pages keep the system's behaviour, History's and
+  Settings' among them; pinning theirs too is the same modifier and the owner's call.
+  **The API's name:** the iOS 27.2 SDK and Apple's documentation have
+  `toolbarMinimizationBehavior(_:for:)`, `toolbarMinimizationSafeAreaAdjustment(_:for:)`
+  and `toolbarMinimizationRestoration(_:for:)`. The SwiftUI skill Xcode exports names it
+  `toolbarMinimizeBehavior`, which the SDK does not have; check the SDK's
+  `.swiftinterface` before trusting a skill's spelling. **Verified (Xcode 27.2):**
+  - With the fix, the chart moved 0.0pt when Trends' cards scrolled, and the title
+    shrank to its small size in the bar.
+  - Before any scroll, the fix matched the build without it: Today and the calendar
+    open, and Today closed, pixel-identical; Trends within 2 pixels by one level.
+  - Builds: the signed Debug build for the Duo; the CI-form iOS build; and a copy with
+    the split compiled out (`#if compiler(>=99)`), the path CI takes. Only TrendsView's
+    four existing `Text +` warnings.
+  - Not run: the domain and integration tests, since nothing they compile changed (CI
+    runs both).
+
+  **Not verified:** hardware; iPad in landscape, where the split also applies;
+  VoiceOver. **Tooling:** how far a pane moved between two frames comes from its rows.
+  Sum each pixel row across the pane's columns in both frames, and find the vertical
+  offset with the least difference. It gave the 58.0 and 0.0pt above to the point.
