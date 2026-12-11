@@ -130,3 +130,44 @@ accepting its even split when the Duo is flat. If the owner wants the panes for
 History or Settings, or a line for Today's empty pane, they are additions to
 this container. If Apple requires every orientation for a resizable scene, the
 iPhone's orientations follow, and these layouts already handle a wide window.
+
+## Amendment, 2026-12-10: a split page keeps its title
+
+On the open Duo, Trends lost its title once its right pane had scrolled, and
+the owner asked for it to be looked into. Measured on a throwaway iPhone Duo
+simulator (iOS 27.2) with a scratch build that chose the bar's behaviour at
+launch:
+
+- **The navigation bar minimizes.** iOS 27's `toolbarMinimizationBehavior`
+  takes the bar away when the scroll view it follows scrolls down and brings
+  it back when that scroll view scrolls up again. Apple documents the default,
+  `.automatic`, as "By default, navigation bars on iOS will minimize when the
+  view has a searchable using the toolbarPrincipal placement". Tallyist has no
+  searchable, and History's bar minimized as well.
+- **It follows the trailing pane alone.** Scrolling Trends' cards minimized the
+  bar; scrolling the calendar's twelve months in the leading pane left it in
+  place.
+- **The other pane moved with it.** "By default, the safe area adjusts as bars
+  minimize" (Apple), so the chart, which had not scrolled, moved 58.0pt up
+  when the cards scrolled.
+
+**A split page asks for `.never`.** `SideBySidePage` puts
+`.toolbarMinimizationBehavior(.never, for: .navigationBar)` on the two panes
+and nowhere else. With it the chart moved 0.0pt, the title shrank to its small
+size in the bar, and the unscrolled pages were the build before's: Today and
+the calendar pixel-identical, Trends within 2 pixels by one level. The
+modifier is iOS 27 API, so it is compiled with the split and applied only where
+the page splits. Every tall window, the Duo closed included, and CI's Xcode
+26.6 build are unchanged.
+
+**A whole page keeps the system's behaviour**, History's and Settings' among
+them on the Duo. Their content is one scroll view, so a minimizing bar moves
+only what scrolled. If the owner wants their titles to stay too, the same
+modifier on those lists does it. If `.automatic` comes to behave as documented,
+this modifier changes nothing and can go.
+
+The name, for the next session: the iOS 27.2 SDK and Apple's documentation call
+it `toolbarMinimizationBehavior(_:for:)`, beside
+`toolbarMinimizationSafeAreaAdjustment(_:for:)` and
+`toolbarMinimizationRestoration(_:for:)`. The SwiftUI skill Xcode exports calls
+it `toolbarMinimizeBehavior`, a name the SDK does not have.

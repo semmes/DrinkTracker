@@ -32,6 +32,17 @@ import SwiftUI
 /// folded, as Apple's ReservedRegion documentation advises, so opening and
 /// folding the Duo move nothing on the page.
 ///
+/// A split page keeps its navigation bar. On iPhone Duo's inner display the
+/// bar minimizes when a scroll view scrolls down and comes back when it
+/// scrolls up, though the page has no searchable, which is what Apple
+/// documents `.automatic` minimizing for. The bar follows the trailing pane's
+/// scroll view alone (scrolling the calendar's twelve months left it in
+/// place), so scrolling Trends' cards took the title away and moved the chart,
+/// which had not scrolled, 58pt up with the safe area (iPhone Duo simulator,
+/// iOS 27.2, 2026-12-10). A split page asks for `.never`, and the title then
+/// shrinks in place, as it does on iPhone. A whole page keeps the system's
+/// behaviour, History's and Settings' among them.
+///
 /// Compiled only with the Xcode 27.1 SDK or later, the first with reserved
 /// regions, and used only on iOS 27.1 or later. CI's runner has Xcode 26.6 and
 /// the iOS 26.5 SDK (2026-12-10), and any such build draws `primary(false)`
@@ -79,6 +90,8 @@ struct SideBySidePage<Primary: View, Secondary: View>: View {
     #endif
   }
 
+  #if compiler(>=6.4.1)
+  @available(iOS 27.1, *)
   @ViewBuilder
   private func arranged(in size: CGSize) -> some View {
     if let columns = SideBySideLayout.columns(
@@ -95,10 +108,14 @@ struct SideBySidePage<Primary: View, Secondary: View>: View {
         secondary()
           .frame(width: CGFloat(columns.trailing))
       }
+      // Minimizing the bar moves both panes when only one has scrolled (see
+      // the type's comment).
+      .toolbarMinimizationBehavior(.never, for: .navigationBar)
     } else {
       primary(false)
     }
   }
+  #endif
 }
 
 /// The page's coordinate space, in which `FoldReader` reports the fold: zero
