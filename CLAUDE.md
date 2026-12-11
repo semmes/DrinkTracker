@@ -446,6 +446,9 @@ widget and the control, and says the control logs on a locked device; the suppor
 What's New (1.6), reviewer notes (1.6) and the 1.6 spec's claims table follow (the bullet
 "The Lock Screen's Phase 4: the release text…"). Before 1.6 is submitted, the owner checks
 the control on a passcode-locked phone.**
+**That evening the Lock Screen's inline line took the card's words, "No alcohol today", at
+the owner's word, so the Lock Screen's two marked-day texts match (the bullet "The inline
+line says "No alcohol today"…", ADR-0061's second amendment of the day).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5983,7 +5986,8 @@ Open items for v1.2:
       the iPad mini, on four lines.
     - The inline line keeps "Recorded as no alcohol" (Phase 0's choice), so the Lock Screen's
       two marked-day texts now differ. Bringing it, or the watch card, in line is one line
-      each and the owner's call; ADR-0061's reopen names both.
+      each and the owner's call; ADR-0061's reopen names both. *(The inline line matched
+      the same evening: the bullet "The inline line says "No alcohol today"…".)*
     - Widget catalog 40 → 41, synced and diffed (one in, none out); the complication catalog
       is unchanged. Copy review entry the same day.
   - **Verified:** 442 domain tests under both build systems, a new `LockScreenCardTests`
@@ -6056,3 +6060,23 @@ Open items for v1.2:
     stale; the Lock Screen widget's gallery description, "See today's count and log a
     drink in one tap." (the Home Screen widget's key), shows for its circle and inline line
     too, which have no ＋; and What's New and the notes are to paste.
+- **The inline line says "No alcohol today" (2026-12-10; ADR-0061's second amendment of the
+  day).** The owner, on the two marked-day texts the card's change left apart: *"Let's match
+  them."*
+  - `.lockScreen` passes the card's words as `inlineMarker` too, so on a day recorded as no
+    alcohol the inline line draws and speaks "No alcohol today" beside the no-alcohol
+    glyph. One argument. The watch's `.face` keeps "Recorded as no alcohol today" on every
+    family.
+  - The words are shorter than "Recorded as no alcohol" (127.7pt against 177.6 at 17pt,
+    CoreText), so they fit wherever that was rendered whole: the 17 Pro, the SE and the
+    iPad mini in Phase 1.
+  - Widget catalog 41 → 40 ("Recorded as no alcohol" out, none in), synced from a fresh full
+    generic build's x86_64 strings data into a scratch copy and diffed; the app catalog came
+    out byte-identical. Copy review, 2026-12-10.
+  - **Verified:** the CI-form generic iOS build and a signed Release simulator build, no
+    warning in the changed file. Rendered on a throwaway iPhone 18 Pro Max on iOS 27.2, the
+    inline widget placed by taps over a seeded store with today recorded as no alcohol: the
+    Lock Screen reads "Thu 10 · No alcohol today", whole. The domain and integration tests
+    were not run locally, since nothing they compile changed; CI runs both.
+  - **Not rendered:** the SE and the iPad mini (whose slots held the longer words whole),
+    VoiceOver, hardware.

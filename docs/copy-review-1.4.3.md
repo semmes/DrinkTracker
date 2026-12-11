@@ -3079,3 +3079,20 @@ before merging checked each claim against the code; its corrections are folded i
   control's intent runs on a locked phone. The first draft said the control "removes
   nothing"; it removes no drink, but on a day recorded as no alcohol its drink replaces
   that record, as every plus does, and the notes now say so. Pass.
+
+## 2026-12-10 — The Lock Screen's inline line takes the card's words (ADR-0061's amendment)
+
+No new string: the inline line now uses words this review passed earlier the same day.
+
+- **"No alcohol today"** replaces "Recorded as no alcohol" on the Lock Screen's inline
+  line, beside the no-alcohol glyph, on a day the reader recorded as no alcohol, and is
+  what the line speaks then. The owner asked for the line and the card to match. The line
+  sits beside the system's date, so "today" repeats the day; Phase 0 dropped the word only
+  because the longer sentence ran out of room there. These three words are shorter than
+  the ones they replace and are drawn whole ("Thu 10 · No alcohol today"). A day with
+  nothing logged still shows its count and "drinks today", so the line never says "no
+  alcohol" about a day the reader did not record. No exclamation mark, no em dash. Pass.
+- **Retired:** "Recorded as no alcohol" from the widget catalog. The app's day sheet and
+  Trends keep their own key with the same words.
+- **Unchanged, by scope:** the watch's inline line, corner and card keep "Recorded as no
+  alcohol today".
