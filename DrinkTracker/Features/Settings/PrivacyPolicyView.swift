@@ -81,10 +81,12 @@ struct PrivacyPolicyView: View {
           iPhone or iPad, if you allow it there, the next time you open it after \
           they have synced.
 
-          Widgets and complications: the home-screen widget shares the app's \
-          storage on the same iPhone or iPad, and the watch complications share the \
-          watch app's storage on your watch. Nothing about that sharing leaves the \
-          device.
+          Widgets, the control and complications: the Home Screen and Lock Screen \
+          widgets and the "Log a drink" control share the app's storage on the same \
+          iPhone or iPad, and the watch complications share the watch app's storage \
+          on your watch. Nothing about that sharing leaves the device. The control \
+          can add a drink while your device is locked, so anyone holding your device \
+          can add one to your log; removing a drink needs it unlocked.
 
           Export and sharing: Settings → Export log turns your whole record \
           into a CSV file, and the calendar can render a month or a year as \
@@ -156,7 +158,7 @@ struct PrivacyPolicyView: View {
         VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
           Link("Read this policy online", destination: Self.hostedURL)
             .font(.body)
-          Text("Last updated September 26, 2026.")
+          Text("Last updated December 10, 2026.")
             .font(.caption)
             .foregroundStyle(.secondaryInk)
         }

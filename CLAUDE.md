@@ -441,6 +441,11 @@ followed as 3.0.0 (the bullet "The calendar shows a month or a year…", ADR-006
 for one change, which shipped and passed on their phone: the Lock Screen card's no-alcohol
 sentence reads "No alcohol today" (the bullet "The Lock Screen card says "No alcohol
 today"…", ADR-0061's amendment). Phase 4, the release, is next.**
+**The same day Phase 4's release text landed: the privacy policy names the Lock Screen
+widget and the control, and says the control logs on a locked device; the support page,
+What's New (1.6), reviewer notes (1.6) and the 1.6 spec's claims table follow (the bullet
+"The Lock Screen's Phase 4: the release text…"). Before 1.6 is submitted, the owner checks
+the control on a passcode-locked phone.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -5997,3 +6002,57 @@ Open items for v1.2:
     seconds after a boot, so wait and retry. A simulator build's catalog sync drops the watch
     catalogs' Siri phrase key, which only a device build extracts, so it is not a change to
     commit.
+- **The Lock Screen's Phase 4: the release text (2026-12-10).** The plan's last phase:
+  what 1.6 says to readers and to App Review about the Lock Screen widget, the control and
+  the widgets' −.
+  - **Privacy policy** (three copies; the two in-repo ones dated December 10, 2026, and the
+    mirror publishes the third on merge): "Widgets and complications" became "Widgets, the
+    control and complications". It names the Home Screen and Lock Screen widgets and the
+    "Log a drink" control, and adds "The control can add a drink while your device is
+    locked, so anyone holding your device can add one to your log; removing a drink needs
+    it unlocked." The app's copy swaps two catalog keys, both marked not to translate
+    (401 app keys, 559 in all). `mirror_docs.py render-all` passes, so the website's two
+    web-only lines are untouched.
+  - **Support page:** "How do I log a drink?" and "How do I fix a mistake?" name the Lock
+    Screen widget, the control and the widgets' −, each "From version 1.6", which comes
+    out when 1.6 is live (the listing's reminder, which says to capitalize the next word).
+    Still 22 questions.
+  - **Listing:** What's New (1.6), 686 characters in the owner's register; Reviewer notes
+    (1.6), 2,371 bytes of ASCII; the base description's widget line; "For 1.6
+    specifically". The calendar's Month | Year switch (ADR-0064) is in both, being on the
+    same train.
+  - **The 1.6 spec's claims table**, seventeen claims, each with where it is true. Nothing
+    Apple sees changed since 1.5's code (36ec5e6): no entitlement, privacy manifest,
+    Info.plist or package diff, and the project file's other changes are two files moved
+    into `Shared/` (each a member of the iOS widget extension and the watch complication)
+    and `MARKETING_VERSION`. App Privacy stays Data Not Collected.
+  - design-system gains a Lock Screen widget row and a control row beside the complication
+    rows; the README's layout, App Group, Siri and "Not built" sections and PRD invariant 1
+    name the new surfaces; the copy review has the entry.
+  - **Reviewed before merging** by an adversarial pass over every claim against the code;
+    nothing blocking, and two facts corrected. The control "removes nothing" was false: on
+    a day recorded as no alcohol its drink replaces that record, as every ＋ does
+    (`saveOrThrow`), so the notes say so. "Remove those in the app", for a drink the −
+    will not take, was wrong for a drink read from Health: the app cannot remove an
+    import, and Today's − skips it and removes the newest Tallyist drink. The support page
+    now follows its own answer on deleting data. The review also widened the checks before
+    submitting (the Action button, a tap in Control Center from a locked phone, and what
+    follows if a locked phone shows the count), added What's New's small-widget and
+    calendar-card sentences, added the claims the table lacked, and removed two stale
+    sentences: the README's "Same entry a widget tap makes", wrong since ADR-0023, and
+    `LogDrinkControl`'s "the one route that logs without unlocking". Siri's App Shortcuts
+    declare no policy either, and whether Siri runs them on a locked phone was not checked.
+  - **Verified:** the policy dates agree, the mirror renders, the CI-form iOS build passes,
+    and the app catalog sync from that build moved exactly the two keys (the later edits
+    change no string). No test tier reaches the policy screen or the documents, so CI's
+    `policy-copies` and `published-docs` jobs are the remaining checks.
+  - **Published ahead of 1.6:** the policy and the support page go live on merge, so until
+    1.6 ships the policy describes a control and a Lock Screen widget that 1.5 lacks
+    (ADR-0024's publish-ahead cost, as with 1.4's in ADR-0054).
+  - **Open, the owner's, before submitting:** on a passcode-locked phone, the control's
+    press-and-hold on the Lock Screen, the Action button locked and unlocked, a tap in
+    Control Center, and what a locked phone shows. If it shows today's count anywhere, the
+    policy and the support page need a sentence first. Also: the calendar screenshots are
+    stale; the Lock Screen widget's gallery description, "See today's count and log a
+    drink in one tap." (the Home Screen widget's key), shows for its circle and inline line
+    too, which have no ＋; and What's New and the notes are to paste.

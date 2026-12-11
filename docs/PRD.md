@@ -19,7 +19,7 @@ this document exists to fix.
 
 Everything follows from the word *accurate*. Friction produces under-logging, and
 under-logging makes the answer a lie. That is why logging is one tap on Today's
-counter and one from the widget, why every control in the drink sheet is optional
+counter and one from a widget or the control, why every control in the drink sheet is optional
 refinement rather than a gate, and why corrections are as cheap as the original log.
 
 **What it refuses to be**, and where each refusal is currently upheld:
@@ -45,7 +45,7 @@ prompted it.
 The rules a change must not break. Each one's failure mode is stated because most of
 them fail *silently* — that is precisely why they are written down.
 
-**1. The fast path is one tap in the app, one from the widget.**
+**1. The fast path is one tap in the app, one tap or press from a widget or the control.**
 `TodayView`'s counter acts on the log directly: plus records a seeded drink, minus
 removes the most recent (undoable). The typed path is one "Add specific" link —
 in the Logged-today heading, or under the counter on a day with nothing in it
@@ -60,6 +60,9 @@ invariant true for the widget (ADR-0034).
 `QuickLogWidget`'s ＋ runs `LogOneDrinkIntent`, the counter's mirror: the same seed
 rule, read from the App Group, so one tap cannot mean different things in the
 widget and the app ([ADR-0023](decisions/0023-the-counter-can-log-an-untyped-standard-drink.md)).
+The Lock Screen widget's ＋ and the "Log a drink" control run the same rule through
+`CounterIntent.logOne` (ADR-0061, ADR-0063), each from an intent of its own with no
+parameter (ADR-0062).
 *Failure mode:* every added step is paid in entries that never get logged, which
 defeats the north star.
 
@@ -105,7 +108,8 @@ mirroring one store is the multiple-container collision Apple's TN3164 warns aga
 the entitlement decides who mirrors, and the rule is **one process per device, the
 app** (ADR-0047 for the phone; ADR-0055 for the watch). The phone app and
 the watch app hold the iCloud container, CloudKit and `aps-environment`; the
-home-screen widget and the watch complication hold the App Group alone, and read and
+widget extension (the Home Screen and Lock Screen widgets and the control) and the
+watch complication hold the App Group alone, and read and
 write the store without mirroring. `scripts/verify-watch-setup.py` checks it in CI:
 the two apps must hold the three keys, and either extension holding any of them fails
 the build rather than mirroring beside its app. *(Until ADR-0055 the watch complication

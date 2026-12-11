@@ -198,7 +198,10 @@ DrinkTracker/               App target
                               paired watch, ADR-0041)
   Features/                   Navigation (the tab bar), Onboarding, Today,
                               DrinkDetail, Calendar, Trends, History, Settings
-DrinkTrackerWidget/         Widget extension target
+DrinkTrackerWidget/         Widget extension target — the Home Screen widget,
+                            the Lock Screen widget (the watch complication's
+                            counter from Shared/, ADR-0061) and the "Log a
+                            drink" control (ADR-0063)
 DrinkTrackerWatch/          watchOS app target — the counter over the shared
                             store (watch Phase 3: CounterView, CounterTile,
                             CounterDisc, WatchBandLegend, StorageWarningStrip,
@@ -224,7 +227,8 @@ The app, the widget, the watch app and its complication share
 `make()`, or `open()` where the caller wants the rung back — which takes no options**,
 so none can drift from the others (PRD invariant 5). **On each device the app is the
 one process that mirrors the store** (ADR-0047 for the phone; ADR-0055 for the watch).
-The home-screen widget and the watch complication hold the App Group and no iCloud
+The widget extension (the Home Screen and Lock Screen widgets and the "Log a drink"
+control) and the watch complication hold the App Group and no iCloud
 container, so they open the store without mirroring: their writes land, and reach
 CloudKit only through their app's own mirroring. TN3163 names a context save, or a
 remote-change notification the running app observes, as what schedules an export. On
@@ -455,12 +459,15 @@ Four App Shortcuts, so the log is reachable without touching the screen —
 which is also the accessibility path for anyone who can't
 ([ADR-0019](docs/decisions/0019-siri-logging-splits-instant-from-conversational.md)):
 
-- **"Log a beer in Tallyist"** — instant, at the type's defaults. Same entry a
-  widget tap makes.
+- **"Log a beer in Tallyist"** — instant, at the type's defaults.
 - **"Log a drink in Tallyist"** — typeless, seeded like Today's counter.
 - **"Log drinks in Tallyist"** — conversational: Siri asks which drink and how
   many; size and strength can ride along from a configured shortcut.
 - **"Record no alcohol in Tallyist"** — marks today, and says so.
+
+The **"Log a drink" control** reaches the same write from the Lock Screen, Control
+Center and the Action button, on a locked phone too, by the counter's seed rule
+([ADR-0063](docs/decisions/0063-a-control-logs-one-drink-from-a-locked-phone.md)).
 
 The split between the first and third is load-bearing. `LogDrinkIntent` (the
 widget's) must never have a parameter the system could prompt for — a widget
@@ -875,8 +882,14 @@ render and discarded: nothing from them is stored, synced or written back
 
 ## Not built
 
-- **The widget offers no size/ABV choice** — one tap logs the type's default. That is
-  intentional (it mirrors the sheet's fast path), and corrections happen in the app.
+- **The widgets and the control offer no size/ABV choice** — one tap or press logs the
+  counter's drink. That is intentional (it mirrors the sheet's fast path), and corrections happen
+  in the app.
+- **No remove control.** The "Log a drink" control only logs. A removal from a locked
+  phone is one the reader cannot check against the drink it takes; the − sits beside the
+  count, on the widgets (ADR-0063, the Lock Screen plan's decision 4).
+- **No sitting on the Lock Screen.** No session dots and no Live Activity: the Lock
+  Screen shows today's count and nothing else (the plan's decision 5, ADR-0017).
 - **No bulk edit.** Entries are managed one at a time. (Export shipped —
   see "Exporting the log".)
 - **No score.** A single figure summarising 30 days is a target, and the cheapest way
