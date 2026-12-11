@@ -193,7 +193,8 @@ and 13 mini and the 11 Pro and 8.8 on the iPad mini, because "Recorded" needs 50
 - On the Lock Screen the rectangle and the circle now speak "No alcohol today" on a marked
   day; the circle draws its check, as before. The inline line is unchanged: it draws and
   speaks "Recorded as no alcohol" beside the system's date (Phase 0's choice), so the Lock
-  Screen's two marked-day texts now differ.
+  Screen's two marked-day texts now differ. *(Matched the same evening at the owner's word:
+  the next amendment.)*
 - The sentence is shown only on a day the reader recorded as no alcohol. A day with nothing
   logged shows its 0 and "drinks today", so the two zeros stay distinct (ADR-0033's (b)).
 - Widget catalog 40 → 41 ("No alcohol today", new); synced from a fresh full build into a
@@ -219,6 +220,39 @@ tightest column, which tier 1 covers; VoiceOver.
 af05924), in their words: *"Confirmed on device, thank you!"* The report gives no detail
 beyond that, so the iPad mini and VoiceOver stay as stated.
 
+## Amendment, 2026-12-10 — the inline line matches the card
+
+**Why.** The amendment above left the Lock Screen with two marked-day texts, the card's "No
+alcohol today" and the inline line's "Recorded as no alcohol", and named matching them as
+the owner's call. The owner made it the same evening: *"Let's match them."*
+
+**What changed.**
+
+- `.lockScreen` passes **"No alcohol today"** as `inlineMarker` too, so on a day the reader
+  recorded as no alcohol the inline line draws and speaks the card's words beside the
+  no-alcohol glyph. One argument; the view is unchanged.
+- The face's `.face` is unchanged, so the watch's inline line, corner and card still say
+  "Recorded as no alcohol today".
+- Phase 0 dropped "today" from the inline line because the line sits beside the system's
+  date, which already says the day, and the whole sentence truncated there. The new words
+  repeat the day, and are shorter than the ones they replace: 127.7pt against 177.6 at 17pt
+  regular, 132.8 against 184.3 semibold (CoreText, SF Pro, macOS). So they fit wherever
+  "Recorded as no alcohol" was rendered whole: the iPhone 17 Pro, the SE and the iPad mini
+  in Phase 1.
+- A day with nothing logged still shows "N drinks today" with its count, so the line never
+  says "no alcohol" about a day the reader did not record (ADR-0033's (b)).
+- Widget catalog 41 → 40 ("Recorded as no alcohol" out, none in, none changed); synced from
+  a fresh full generic build's x86_64 strings data into a scratch copy and diffed. The app
+  catalog, synced the same way, came out byte-identical; its own "Recorded as no alcohol"
+  (the day sheet and Trends) is a different catalog's key. Copy review, 2026-12-10.
+
+**Verified.** The CI-form generic iOS build, with no warning in the changed file, and a
+signed Release build for the simulator. Rendered on a throwaway iPhone 18 Pro Max on iOS
+27.2 (deleted after), today recorded as no alcohol in a seeded store, the inline widget
+placed by taps: the real Lock Screen reads "Thu 10 · No alcohol today", whole, beside the
+date. **Not rendered:** the SE and the iPad mini, whose inline slots held the longer text
+whole; VoiceOver.
+
 ## How to reopen
 
 - **The whole circle as the ＋**, with the count gone from it (decision 2's alternative,
@@ -235,8 +269,11 @@ beyond that, so the iPad mini and VoiceOver stay as stated.
   divides by is the Lock Screen sentence's "alcohol" in SF Pro (amendment, 2026-12-10), so
   the watch, whose sentence keeps "Recorded", needs its own (about 45 of ink in SF Compact)
   beside it, and it would change that card's pixels.
-- **One wording for every marked-day text**: "No alcohol today" on the inline line and on
-  the watch's card too, or "Recorded as no alcohol today" back on the Lock Screen's card
-  (one line in `.lockScreen`, and the size rule's word back to "Recorded", 50).
+- **One wording for every marked-day text**: "No alcohol today" on the watch too, whose
+  inline line, corner and card keep "Recorded as no alcohol today" (the Lock Screen's two
+  texts match since the second amendment of 2026-12-10), or the old wordings back on the
+  Lock Screen: "Recorded as no alcohol today" on the card and "Recorded as no alcohol" on
+  the inline line, where the whole sentence truncates (two arguments in `.lockScreen`, and
+  the size rule's word back to "Recorded", 50).
 - **The sizes**, if a translation's words outgrow the columns: `LockScreenCard`'s widths
   are English, and its tests say so.

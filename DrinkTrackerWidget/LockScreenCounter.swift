@@ -46,23 +46,23 @@ struct LockScreenCounter: Widget {
 
 extension CounterComplicationMetrics {
   /// A 30pt numeral and a 28pt ＋ (the owner's verdict on Phase 0's renders,
-  /// 2026-12-07); the tile and the ＋'s disc stay 44. The inline line sits
-  /// beside the system's date, which already says the day, and has about
-  /// 216pt there — the reviewed sentence truncated to "Recorded as no
-  /// alcohol…" — so it drops "today" (copy review, 2026-12-07).
+  /// 2026-12-07); the tile and the ＋'s disc stay 44.
   ///
-  /// The card's own sentence is "No alcohol today", the owner's words after
-  /// their device pass (2026-12-10, ADR-0061's amendment): in a column of 40
-  /// to 62pt, "Recorded as no alcohol today" needed four lines at 8.8 to 11pt,
-  /// and these three words take two or three at the full 11. It is shown only
-  /// on a day the reader recorded as no alcohol; a day with nothing logged
-  /// shows its 0 and "drinks today". `LockScreenCard.longestMarkerWordAdvance`
-  /// is this sentence's longest word, "alcohol": change the two together.
+  /// On a day the reader recorded as no alcohol the card and the inline line
+  /// both say "No alcohol today", the owner's words after their device pass
+  /// (2026-12-10, ADR-0061's amendment). In the card's column of 40 to 62pt,
+  /// "Recorded as no alcohol today" needed four lines at 8.8 to 11pt, and these
+  /// three words take two or three at the full 11. The inline line, beside the
+  /// system's date in about 216pt, had said "Recorded as no alcohol" (the whole
+  /// sentence truncated there, Phase 0); the owner matched it to the card the
+  /// same day. A day with nothing logged shows its 0 and "drinks today".
+  /// `LockScreenCard.longestMarkerWordAdvance` is the card sentence's longest
+  /// word, "alcohol": change the two together.
   static var lockScreen: CounterComplicationMetrics {
     CounterComplicationMetrics(
       figureSize: LockScreenCard.figureSize,
       plusGlyphSize: LockScreenCard.glyphSize,
-      inlineMarker: "Recorded as no alcohol",
+      inlineMarker: "No alcohol today",
       cardMarker: "No alcohol today",
       fitsMarkerToColumn: true
     )
