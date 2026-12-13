@@ -398,7 +398,7 @@ control, and the reviewer notes should say the control shows today's count.
 ## Note, 2026-12-13 — the locked-phone check passed
 
 1.6 went live on 2026-12-11 with this control as built here (CLAUDE.md, the bullet "1.6 is
-live, without three of its merged changes…"; nothing in this ADR is among the three). Asked
+live, and three changes go to 1.7…"; nothing in this ADR is among the three). Asked
 on 2026-12-13 whether the locked-phone checks the listing set before submitting had run, the
 owner chose the answer "Ran them, all fine", which the question described as: the control
 logged while locked, and no count showed on a locked phone (Lock Screen, Control Center,

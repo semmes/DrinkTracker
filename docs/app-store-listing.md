@@ -26,8 +26,8 @@ What's New is the owner's own, recorded under "What's New (1.6)". **Its build,
 1.6 (1), was archived from a checkout at af05924**, so it lacks three changes
 merged after that: iPhone Duo's side-by-side layout (ADR-0065), the in-app
 privacy policy's December 10 text and the Lock Screen inline line's words
-("For 1.6 specifically", "Which build went out"). The next version is the next
-build from `main` ·
+("For 1.6 specifically", "Which build went out"). They ship with 1.7, by the
+owner's decision of 2026-12-13 ("For 1.7 specifically") ·
 **Owner:** Shawn · App Store Connect → App Information / the version page.
 Everything here has been through the same 1.4.3 tone review as the app's own
 copy: factual, no celebration, no verdicts — except 1.3's as-shipped What's
@@ -1520,6 +1520,29 @@ submission.*
   Everything else in What's New (1.6) and the reviewer notes merged before
   af05924 and is in the build. Which build the 1.6 version page names was not
   reported; an Xcode Cloud build would carry its own, larger build number. The
-  three reach users with the next build from `main`, and the next archive
-  should come from a checkout up to date with `origin/main` (CLAUDE.md, the
-  bullet "1.6 is live, without three of its merged changes…").
+  three ship with 1.7, by the owner's decision of 2026-12-13 ("For 1.7
+  specifically", below).
+
+**For 1.7 specifically** (added 2026-12-13; 1.7 opens with the first change
+that bumps `MARKETING_VERSION`):
+
+- **Three changes from before 1.7 ship in it** without a word about 1.6, by
+  the owner's decision: iPhone Duo's side-by-side layout (ADR-0065), the
+  in-app privacy policy's December 10 text and the Lock Screen inline line's
+  "No alcohol today". Apple approved 1.6 as submitted, and nothing needs
+  saying to App Review about it.
+- **What's New lists the Duo layout as a change of 1.7's own.** Guideline
+  2.3.12: "Apps must clearly describe new features and product changes in
+  their 'What's New' text. Simple bug fixes, security updates, and
+  performance improvements may rely on a generic description, but more
+  significant changes must be listed in the notes." (read 2026-12-13). One
+  line saying what 1.7 does on the Duo, such as "On iPhone Duo, Today, the
+  calendar and Trends sit side by side when it is open." (a suggestion, for
+  the 1.4.3 review when 1.7's What's New is drafted), says nothing about 1.6.
+  The policy text and the inline line's words need no line of their own.
+- **Archive from an up-to-date tree.** Before archiving in Xcode, fetch and
+  check that `~/DrinkTracker` says it is up to date with `origin/main`, and
+  that `MARKETING_VERSION` reads 1.7; or submit the Xcode Cloud build of
+  `main`, which builds what was pushed, once its workflow is on Xcode 27.1 or
+  later (ADR-0065). 1.6 (1) was archived from a checkout six merges behind
+  (CLAUDE.md, the bullet "1.6 is live, and three changes go to 1.7…").

@@ -12,11 +12,11 @@ fix that must ship in 1.5 is a new build cut from a commit before e016c43 (the b
 record names the commit 1.5's own build came from), and says so.
 
 **1.6 is live** (2026-12-11, 16:49 UTC, by the store's version history; CLAUDE.md, the
-bullet "1.6 is live, without three of its merged changes…"). Its build, 1.6 (1), was
+bullet "1.6 is live, and three changes go to 1.7…"). Its build, 1.6 (1), was
 archived on the evening of 2026-12-10 from a checkout at af05924 (#183), so it carries
 Features A and B and Phase 4's release text, but not Feature C (#188, #189), the in-app
 privacy policy's December 10 text (#185) or the inline line's "No alcohol today" (#187).
-All three are on `main` and reach users with the next build from it. The train is closed:
+All three are on `main` and ship with 1.7, by the owner's decision of 2026-12-13. The train is closed:
 a later build needs a higher version.
 
 ## Project constraints

@@ -185,6 +185,6 @@ it uses the whole screen, the closed Duo works, and open, each page stretches
 across the inner display, with the fold running through Today's count tile when
 half open. The live What's New, the owner's own, says "Added support for iPhone
 Duo". Nothing in this ADR changes: the split, the kept title and the Xcode 27.1
-rule reach users with the next build from `main`, which must also be archived
-from a checkout up to date with it (CLAUDE.md, the bullet "1.6 is live, without
-three of its merged changes…").
+rule ship with 1.7, by the owner's decision of 2026-12-13, whose build must be
+archived from a checkout up to date with `main` (CLAUDE.md, the bullet "1.6 is live, and
+three changes go to 1.7…").

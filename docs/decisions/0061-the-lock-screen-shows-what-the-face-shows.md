@@ -256,8 +256,8 @@ whole; VoiceOver.
 **Not in 1.6 as shipped (noted 2026-12-13).** 1.6 (1) was archived from af05924, before this
 amendment merged (#187), so 1.6's inline line still reads "Recorded as no alcohol" (the
 shipped widget extension holds that string) while its card reads "No alcohol today". The
-match reaches users with the next build from `main` (CLAUDE.md, the bullet "1.6 is live,
-without three of its merged changes…").
+match ships with 1.7, by the owner's decision of 2026-12-13 (CLAUDE.md, the bullet "1.6 is live,
+and three changes go to 1.7…").
 
 ## How to reopen
 

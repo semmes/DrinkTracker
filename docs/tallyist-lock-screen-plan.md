@@ -25,7 +25,7 @@ the owner's locked-phone check passed before submitting (ADR-0063's note of 2026
 Two parts of this plan's work are missing from the build that shipped, both merged after
 the commit 1.6 (1) was archived from: Phase 4's in-app privacy policy text (the website has
 it) and the inline line's "No alcohol today" (ADR-0061's second amendment). CLAUDE.md, the
-bullet "1.6 is live, without three of its merged changes…".
+bullet "1.6 is live, and three changes go to 1.7…".
 
 **What it answers:** the PRD's standing open question, "Is there a second widget family or
 a Control Center control worth having?" (`docs/PRD.md` §8), which has waited since

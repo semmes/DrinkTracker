@@ -18,7 +18,11 @@ build the feature as much as how. The owner answered all twelve decisions below 
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of
 demand. Those answers decide whether the rest of Phase 0 runs, and Phase 0's findings
-whether Phase 1 ever starts.
+whether Phase 1 ever starts. **The requester answered on 2026-12-13**
+(`docs/spending-phase-0-findings.md`, item 1): not a budget, so the plan stays open; the
+totals month to month and year to year, with a chart of the months; and an approximate
+amount, in steps of $5 or so, put in when they log drinks. The owner asked the same day to
+pick spending up for 1.7, so Phase 0's items 2 to 6 are next.
 
 ---
 
@@ -388,6 +392,10 @@ with CI green, the phase's own checks stated with numbers, a done-note at the he
 section here, and a bullet in CLAUDE.md's Current state.
 
 ### Phase 0: evidence, the platform, and the design
+
+*Item 1 done 2026-12-13 (`docs/spending-phase-0-findings.md`): not a budget, so the plan
+stays open. The answers bear out decisions 1, 2 and 3, add a chart of the months and quick
+amounts to item 6's design, and say nothing new for the tag. Items 2 to 6 have not run.*
 
 **No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
 `project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds
