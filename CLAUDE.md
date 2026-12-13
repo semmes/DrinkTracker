@@ -27,6 +27,16 @@ identity derive from it, and renaming orphans the user's store (README
 
 - Branch → **draft PR** → CI green → **merge without asking**. The user has
   granted standing merge-when-green authorization.
+- **`main` requires CI** (branch protection, the owner's decision of
+  2026-12-13): the twelve pull-request checks by name, reported by GitHub
+  Actions (app 15368), not "up to date with main", admins not enforced, force
+  pushes and deletion blocked. So GitHub's auto-merge waits for them, which it
+  could not before, and a merge before they pass is refused ("base branch
+  policy prohibits the merge"). **Renaming or adding a CI job means updating
+  the list** (`gh api -X PUT repos/semmes/DrinkTracker/branches/main/protection`,
+  the same twelve plus the change), or every pull request waits on a check
+  that never reports. When auto-merge is wanted, turn it on with the merge
+  method `merge`, never squash or rebase.
 - **Merge commits only.** Never rebase or squash — a rebase-merge once
   rewrote committer identities (see PR #1 history).
 - Commits from Claude sessions end with a `Co-Authored-By: Claude …` trailer
@@ -128,7 +138,8 @@ purchases work in the simulator with no App Store Connect setup).
   macOS capacity (four jobs over two runs on 2026-12-10). Re-run it with `gh run rerun <run id>
   --failed` rather than debugging the change. The desktop app's PR monitor counts
   it as cancelled, not failing, and sends no Auto-fix event, so read the checks
-  before merging.
+  before merging. Since `main` requires CI (2026-12-13), such a cancellation also
+  holds the merge, auto-merge included, until the re-run passes.
 - **Xcode Cloud** archives and uploads to TestFlight;
   `ci_scripts/ci_post_clone.sh` stamps unique build numbers. Manual archives
   from Xcode work too (build numbers restart per version train).
@@ -474,6 +485,11 @@ add an approximate amount when they log drinks. Phase 0's items 3 and 4 then ran
 money is stored as minor units, since SwiftData keeps a `Decimal` as a double, and the
 amount field must be strict, since lenient parsing can misread an amount by a factor of 100
 (the bullet "Spending, Phase 0's first item…").**
+**The same day 1.7 opened (`MARKETING_VERSION` 1.7) with Today's counter moved back down
+52pt, where 1.5 drew it, after the owner found ＋ and − harder to tap one-handed in 1.6; a
+Debug-only menu in Settings → Diagnostics lets the owner try other heights on their phone
+before one is fixed (the bullet "Today's counter goes back within reach…", ADR-0040's
+amendment, `docs/tallyist-1.7-spec.md`).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6349,3 +6365,39 @@ Open items for v1.2:
     checks and item 5's migration run in a local session on scratch builds and throwaway
     simulators; item 6 is the design, on the owner's route or drawn in Phase 0. No product
     code until Phase 0's findings and the owner's decision.
+- **Today's counter goes back within reach, and 1.7 opens (2026-12-13; ADR-0040's
+  amendment).** The owner, after days with 1.6: the ＋ and − had become harder to tap with
+  one hand, and they offered to add spacing to every tab's header if needed.
+  - **The cause** is ADR-0040's 2026-12-10 amendment: moving the five titles into the bar
+    raised every page's content 52pt, and on Today that is the counter. Measured on a
+    throwaway iPhone 15 Pro simulator (iOS 27.2, the owner's phone's size) with two drinks
+    seeded, the ＋'s centre sat at 184pt of 852pt (21.6% down).
+  - **What changed:** `TodayCounterPosition.lowering` (52pt) above the counter where the page
+    is one list, so ＋ and − sit at 236pt (27.7%), where 1.5 drew them. The other four tabs
+    keep 1.6's layout, so spacing every header was not needed; side by side the counter
+    keeps ADR-0065's place; the unreadable state is lowered too.
+  - **A trial for the owner:** Debug builds only, Settings → Diagnostics → "Today's
+    counter", a menu of 0, 52, 104 and 156pt below 1.6 (the ＋ at 184, 236, 288 and 340pt
+    on the 15 Pro), read live by Today through `@AppStorage`. Compiled out of Release (the
+    Release binary holds none of its strings). **When the owner picks a height, the
+    constant takes it and the menu goes**, in a follow-up before 1.7 is archived; until
+    then a Release build draws 52pt.
+  - **1.7 opens here:** `MARKETING_VERSION` 1.6 → 1.7 in the PR's first commit (ten
+    settings, the Edit tool on the one exact line, `plutil -lint` clean, `xcodebuild -list`
+    reads five targets), and `docs/tallyist-1.7-spec.md`: the three carried changes,
+    Feature A (this), and spending as Feature B if Phase 0 justifies it.
+  - **Verified:** at the trial's 0 the branch is pixel-identical to `main` on the 15 Pro;
+    the menu opens on one tap and Today follows at once; a Release build on an iPhone SE
+    (3rd generation) puts the ＋ at 197pt of 667pt (29.5%), the first drink row still on
+    screen; Debug and Release builds with the 25ms type-check warning on, the only warning
+    in the changed files SettingsView's existing `ModelContext` line. No test tier reaches
+    Today (app target, no `TEST_HOST`); no string, catalog, schema or setting a reader sees
+    changed.
+  - **Not verified:** the height in hand over days (the owner's, and the point of the
+    trial); the open Duo and iPad (the split path is unchanged); dark mode and accessibility
+    sizes (layout only); VoiceOver over the menu.
+  - **Tooling:** a Debug app's own defaults on a simulator are written with `simctl spawn
+    <udid> defaults write <app data container>/Library/Preferences/<bundle id> <key>
+    -float <n>` (the container from `simctl get_app_container <udid> <bundle id> data`);
+    `/usr/bin/python3` has Pillow in the user site, so run it without `-I` for screenshots
+    the session took itself.

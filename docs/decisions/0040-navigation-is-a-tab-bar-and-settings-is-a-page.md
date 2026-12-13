@@ -1,6 +1,6 @@
 # 0040 — Navigation is a tab bar, and Settings is a page
 
-**Status:** accepted · **Date:** 2026-09-08 · **Amends:** ADR-0034 (Today's
+**Status:** accepted, amended 2026-09-09, 2026-12-10 and 2026-12-13 · **Date:** 2026-09-08 · **Amends:** ADR-0034 (Today's
 chrome: the four toolbar buttons Home v2 kept are gone) · **Relates to:**
 ADR-0027 and ADR-0029 (the calendar's and the year view's toolbars keep their
 share buttons), ADR-0012 (Settings as the tip jar's quiet home), PRD invariant 1
@@ -299,3 +299,39 @@ five tabs are in the untracked `Claude outputs/calendar-concepts/renders/`
 puts every large title back under its empty row. A tab that gains a leading or
 centred toolbar item would see it move into the bar's overflow menu, so such an
 item is a reason to look at this again.
+
+## Amendment (2026-12-13): Today's counter goes back down
+
+**Why.** The owner, after several days with 1.6 on their phone: the ＋ and − had
+become harder to tap with one hand. The amendment above caused it. Moving the
+titles into the bar raised every page's content 52pt, and on Today that content
+is the counter. Measured on an iPhone 15 Pro simulator (the owner's phone's size,
+iOS 27.2) with two drinks logged, the ＋'s centre sat 184pt from the top of the
+852pt screen, 21.6% of the way down. 1.5 drew it at 236pt, 27.7%.
+
+**What changed.** Today alone takes the 52pt back. `TodayCounterPosition.lowering`
+adds it above the counter where the page is one list, so ＋ and − sit where 1.5
+drew them, and the title stays in the bar as on the other four tabs. Those keep
+the space 1.6 gave them, so the calendar's card and Year page still show above
+the tab bar. Side by side (the open iPhone Duo, iPad in landscape) the counter
+keeps ADR-0065's place, because that layout is not held in one hand. The
+unreadable state is lowered with it, so a read that recovers does not move the
+page.
+
+**The height is a trial.** Debug builds carry a "Today's counter" menu in
+Settings → Diagnostics: 0, 52, 104 or 156pt below 1.6, which put the ＋'s centre
+at 184, 236, 288 and 340pt on the 15 Pro, 22% to 40% of the way down. The owner
+can live with each on their own phone before one is fixed. The menu is compiled
+out of Release builds, so TestFlight and the App Store draw the constant, and it
+goes once the height is chosen. If the choice is not 52, the constant changes
+with it.
+
+**Costs.** Today's first screen shows 52pt less of the day's list; on an iPhone
+SE the second of two drinks starts under the tab bar. The gap between the title
+in the bar and the counter is larger on Today than the gap above the other
+pages' content. Screenshots of Today taken from 1.6 show the counter higher.
+
+**How to reopen.** `lowering` is one constant, and 0 puts Today back as 1.6 drew
+it. If the same gap is wanted on every tab instead, `tabRootTitle()` going back
+to `.large` puts each title under its row (the amendment above, "How to
+reopen"), and `lowering` then goes to 0.

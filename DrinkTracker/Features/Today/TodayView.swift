@@ -88,6 +88,24 @@ struct TodayView: View {
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+  #if DEBUG
+  /// The owner's trial of the counter's height, set in Settings → Diagnostics
+  /// (`TodayCounterPositionTrial`). Debug builds only, so TestFlight and the
+  /// App Store always draw `TodayCounterPosition.lowering`.
+  @AppStorage(TodayCounterPosition.trialKey)
+  private var trialLowering = Double(TodayCounterPosition.lowering)
+  #endif
+
+  /// How far the counter sits below where 1.6 drew it, on a page that is one
+  /// list (`TodayCounterPosition`).
+  private var counterLowering: CGFloat {
+    #if DEBUG
+    CGFloat(trialLowering)
+    #else
+    TodayCounterPosition.lowering
+    #endif
+  }
+
   init() {
     let startOfDay = Calendar.current.startOfDay(for: Date())
     _recentEntries = Query(FetchDescriptor<DrinkEntry>.since(startOfDay))
@@ -161,7 +179,9 @@ struct TodayView: View {
   /// screen still reads as one surface rather than a form.
   private func todayList(includesDrinks: Bool) -> some View {
     List {
-      counterSection
+      // Lowered only where the page is one list: the phone in one hand. Side by
+      // side, the counter keeps the place ADR-0065 measured at the Duo's fold.
+      counterSection(lowered: includesDrinks)
 
       if includesDrinks && !isTodayUnreadable {
         todaysDrinksSection
@@ -189,7 +209,7 @@ struct TodayView: View {
     .safeAreaPadding(.leading, GlassTokens.Spacing.screenMargin)
   }
 
-  private var counterSection: some View {
+  private func counterSection(lowered: Bool) -> some View {
     Section {
       VStack(spacing: GlassTokens.Spacing.block) {
         if isTodayUnreadable {
@@ -199,7 +219,9 @@ struct TodayView: View {
           SessionPaceCard()
         }
       }
-      .padding(.top, GlassTokens.Spacing.tight)
+      // The unreadable state is lowered too, so the page does not jump when a
+      // read recovers.
+      .padding(.top, GlassTokens.Spacing.tight + (lowered ? counterLowering : 0))
     }
     .listRowBackground(Color.clear)
     .listRowSeparator(.hidden)
@@ -815,3 +837,61 @@ private struct TodayListChrome: ViewModifier {
 // `DrinkDraft`'s `Identifiable` conformance (which `.sheet(item:)` relies on)
 // lives in DrinkTrackerCore with the type — a conformance declared here on an
 // imported type was retroactive, and Xcode rightly warned about it.
+
+/// Where Today's counter sits on its page (the owner, 2026-12-13).
+///
+/// 1.6 moved the five tabs' titles into the navigation bar's own row (ADR-0040's
+/// 2026-12-10 amendment), which gave every page the 52pt a large title had taken
+/// below that row, and on Today raised ＋ and − by the same 52pt: on an iPhone 15
+/// Pro their centres sat 184pt from the top of an 852pt screen, a fifth of the way
+/// down, where a thumb on a phone held in one hand reaches least well. After days
+/// of use the owner found them harder to tap. Today alone takes space back below
+/// its title, so the other pages keep what 1.6 gave them.
+enum TodayCounterPosition {
+  /// Points added above the counter on a page that is one list. 52 puts ＋ and −
+  /// where 1.5 drew them.
+  static let lowering: CGFloat = 52
+
+  #if DEBUG
+  /// The Debug-build trial: the defaults key, and the heights offered.
+  static let trialKey = "debug.todayCounterLowering"
+  static let trialLowerings: [Double] = [0, 52, 104, 156]
+
+  static func trialLabel(_ points: Double) -> String {
+    let base = "\(Int(points)) pt lower than 1.6"
+    switch points {
+    case 0: return "As in 1.6"
+    case 52: return base + " (as in 1.5)"
+    default: return base
+    }
+  }
+  #endif
+}
+
+#if DEBUG
+/// A picker in Settings → Diagnostics, in Debug builds only, for living with the
+/// counter at several heights on a real phone before one is fixed in
+/// `TodayCounterPosition.lowering` (the owner, 2026-12-13). Its labels are
+/// verbatim: test-build diagnostics, never product copy, and never in a catalog.
+/// It goes once the height is chosen.
+struct TodayCounterPositionTrial: View {
+  @AppStorage(TodayCounterPosition.trialKey)
+  private var lowering = Double(TodayCounterPosition.lowering)
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(verbatim: "Today's counter (Debug builds only)")
+        .font(.caption2)
+        .foregroundStyle(.secondaryInk)
+      Picker(selection: $lowering) {
+        ForEach(TodayCounterPosition.trialLowerings, id: \.self) { points in
+          Text(verbatim: TodayCounterPosition.trialLabel(points)).tag(points)
+        }
+      } label: {
+        Text(verbatim: "Today's counter")
+      }
+      .pickerStyle(.menu)
+    }
+  }
+}
+#endif
