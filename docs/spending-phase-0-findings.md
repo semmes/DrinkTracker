@@ -3,9 +3,10 @@
 Companion to `docs/tallyist-spending-plan.md`. Research only: no product code was
 written to produce any of this.
 
-**Item 1 is answered (2026-12-13), and items 3 and 4 in their local parts the same day.
-Items 2, 5 and 6 have not run.** Each answer says what is true, how it is known, and what
-it forces. Where a thing could not be verified it says **unverified**, in those words, as
+**Item 1 is answered (2026-12-13), items 3 and 4 in their local parts the same day, and
+item 6, the design, is drawn with the owner's picks made, its icon buttons awaiting
+approval. Items 2 and 5 have not run.** Each answer says what is true, how it is known, and
+what it forces. Where a thing could not be verified it says **unverified**, in those words, as
 `docs/health-pairing-phase-0-findings.md` does. The local probes ran on macOS 26.6.2 with
 Xcode 27.2 (Swift 6.4.2), as scratch programs outside the repository; no product code.
 
@@ -149,7 +150,76 @@ amount.
 
 ---
 
-## Items 2, 5 and 6: not run
+## Item 6: the design
+
+**Drawn** on a Design canvas, https://claude.ai/artifact/EWxARWff3yxm4NXHYxvF7V, private to
+the owner, with the Tallyist Design System installed. The generator, its renders and a
+README are in the untracked `Claude outputs/spending-design/`. Seventeen boards in
+Tallyist's look, from a made-up log and never the owner's: Today with spending, an empty
+Today, the spending sheet two ways, the day sheet, History two ways, Trends two ways, the
+Settings switch, the calendar's Month card with a spending line, and a fourth row of six
+for the icon buttons below.
+
+**The owner's answers before drawing (2026-12-13):** a quiet "Spent today" line on Today,
+under Add spending, only once the day has an entry, which opens the day sheet; no note
+field on an entry; Where is Out or Home, optional, with nothing chosen until tapped; and
+both Trends versions drawn to choose from.
+
+**The owner's picks (2026-12-13):**
+
+- **The sheet: quick amounts as chips** ($5, $10, $20, $40, $60, $80, $100 and Other, which
+  takes an exact amount), over Where and Day. Not the $5 stepper.
+- **History: spending rows among each day's drinks**, and History's ＋ becomes a menu of
+  "Add a drink" and "Add spending". Not one summary row a day.
+- **Trends: bars by month** at Year, under the total, the entry count and the split by
+  Out, Home and not tagged. A month with nothing recorded draws no bar and is never $0.
+  The bars are a neutral ink, since spending never colours anything. Not totals only.
+- **The calendar: yes.** The Month card gains a "Spending recorded" line, and the Year card
+  matches. It never reaches the share image.
+- **"Add specific" becomes "Add drink type"** on Today, so it is not confused with "Add
+  spending". A new string, for the 1.4.3 review when it is built.
+
+**Decided by the drawing, open to the owner:** the sheet asks for a day, not a time, so a
+tab paid after midnight can go on the evening it belongs to.
+
+**Awaiting the owner's approval: icon buttons, two concepts.** The owner asked the same day
+for one or two concepts of icon buttons, so a reader sees at a glance whether they are
+adding a drink or spending. Four were designed and scored by three judges (clarity and
+one-handed reach; fit with the design system and ADR-0034; accessibility), and the best two
+are the canvas's fourth row, "Telling drinks and spending apart", each on a day with drinks
+and on an empty day. Both show only while Track spending is on. Both put the two adds side
+by side under the counter, drinks first, in the same accent (money never gets a colour),
+with the quiet Spent line under them and "Logged today" left as a plain heading. Neither
+adds a filled or round control, so the ＋ stays the app's one filled circle.
+
+- **A, a labelled glass pair:** two buttons on interactive glass, 175 × 48pt on a 402pt
+  phone, each a glyph and its words. It brings a button row back under the counter for
+  readers who turn spending on, which needs ADR-0034 amended.
+- **B, glyphs with captions:** each add is a 28pt glyph over its words in the 1.7 link's
+  font, with no ground: ADR-0034's quiet style, with a bigger picture doing the work. It may
+  read less like a button.
+
+Either needs two new glyphs: `tally.types`, the app's wine glass beside its mug, meaning a
+drink with its type (the drop already means an untyped drink, and is the pill's Standard
+drink segment); and `tally.spending`, a filled receipt with no currency sign, right in any
+currency. With the switch off, Today is 1.7 with "Add specific" renamed, under either.
+Not chosen: each link keeping its place with a small glyph (its order flips between a day
+with drinks and an empty day, and it was the quietest answer to an ask for icon buttons),
+and icon-only tiles at the end of a "Spent today" and a "Logged today" line (the owner's
+words leave the screen exactly where they tell the adds apart). Open with either: whether
+A's words stay blue in dark mode, where the accent on dark glass sits near 4.5:1
+(**unverified** here); the Spent line at 13pt, where the boards first drew 15; and whether
+the renamed link gains a VoiceOver hint with spending off. The canvas's − and ＋ are now
+drawn where the app draws them, 26pt from the tile.
+
+**What the design adds to Phases 1 to 3:** `tally.spending`, through
+`scripts/make-drink-symbols.py`, which would replace the canvas's stroked stand-in on every
+board, and `tally.types` with A or B; History's ＋ as a menu; the Trends bars by the
+range's grain (ADR-0059) in a neutral ink; the calendar cards' line, from the same
+per-currency fold as Trends, one line per currency; and the Today label change, which
+needs no spending to ship.
+
+## Items 2 and 5: not run
 
 Who each needs, for the session that runs them:
 
@@ -159,4 +229,3 @@ Who each needs, for the session that runs them:
 | 3, the rest | The CloudKit record field types for the `Int64` amount, its scale and the code, read in CloudKit Development once item 2's scratch build has exported an entry |
 | 4, the rest | Throwaway simulators in the five locales: the decimal keypad's separator, a hardware keyboard and a paste into the field, VoiceOver reading an amount |
 | 5, the migration | A local session, the V1 and V2 fixtures and a scratch V3 schema |
-| 6, the design | The owner's route (a bundle in `docs/design/spending/`) or drawn in Phase 0, now with quick amounts, a strict amount field and a chart of the months |
