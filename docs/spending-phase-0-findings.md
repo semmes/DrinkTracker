@@ -5,8 +5,9 @@ written to produce any of this.
 
 **Item 1 is answered (2026-12-13), items 3 and 4 in their local parts the same day, item
 6, the design, is drawn and decided (the owner's picks, and concept B for Today's icon
-buttons), and item 5, the migration, ran the same evening. Item 2 has not run.** Each
-answer says what is true, how it is known, and what it forces. Where a thing could not be verified it says **unverified**, in those words, as
+buttons), and items 5 and 4's simulator part ran the same evening. Item 2 has not run.**
+Each answer says what is true, how it is known, and what it forces. Where a thing could
+not be verified it says **unverified**, in those words, as
 `docs/health-pairing-phase-0-findings.md` does. The local probes ran on macOS 26.6.2 with
 Xcode 27.2 (Swift 6.4.2), as scratch programs outside the repository; no product code.
 
@@ -143,10 +144,73 @@ German phone would record €1,250. The field accepts only the locale's decimal 
 and no more fraction digits than the currency has (none for yen), and refuses the rest
 rather than guessing. Quick amounts, the requester's "factors of $5", keep most entries
 from being typed at all. Foundation has no notion of a sensible step for a currency, so the
-steps (5 dollars, but not 5 yen) are the design's to set. **Unverified, for the simulator
-part of item 4:** which separator iOS's decimal keypad offers in each locale, what a
-hardware keyboard or a paste can still put in the field, and what VoiceOver reads for an
-amount.
+steps (5 dollars, but not 5 yen) are the design's to set. The simulator part ran the same
+evening (next section) and adds one exception: in Egypt the keypad's own decimal key is not
+the app's separator.
+
+## Item 4: the simulator part (2026-12-13)
+
+**Run on a throwaway iPhone 17 Pro (iOS 27.2)**, with the system's region and language set
+for each run: the US, the UK, Germany, Japan and Egypt. A scratch screen was added to a
+copy of `main`, never this tree. It held two fields, both with `.keyboardType(.decimalPad)`:
+- a strict field, which takes digits of any script, the app locale's own decimal separator
+  once, and no more fraction digits than the currency has;
+- SwiftUI's own `TextField(value:format: .currency(code:))`.
+It also ran a table of sample strings through each of Foundation's parsers. Its
+results, screenshots and code are in the untracked `Claude outputs/spending-item4/`.
+
+**The app runs in English with the region's formats.** Tallyist ships in English only, so
+iOS runs it as `en_DE` on a German phone (comma decimals, euros), `en_JP` on a Japanese one
+(yen, no minor unit) and `en_EG` on an Egyptian one. The last means Latin digits and "."
+for the decimal, while the phone itself shows Arabic-Indic digits.
+
+**The decimal keypad:**
+- **The US, the UK and Japan** offer "." beside the 0, and **Germany** offers ",". The key
+  follows the region, and there it matches the app's separator.
+- **Japan** offers "." although yen have no minor unit: the keypad does not know the
+  currency.
+- **Egypt** offers Arabic-Indic digits and the Arabic decimal separator, U+066B, which is
+  the system's format rather than the app's `en_EG`. So the keypad's decimal key is not the
+  app's separator.
+
+**A hardware keyboard and a paste put anything in the field.** The keypad's limits are the
+keypad's alone. A hardware-typed "12,50" in the US, and a pasted "12,50" and "12.50" in the
+US and Germany, all reached the field as typed.
+
+**What each parser made of it** (iOS 27.2, matching item 4's local part on macOS):
+- **SwiftUI's own currency field misread, with no error:**
+  - US: a hardware-typed "12,50" was saved as $1,250.00.
+  - Germany: a pasted "12.50" was saved as 1,250, with the field still showing "12.50".
+  - Japan: a pasted "12.5" was saved as 12.5 yen, shown as "¥12".
+  - **Egypt: ١٢٫٥٠ typed on the system's own keypad was saved as EGP 1,250.00.**
+- **Foundation's newer `FormatStyle` parse** did the same throughout the table. It read the
+  other separator as grouping (a factor of 100), read "1.250,50" as 1.25 in the US and
+  "12.5" as 12 in Germany, and read Arabic-Indic "١٢٫٥٠" as 1,250 in the US, the UK, Japan
+  and Egypt.
+- **The older `NumberFormatter`** refused the forms with the wrong separator, but still
+  read "12.505" as 12,505 in Germany, a valid German grouping.
+- **The strict field** refused every wrong form. It took the keypad's own input in the US,
+  the UK, Germany and Japan (whole yen). **In Egypt it refused the keypad's decimal key**,
+  U+066B, because the app's separator is ".".
+
+**What it forces:**
+- **No `TextField(value:format:)` for money**, and no `FormatStyle` or lenient parse of
+  what was typed. The field is text, and the app parses it itself.
+- **The parser accepts digits of any script.** It accepts as the decimal separator the app
+  locale's own and U+066B, the Arabic decimal separator, which is never a grouping mark;
+  it refuses every other mark. That makes the Egyptian keypad work and still refuses a "."
+  in Germany.
+- **A currency with no minor unit gets a keypad with no decimal key** (`.numberPad`), and
+  the parser still refuses a separator that arrives by paste or hardware keyboard.
+- **The sheet shows the amount as it will be stored**, formatted back from the minor units,
+  so what the parser made of the text is visible before saving.
+
+**VoiceOver: not run.** The simulator has no VoiceOver. What the app would hand it is the
+formatted amount: "$24.00", "£24.00", "24,00 €", "¥24", "EGP 24.00". Foundation's
+full-name presentation reads "12.50 US dollars", "12.50 British pounds", "12 Japanese yen"
+and "12.50 Egyptian pounds". In Germany it reads "12,50 € euros", so it cannot be used as a
+spoken label as it is. **Unverified:** what VoiceOver speaks for each, which is a device
+check for Phase 3.
 
 ---
 
@@ -310,7 +374,7 @@ named as the live ones.
   simulator.
 - **A V2 build opening a V3 store**, a downgrade: not run.
 
-## Item 2: not run, and the rest of items 3 and 4
+## Item 2: not run, and the rest of item 3
 
 Who each needs, for the session that runs them:
 
@@ -318,4 +382,3 @@ Who each needs, for the session that runs them:
 |---|---|
 | 2, what a build already in users' hands does with the new records | Two devices on one iCloud account, 1.6 on one and a scratch V3 build on the other: the owner's devices, or simulators signed in to an iCloud account, which only the owner can sign in. The same set-up can confirm item 5's zone import after an upgrade |
 | 3, the rest | The CloudKit record field types for the `Int64` amount, its scale and the code, read in CloudKit Development once item 2's scratch build has exported an entry |
-| 4, the rest | Throwaway simulators in the five locales: the decimal keypad's separator, a hardware keyboard and a paste into the field, VoiceOver reading an amount |
