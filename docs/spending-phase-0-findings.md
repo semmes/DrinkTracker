@@ -3,10 +3,10 @@
 Companion to `docs/tallyist-spending-plan.md`. Research only: no product code was
 written to produce any of this.
 
-**Item 1 is answered (2026-12-13), items 3 and 4 in their local parts the same day, and
-item 6, the design, is drawn and decided: the owner's picks, and concept B for Today's
-icon buttons. Items 2 and 5 have not run.** Each answer says what is true, how it is known, and
-what it forces. Where a thing could not be verified it says **unverified**, in those words, as
+**Item 1 is answered (2026-12-13), items 3 and 4 in their local parts the same day, item
+6, the design, is drawn and decided (the owner's picks, and concept B for Today's icon
+buttons), and item 5, the migration, ran the same evening. Item 2 has not run.** Each
+answer says what is true, how it is known, and what it forces. Where a thing could not be verified it says **unverified**, in those words, as
 `docs/health-pairing-phase-0-findings.md` does. The local probes ran on macOS 26.6.2 with
 Xcode 27.2 (Swift 6.4.2), as scratch programs outside the repository; no product code.
 
@@ -225,13 +225,97 @@ range's grain (ADR-0059) in a neutral ink; the calendar cards' line, from the sa
 per-currency fold as Trends, one line per currency. The Today label change is already
 built.
 
-## Items 2 and 5: not run
+---
+
+## Item 5: the migration (2026-12-13)
+
+**Answered on scratch builds and throwaway simulators; no product code.** Scratch copies
+of `main` at 92f392e (`git archive`), Xcode 27.2, iOS 27.2 simulators deleted afterwards.
+
+**The V3 the probe used** follows `Shared/SchemaVersions.swift`'s recipe, step 1: V2's live
+classes frozen as stored-property-only copies in `extension DrinkTrackerSchemaV2`;
+`DrinkTrackerSchemaV3` listing the live `DrinkEntry` and `AlcoholFreeDay` and a new
+`SpendingEntry`; a second lightweight stage; `CurrentSchema` pointed at V3. The
+`SpendingEntry` was a probe of the shape, not the design: an id, the day, when it was
+recorded, an `Int64` amount in minor units, the currency code and its scale, and an
+optional tag, every property defaulted or optional and nothing unique. Phase 1's ADRs set
+the real fields.
+
+**A V2 store, written the recipe's way.** A throwaway test on main's code wrote a store
+through the shared open path (`.automatic`, the plan, a file): a beer, a Health import
+counting two, and two days recorded as no alcohol, one of them from Health (V2's field).
+Then `PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE;`. It stays in the
+scratchpad: the committed V2 fixtures are Phase 2's, written then from the last V2 commit,
+as the recipe says.
+
+**Every shipped shape opens under V3 (tier 2, four tests, all passed).** The two V1
+fixtures and the V2 store each opened under the V3 plan in the extensions' configuration
+(`.automatic` in a process with no iCloud entitlement, which a test bundle is):
+- every row came through, every no-alcohol day kept its Health sample id, and there were
+  no spending entries;
+- each then took two spending entries, $24.00 tagged Out and ¥9,007,199,254,740,993
+  untagged (2^53 + 1, which no double can hold), and a second container on the same file
+  read both back exactly;
+- persistent history held both inserts, under the writer's name;
+- the store kept its UUID through the migration, and its model hashes gained
+  `SpendingEntry`.
+The plan's own pins held too: three versions, two stages, and the frozen V2 entities
+named as the live ones.
+
+**The widget opens the upgraded store first (tier 3, the recipe's step 3).**
+- **Set-up:** a throwaway iPhone 17 Pro with main's build and its Home Screen widget
+  placed. Two drinks were logged by taps in the app, so the store held the app's own
+  history and the 18 tables iCloud mirroring keeps. The simulator has no iCloud account,
+  but mirroring writes its bookkeeping anyway.
+- **The update:** the V3 build was installed over it, and the app was not opened. Five
+  seconds later the widget rebuilt, with no app activation before it (`widget: read 2 ·
+  Widget` in the diagnostics timeline).
+- **What the widget's process did:** it ran the lightweight migration itself, in place.
+  The store kept its UUID, the drinks and the app's history; the new table appeared and the
+  model became 3.0.0. All 18 mirroring tables kept their rows. Core Data recorded the
+  migration as a history transaction ("com.apple.coredata.schemamigrator: lightweight
+  migration…", from `com.shawnsemmes.DrinkTracker.Widget`). It also set
+  `PFCloudKitMetadataNeedsZoneFetchAfterClientMigrationKey` in the store's metadata: Core
+  Data's own note that mirroring must fetch the iCloud zone after an upgrade, set by a
+  process that does not mirror.
+- **The app's first open after it:** the V3 app opened on the first rung ("shared, CloudKit
+  requested"), and its mirroring started for the same store UUID. It updated its record of
+  the app's model (`PFCloudKitMetadataClientVersionHashesKey`, V2's hashes to V3's) and
+  turned the store's note into `needsImport = 1` on the app's zone. Then it stopped for
+  lack of an iCloud account (error 134400). It set none of its recovery flags (zone
+  deleted, user purge, identity loss), and its log says nothing of a reset.
+- **The control:** the same store, copied to a second throwaway simulator and upgraded by
+  the app first. Its final state matches the widget-first one table by table: identity,
+  rows, mirroring metadata, the zone's flag, model hashes. The only differences are which
+  process wrote the migration's history entry, and the model cache's archive bytes; Core
+  Data reads both cached models as the same model, with identical entity hashes.
+
+**What it forces:**
+- **The recipe holds for V3** as written: an additive model through a lightweight stage.
+- **The widget-first path needs no guard.** A widget, and by the same code the watch
+  complication, may run the migration: Core Data marks the store for mirroring, and the
+  app's next open picks the mark up. Phase 2 should put this result into the recipe's
+  step 3 in `Shared/SchemaVersions.swift`, which still says "unverified".
+- **`Shared/` is not a synchronized folder**, though the plan's Phase 2 says it is. Each
+  file there is listed in the project file per target. So a new `Shared/SpendingEntry.swift`
+  needs a membership in every target that compiles the models (the app, the widget, the
+  watch app, the complication, the test bundle) and a line in
+  `scripts/verify-watch-setup.py`. The alternative is to put the model in
+  `Shared/DrinkEntry.swift`, which has them already. The plan is corrected.
+
+**Not verified:**
+- **With an iCloud account:** that the zone import the flag asks for runs, and that
+  nothing resets. This is item 2's set-up.
+- **The watch complication opening first:** the same code, but not run on a watch
+  simulator.
+- **A V2 build opening a V3 store**, a downgrade: not run.
+
+## Item 2: not run, and the rest of items 3 and 4
 
 Who each needs, for the session that runs them:
 
 | Item | Needs |
 |---|---|
-| 2, what a build already in users' hands does with the new records | Two devices on one iCloud account, 1.6 on one and a scratch V3 build on the other: the owner's devices, or simulators signed in to an iCloud account, which only the owner can sign in |
+| 2, what a build already in users' hands does with the new records | Two devices on one iCloud account, 1.6 on one and a scratch V3 build on the other: the owner's devices, or simulators signed in to an iCloud account, which only the owner can sign in. The same set-up can confirm item 5's zone import after an upgrade |
 | 3, the rest | The CloudKit record field types for the `Int64` amount, its scale and the code, read in CloudKit Development once item 2's scratch build has exported an entry |
 | 4, the rest | Throwaway simulators in the five locales: the decimal keypad's separator, a hardware keyboard and a paste into the field, VoiceOver reading an amount |
-| 5, the migration | A local session, the V1 and V2 fixtures and a scratch V3 schema |

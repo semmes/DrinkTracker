@@ -24,7 +24,10 @@ totals month to month and year to year, with a chart of the months; and an appro
 amount, in steps of $5 or so, put in when they log drinks. The owner asked the same day to
 pick spending up for 1.7, so Phase 0's items 2 to 6 are next. Item 6, the design, was drawn
 the same day and the owner made their picks, approving concept B, glyphs with captions,
-for Today's two adds (the findings, item 6).
+for Today's two adds (the findings, item 6). Item 5, the migration, ran that evening: every
+shipped store opens under a V3 with a spending model, and a widget that opens the upgraded
+store first leaves it as the app would. Item 2, which needs an iCloud account, is what is
+left of Phase 0 besides the rest of items 3 and 4.
 
 ---
 
@@ -407,7 +410,12 @@ chips, spending rows among History's drinks with ＋ as a menu, Trends' bars by 
 calendar cards' line, and "Add drink type" for "Add specific"; and of two concepts of icon
 buttons for Today's two adds, they approved B, a glyph over its caption with no ground.
 Where the phases below say an "Add spending" link under "Add specific", item 6's B is the
-design. Items 2 and 5 and the rest of 3 and 4 have not run.*
+design. Item 5 ran that evening on scratch builds: every shipped store, both V1 shapes
+and V2, opens under a V3 that adds a spending model, keeps its rows, history and identity,
+and takes an exact `Int64` amount; and when the widget, which does not mirror, opens the
+upgraded store first, it leaves the store exactly as the app's own upgrade would, with
+Core Data's note to mirroring that the app's next open turns into a zone import. Item 2 and
+the rest of 3 and 4 have not run.*
 
 **No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
 `project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds
@@ -470,8 +478,12 @@ V3 by the recipe, the repository's reads and writes, tier-2 tests (the upgrade p
 both V1 fixtures and the new V2 ones; a failed read and a failed save, with
 `DamageableStore`; a spending save leaving a day's no-alcohol marker in place). The CloudKit
 Development check, and the owner's Production deploy noted as the release step it is. Only
-a local session may touch `project.pbxproj`, and this phase should not need to: `Shared/`
-is a synchronized folder.
+a local session may touch `project.pbxproj`, and this phase may need to: `Shared/` is not
+a synchronized folder (Phase 0, item 5, corrected 2026-12-13), so a new
+`Shared/SpendingEntry.swift` needs a membership in each target that compiles the models and
+a line in `scripts/verify-watch-setup.py`, unless the model goes into
+`Shared/DrinkEntry.swift`. Update the recipe's step 3 in `Shared/SchemaVersions.swift` with
+item 5's result in the same change.
 
 ### Phase 3: the surfaces
 
