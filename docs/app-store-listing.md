@@ -1540,6 +1540,11 @@ that bumps `MARKETING_VERSION`):
   calendar and Trends sit side by side when it is open." (a suggestion, for
   the 1.4.3 review when 1.7's What's New is drafted), says nothing about 1.6.
   The policy text and the inline line's words need no line of their own.
+- **Today's counter sits lower** (ADR-0040's 2026-12-13 amendment), at the
+  height the owner's trial settles. A short line, such as "On Today, the plus
+  and minus sit lower, within easier reach of your thumb.", is the owner's
+  call; it is a layout change rather than a feature, and the suggestion goes
+  through the 1.4.3 review if it is used.
 - **Archive from an up-to-date tree.** Before archiving in Xcode, fetch and
   check that `~/DrinkTracker` says it is up to date with `origin/main`, and
   that `MARKETING_VERSION` reads 1.7; or submit the Xcode Cloud build of
