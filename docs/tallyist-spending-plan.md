@@ -23,8 +23,8 @@ whether Phase 1 ever starts. **The requester answered on 2026-12-13**
 totals month to month and year to year, with a chart of the months; and an approximate
 amount, in steps of $5 or so, put in when they log drinks. The owner asked the same day to
 pick spending up for 1.7, so Phase 0's items 2 to 6 are next. Item 6, the design, was drawn
-the same day and the owner made their picks; two concepts of icon buttons for Today await
-their approval (the findings, item 6).
+the same day and the owner made their picks, approving concept B, glyphs with captions,
+for Today's two adds (the findings, item 6).
 
 ---
 
@@ -404,9 +404,10 @@ in their local parts: a SwiftData `Decimal` is stored as a double, so the amount
 the other decimal separator as grouping, a factor of 100, so the amount field is strict.
 Item 6 was drawn the same day on a Design canvas, and the owner picked quick amounts as
 chips, spending rows among History's drinks with ＋ as a menu, Trends' bars by month, the
-calendar cards' line, and "Add drink type" for "Add specific"; two concepts of icon buttons
-for Today's two adds await their approval. Items 2 and 5 and the rest of 3 and 4 have not
-run.*
+calendar cards' line, and "Add drink type" for "Add specific"; and of two concepts of icon
+buttons for Today's two adds, they approved B, a glyph over its caption with no ground.
+Where the phases below say an "Add spending" link under "Add specific", item 6's B is the
+design. Items 2 and 5 and the rest of 3 and 4 have not run.*
 
 **No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
 `project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds

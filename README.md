@@ -397,7 +397,7 @@ the type you log most often, at the size and strength you last logged it
 use, shared code). Every entry is a real, individually editable drink with its own
 HealthKit sample, per ADR-0003.
 
-**The typed path is one link.** "Add specific", beside "Logged today", opens the
+**The typed path is one link.** "Add drink type", beside "Logged today", opens the
 drink sheet on an untyped standard drink — so it asks what it was, then offers
 size and strength. The "Log by type" disclosure, its four quick-add buttons and
 the `prefersDetailedLogging` preference were retired in 1.3; see
@@ -449,13 +449,13 @@ is easy — correcting it has to be just as easy.
   picker and a date/time control, so it lands where it actually happened.
 - **The sheet opens full when it carries the time control** — an edit, or a
   retroactive add from History or the calendar — so the date and time are in
-  view without a drag; the counter's "Add specific" keeps the half-height sheet.
+  view without a drag; the counter's "Add drink type" keeps the half-height sheet.
 - **The calendar's day sheet lists a day the way Today does**: the same row,
   with "Tap to say what it was" on an untyped drink, the time and a chevron.
 
 The counter's path is deliberately untouched by this: ＋ asks nothing, still one
 tap. The type picker appears in every presentation of the sheet but the
-counter's — "Add specific" (an untyped draft), History's and the calendar's `+`,
+counter's — "Add drink type" (an untyped draft), History's and the calendar's `+`,
 editing an entry, adopting a Health import — and stays for the whole presentation
 (PRD invariant 2, `DrinkDetailSheet.asksType`); the time control appears only
 when editing an existing entry or adding one retroactively — the cases where

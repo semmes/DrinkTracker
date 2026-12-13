@@ -4,8 +4,8 @@ Companion to `docs/tallyist-spending-plan.md`. Research only: no product code wa
 written to produce any of this.
 
 **Item 1 is answered (2026-12-13), items 3 and 4 in their local parts the same day, and
-item 6, the design, is drawn with the owner's picks made, its icon buttons awaiting
-approval. Items 2 and 5 have not run.** Each answer says what is true, how it is known, and
+item 6, the design, is drawn and decided: the owner's picks, and concept B for Today's
+icon buttons. Items 2 and 5 have not run.** Each answer says what is true, how it is known, and
 what it forces. Where a thing could not be verified it says **unverified**, in those words, as
 `docs/health-pairing-phase-0-findings.md` does. The local probes ran on macOS 26.6.2 with
 Xcode 27.2 (Swift 6.4.2), as scratch programs outside the repository; no product code.
@@ -177,47 +177,53 @@ both Trends versions drawn to choose from.
 - **The calendar: yes.** The Month card gains a "Spending recorded" line, and the Year card
   matches. It never reaches the share image.
 - **"Add specific" becomes "Add drink type"** on Today, so it is not confused with "Add
-  spending". A new string, for the 1.4.3 review when it is built.
+  spending". It needs no spending, so it was built the same day for 1.7 (ADR-0034's
+  amendment of 2026-12-13), through the 1.4.3 review.
 
 **Decided by the drawing, open to the owner:** the sheet asks for a day, not a time, so a
 tab paid after midnight can go on the evening it belongs to.
 
-**Awaiting the owner's approval: icon buttons, two concepts.** The owner asked the same day
-for one or two concepts of icon buttons, so a reader sees at a glance whether they are
-adding a drink or spending. Four were designed and scored by three judges (clarity and
-one-handed reach; fit with the design system and ADR-0034; accessibility), and the best two
-are the canvas's fourth row, "Telling drinks and spending apart", each on a day with drinks
-and on an empty day. Both show only while Track spending is on. Both put the two adds side
-by side under the counter, drinks first, in the same accent (money never gets a colour),
-with the quiet Spent line under them and "Logged today" left as a plain heading. Neither
-adds a filled or round control, so the ＋ stays the app's one filled circle.
+**Icon buttons: B, approved by the owner (2026-12-13).** The owner asked the same day for
+one or two concepts of icon buttons, so a reader sees at a glance whether they are adding a
+drink or spending. Four were designed and scored by three judges (clarity and one-handed
+reach; fit with the design system and ADR-0034; accessibility), and the best two are the
+canvas's fourth row, "Telling drinks and spending apart", each on a day with drinks and on
+an empty day. Both show only while Track spending is on. Both put the two adds side by side
+under the counter, drinks first, in the same accent (money never gets a colour), with the
+quiet Spent line under them and "Logged today" left as a plain heading. Neither adds a
+filled or round control, so the ＋ stays the app's one filled circle.
 
-- **A, a labelled glass pair:** two buttons on interactive glass, 175 × 48pt on a 402pt
-  phone, each a glyph and its words. It brings a button row back under the counter for
-  readers who turn spending on, which needs ADR-0034 amended.
-- **B, glyphs with captions:** each add is a 28pt glyph over its words in the 1.7 link's
-  font, with no ground: ADR-0034's quiet style, with a bigger picture doing the work. It may
-  read less like a button.
+- **A, a labelled glass pair (not picked):** two buttons on interactive glass, 175 × 48pt
+  on a 402pt phone, each a glyph and its words. It would have brought a button row back
+  under the counter for readers who turn spending on, and its blue words measure 4.48:1 on
+  dark glass (#3987e5 on #202020), under 4.5:1, so they would have turned white in dark
+  mode.
+- **B, glyphs with captions (approved):** each add is a 28pt glyph over its words in the
+  1.7 link's font, with no ground: ADR-0034's quiet style, with a bigger picture doing the
+  work. Its blue is on the page, 5.39:1 on white and 5.77:1 on black, so it needs no new
+  colour. Its risk, accepted with it: it may read less like a button, and like a second tab
+  bar.
 
-Either needs two new glyphs: `tally.types`, the app's wine glass beside its mug, meaning a
-drink with its type (the drop already means an untyped drink, and is the pill's Standard
-drink segment); and `tally.spending`, a filled receipt with no currency sign, right in any
-currency. With the switch off, Today is 1.7 with "Add specific" renamed, under either.
-Not chosen: each link keeping its place with a small glyph (its order flips between a day
-with drinks and an empty day, and it was the quietest answer to an ask for icon buttons),
-and icon-only tiles at the end of a "Spent today" and a "Logged today" line (the owner's
-words leave the screen exactly where they tell the adds apart). Open with either: whether
-A's words stay blue in dark mode, where the accent on dark glass sits near 4.5:1
-(**unverified** here); the Spent line at 13pt, where the boards first drew 15; and whether
-the renamed link gains a VoiceOver hint with spending off. The canvas's − and ＋ are now
-drawn where the app draws them, 26pt from the tile.
+B needs two new glyphs: `tally.types`, the app's wine glass beside its mug, meaning a drink
+with its type (the drop already means an untyped drink, and is the pill's Standard drink
+segment); and `tally.spending`, a filled receipt with no currency sign, right in any
+currency. With the switch off, Today is 1.7 with "Add specific" renamed "Add drink type".
+Not chosen in the workflow: each link keeping its place with a small glyph (its order flips
+between a day with drinks and an empty day, and it was the quietest answer to an ask for
+icon buttons), and icon-only tiles at the end of a "Spent today" and a "Logged today" line
+(the owner's words leave the screen exactly where they tell the adds apart). Still open,
+for Phase 1: the Spent line at 13pt, where the boards first drew 15; and whether the
+renamed link gains a VoiceOver hint. The canvas's − and ＋ are now drawn where the app draws
+them, 26pt from the tile. The contrast figures are computed from the accent's two values
+(#256abf light, #3987e5 dark); the dark glass's #202020 is the design workflow's reading of
+the app's renders and is **unverified** here.
 
 **What the design adds to Phases 1 to 3:** `tally.spending`, through
 `scripts/make-drink-symbols.py`, which would replace the canvas's stroked stand-in on every
-board, and `tally.types` with A or B; History's ＋ as a menu; the Trends bars by the
+board, and `tally.types` for B; History's ＋ as a menu; the Trends bars by the
 range's grain (ADR-0059) in a neutral ink; the calendar cards' line, from the same
-per-currency fold as Trends, one line per currency; and the Today label change, which
-needs no spending to ship.
+per-currency fold as Trends, one line per currency. The Today label change is already
+built.
 
 ## Items 2 and 5: not run
 

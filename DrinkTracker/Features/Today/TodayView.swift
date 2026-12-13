@@ -344,7 +344,7 @@ struct TodayView: View {
           // The typed path has to exist on an empty day too — it is the day
           // with the least to go on. The Logged-today heading that normally
           // carries it does not render until there is a row.
-          addSpecificButton
+          addDrinkTypeButton
         }
         .padding(.top, GlassTokens.Spacing.regular)
       }
@@ -357,7 +357,7 @@ struct TodayView: View {
   /// home-screen widget and the watch complication draw the same state
   /// (ADR-0047) — no figure, no band, and none of the controls.
   ///
-  /// No ＋ or −, no pill, no "Record no alcohol today", no "Add specific", and
+  /// No ＋ or −, no pill, no "Record no alcohol today", no "Add drink type", and
   /// no rows beneath: each of them acts on, or states, a day this screen has
   /// just failed to read. A ＋ beside no figure logs blind, and a tap whose
   /// effect cannot be seen invites the second tap that logs a duplicate; the
@@ -614,7 +614,7 @@ struct TodayView: View {
       Section {
         // Deliberately a row rather than a `header:`. A plain list pins its
         // headers and draws them on nothing, so at accessibility sizes the
-        // first row scrolled underneath "Add specific" and the two overlapped.
+        // first row scrolled underneath the typed-drink link and the two overlapped.
         // The heading has nothing to gain from following the scroll — it
         // labels a list that is a handful of rows long.
         listHeader
@@ -727,7 +727,7 @@ struct TodayView: View {
       // first and only then offers size and strength — and with no time
       // control, because this is a new entry, not a retroactive one
       // (invariant 2).
-      addSpecificButton
+      addDrinkTypeButton
     }
   }
 
@@ -738,11 +738,11 @@ struct TodayView: View {
   /// a `Button`'s tap gesture is attached to its label, so a frame applied
   /// outside it grows the layout without growing the target. Same shape as
   /// `SizePill` and the Settings rows.
-  private var addSpecificButton: some View {
+  private var addDrinkTypeButton: some View {
     Button {
       draft = DrinkDraft.standardDrink(region: settings.effectiveRegion)
     } label: {
-      Text("Add specific")
+      Text("Add drink type")
         .font(.footnote.weight(.medium))
         .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
         .contentShape(.rect)

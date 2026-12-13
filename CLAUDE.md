@@ -492,8 +492,9 @@ before one is fixed (the bullet "Today's counter goes back within reach…", ADR
 amendment, `docs/tallyist-1.7-spec.md`).**
 **The same day spending's design was drawn on a Design canvas and the owner made their
 picks: quick amounts as chips, spending rows in History, Trends' bars by month, the
-calendar cards' line, and "Add drink type" for "Add specific". Two concepts of icon buttons
-for Today's two adds await their approval (the bullet "Spending's design is drawn…").**
+calendar cards' line, and concept B for Today's two adds, a glyph over its caption. Today's
+"Add specific" became "Add drink type" for 1.7, ahead of spending (the bullet "Spending's
+design is drawn…", ADR-0034's amendment).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6405,8 +6406,9 @@ Open items for v1.2:
     -float <n>` (the container from `simctl get_app_container <udid> <bundle id> data`);
     `/usr/bin/python3` has Pillow in the user site, so run it without `-I` for screenshots
     the session took itself.
-- **Spending's design is drawn, and the owner picked (2026-12-13; records only;
-  `docs/spending-phase-0-findings.md`, item 6).** Phase 0's item 6. Before drawing, the
+- **Spending's design is drawn and decided, and Today's link says "Add drink type"
+  (2026-12-13; `docs/spending-phase-0-findings.md`, item 6; ADR-0034's amendment).** Phase
+  0's item 6. Before drawing, the
   owner answered four questions: a quiet "Spent today" line on Today, no note field, Where
   as Out or Home, and both Trends versions drawn to choose from.
   - **Where it is:** a Design canvas, https://claude.ai/artifact/EWxARWff3yxm4NXHYxvF7V,
@@ -6419,12 +6421,26 @@ Open items for v1.2:
     - Trends' bars by month;
     - a spending line on the calendar's Month card, and the Year card matches;
     - "Add specific" becomes "Add drink type", so it is not confused with "Add spending".
-      The rename needs no spending and can ship on its own.
-  - **Awaiting approval: icon buttons for Today's two adds.** A workflow designed four
-    concepts and three judges scored them. The canvas's fourth row draws the best two: A, a
-    labelled glass pair; B, glyphs with captions and no ground. Both show only while Track
-    spending is on, and both use two proposed glyphs: `tally.types`, the wine glass beside
-    the mug, and `tally.spending`, a filled receipt with no currency sign. Nothing is built.
+  - **Icon buttons for Today's two adds: B, approved.** A workflow designed four concepts
+    and three judges scored them. The canvas's fourth row draws the best two: A, a labelled
+    glass pair, and B, glyphs with captions and no ground. The owner approved B. It shows
+    only while Track spending is on, with two proposed glyphs: `tally.types`, the wine glass
+    beside the mug, and `tally.spending`, a filled receipt with no currency sign. B's blue
+    sits on the page (5.39:1 on white, 5.77:1 on black), so it needs no new colour; A's
+    words on dark glass did not clear 4.5:1 by the design workflow's reading of the app's
+    renders. Nothing of spending is built.
+  - **"Add drink type" is built for 1.7**, since it needs no spending:
+    - `TodayView`'s link and four files' comments;
+    - the app catalog synced from a fresh build's x86_64 strings, one key in and one out
+      (still 401);
+    - the copy review, ADR-0034's amendment, the 1.7 spec, README, PRD and design system.
+    - **Verified:** the CI-form generic build, with no warning in the changed files. Main
+      and this branch rendered on a throwaway iPhone 17 Pro (iOS 27.2) over a seeded store:
+      on a day with two beers and on an empty day, every changed pixel lies inside the
+      link. Dark mode and accessibility-extra-large were rendered after. No test tier
+      reaches Today.
+    - **Not changed:** the support page keeps "Add specific" until 1.7 is live (the
+      listing's "For 1.7 specifically"). No VoiceOver hint was added.
   - **Found on the way:** the canvas had drawn the counter's − and ＋ at the board's edges,
     but the app draws them 26pt from the tile (`CountStepper`'s hero gap), so the boards now
     do too. "Logged today" is `.caption`, 12pt.

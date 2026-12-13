@@ -53,11 +53,18 @@ a Release build draws 52pt, since the menu is compiled out of it.
 preference); a different layout on the other tabs without the owner asking for it; a
 trial menu that outlives the trial.
 
+**With it: "Add specific" becomes "Add drink type"** (2026-12-13, ADR-0034's amendment of
+that date). The owner's words, so the typed-drink link cannot be confused with spending's
+"Add spending". Only the words change, in the Logged-today heading and on an empty day.
+It needs no spending, so it ships in 1.7 either way; the support page follows when 1.7 is
+live (`docs/app-store-listing.md`, "For 1.7 specifically").
+
 ## Feature B: spending, if Phase 0 justifies it
 
 The whole of it is `docs/tallyist-spending-plan.md`: twelve decisions answered on
-2026-12-10, and Phase 0's findings in `docs/spending-phase-0-findings.md` (item 1 and the
-local parts of items 3 and 4 on 2026-12-13). Nothing is built. It changes the schema, so it
+2026-12-10, and Phase 0's findings in `docs/spending-phase-0-findings.md` (item 1, the
+local parts of items 3 and 4, and item 6, the design, on 2026-12-13: the owner's picks and
+concept B for Today's two adds). Nothing is built. It changes the schema, so it
 brings its own TestFlight pass and CloudKit deploy (the plan's decision 11), and it reaches
 1.7 only if Phase 0's findings and the owner's decision say so; otherwise 1.7 ships
 without it.

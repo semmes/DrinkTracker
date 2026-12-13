@@ -40,7 +40,7 @@ struct DrinkDetailSheet: View {
   /// Decided once, when the sheet opens, and deliberately *not* re-derived from
   /// the draft while it is open. The condition used to be `draft.needsType`,
   /// which stops being true the instant the question is answered: on Today's
-  /// "Add specific" path the types disappeared as the user's own tap
+  /// "Add drink type" path the types disappeared as the user's own tap
   /// landed, size and strength took their place, and the sheet read as having
   /// pushed a second page — with no way back to a different type short of
   /// closing it and starting over (owner's report, 2026-09-07).
@@ -77,7 +77,7 @@ struct DrinkDetailSheet: View {
     let editsExistingEntry = draft.editingEntryID != nil
     self.showsTimeControl = showsTimeControl || editsExistingEntry
     // A form over a drink that already exists always offers the type, and so
-    // does a draft that arrives without one — Today's "Add specific" opens on
+    // does a draft that arrives without one — Today's "Add drink type" opens on
     // an untyped standard drink (ADR-0023), which is the whole of that path.
     self.asksType = showsTimeControl || editsExistingEntry || draft.needsType
     // Read here, once: the picker writes `needsType` false on its first tap.
@@ -160,7 +160,7 @@ struct DrinkDetailSheet: View {
     // any more; each rule here is a fold, one term to reverse.
     //
     // Three-quarters is the opening height of a new entry — the counter's
-    // "Add specific" — and of adoption, the two presentations without the
+    // "Add drink type" — and of adoption, the two presentations without the
     // time control. At the medium detent the type question fit above the
     // fold and nothing else did: picking a type added size and strength
     // beneath it, and the strength slider — the control this sheet exists
@@ -457,7 +457,7 @@ struct DrinkDetailSheet: View {
     // was there to change (ADR-0016's vocabulary, borrowed by ADR-0023).
     //
     // `editingEntryID` is what makes it that act, so it is part of the test. A
-    // new untyped draft is the other situation entirely: "Add specific" opens
+    // new untyped draft is the other situation entirely: "Add drink type" opens
     // on one, and pressing the button before naming a type writes a row that
     // does not exist yet — the same row ＋ writes. Calling that "Save details"
     // named details nobody had given, and it is a log, so it says "Log drink"
