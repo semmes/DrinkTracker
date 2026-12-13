@@ -470,8 +470,10 @@ with 1.7, by the owner's decision of 2026-12-13. The owner's locked-phone check 
 control passed before submitting (the bullet "1.6 is live, and three changes go to 1.7…").**
 **The same day the owner passed on the spending requester's answers: not a budget, so the
 spending plan stays open; they want month-by-month totals and a chart of the months, and to
-add an approximate amount when they log drinks (the bullet "Spending, Phase 0's first
-item…").**
+add an approximate amount when they log drinks. Phase 0's items 3 and 4 then ran locally:
+money is stored as minor units, since SwiftData keeps a `Decimal` as a double, and the
+amount field must be strict, since lenient parsing can misread an amount by a factor of 100
+(the bullet "Spending, Phase 0's first item…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6307,8 +6309,8 @@ Open items for v1.2:
 - **Spending, Phase 0's first item: the requester's answers (2026-12-13; records only).**
   The owner passed on the reply to the plan's six questions as context rather than
   requirements, judging that they and these sessions have the better handle on product
-  decisions. Recorded without the requester's name, summarized
-  with short quotes, in the new `docs/spending-phase-0-findings.md`.
+  decisions. Recorded without the requester's name, summarized with short quotes, in the
+  new `docs/spending-phase-0-findings.md`.
   - **What they want:** "the actual number month to month, year to year", "in hopes of
     obviously watching that number decline"; "a graphic that shows each month's amount
     spent"; and to put the amount in when they log drinks, approximately, "factors of $5 or
@@ -6327,11 +6329,23 @@ Open items for v1.2:
     page's "You Might Also Like" shelf shows two apps that already handle money, Modraly
     ("Units, Spend & Calories") and GoSober (money saved and savings goals), market context
     rather than demand.
-  - **Changed:** the findings document (item 1 answered, items 2 to 6 listed with what each
-    needs); the plan's status and a done-note at the head of Phase 0; PRD §8's row, whose
+  - **Changed:** the findings document (item 1 answered, and the items still to run, with
+    what each needs); the plan's status and a done-note at the head of Phase 0; PRD §8's row, whose
     Lock Screen row now also says it shipped in 1.6.
-  - **Next: Phase 0's items 2 to 6.** Item 2 needs two devices on one iCloud account (the
-    owner's), as do item 3's CloudKit field types; items 3 to 5 otherwise run in a local
-    session on scratch builds and throwaway simulators; item 6 is the design, on the owner's
-    route or drawn in Phase 0. No product code until Phase 0's findings and the owner's
-    decision.
+  - **Items 3 and 4, their local parts, the same day** (scratch programs outside the
+    repository, macOS 26.6.2, Xcode 27.2). **A SwiftData `Decimal` is a double on disk:**
+    the column is `DECIMAL`, SQLite stores a fractional value as a REAL, amounts up to 15
+    significant digits read back exact and an 18-digit one did not, while an `Int64` of
+    minor units was exact throughout. So the amount is minor units with the currency code
+    and its own scale (2, 0 for yen, 3 for KWD), and the plan's "never a `Double`" rules out
+    `Decimal`. Apple lists only `Undefined` and `objectID` as unsupported for CloudKit; how
+    a `Decimal` lands in a record is unpublished. **Lenient parsing costs a factor of 100:**
+    the other decimal separator is read as grouping with no error ("12,50" is 1250 in
+    `en_US`, "12.50" is 1250 in `de_DE` and the Arabic locales), so the amount field takes
+    only the locale's separator and the currency's fraction digits, and quick amounts keep
+    most entries from being typed. Yen display rounds 12.5 to "¥12".
+  - **Next: the rest of Phase 0.** Item 2 needs two devices on one iCloud account (the
+    owner's), as does item 3's CloudKit field type; item 4's keypad, paste and VoiceOver
+    checks and item 5's migration run in a local session on scratch builds and throwaway
+    simulators; item 6 is the design, on the owner's route or drawn in Phase 0. No product
+    code until Phase 0's findings and the owner's decision.

@@ -192,7 +192,8 @@ them are answered, as a dated block under this heading.
    currency cannot be a display lens (invariant 3): a region re-expresses the same
    physical fact in another unit, but $9 has no offline re-expression in pounds. A reader
    who travels sees two totals, which is honest. How the amount is stored (integer minor
-   units with the code, or a decimal) is Phase 0, item 3; never a `Double`.
+   units with the code, or a decimal) is Phase 0, item 3; never a `Double`. *(Item 3's
+   local part, 2026-12-13: minor units, because SwiftData stores a `Decimal` as a double.)*
 
 7. **The switch.** *Recommended:* Settings → "Track spending", off by default, a
    device-local flag read through `AppSettings`' `storedFlag`, as the three Comparisons
@@ -395,7 +396,11 @@ section here, and a bullet in CLAUDE.md's Current state.
 
 *Item 1 done 2026-12-13 (`docs/spending-phase-0-findings.md`): not a budget, so the plan
 stays open. The answers bear out decisions 1, 2 and 3, add a chart of the months and quick
-amounts to item 6's design, and say nothing new for the tag. Items 2 to 6 have not run.*
+amounts to item 6's design, and say nothing new for the tag. Items 3 and 4 ran the same day
+in their local parts: a SwiftData `Decimal` is stored as a double, so the amount is an
+`Int64` of minor units with the currency code and its own scale; and lenient parsing reads
+the other decimal separator as grouping, a factor of 100, so the amount field is strict.
+Items 2 and 5, the rest of 3 and 4, and 6 have not run.*
 
 **No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
 `project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds
