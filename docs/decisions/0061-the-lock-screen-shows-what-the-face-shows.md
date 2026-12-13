@@ -253,6 +253,12 @@ placed by taps: the real Lock Screen reads "Thu 10 · No alcohol today", whole, 
 date. **Not rendered:** the SE and the iPad mini, whose inline slots held the longer text
 whole; VoiceOver.
 
+**Not in 1.6 as shipped (noted 2026-12-13).** 1.6 (1) was archived from af05924, before this
+amendment merged (#187), so 1.6's inline line still reads "Recorded as no alcohol" (the
+shipped widget extension holds that string) while its card reads "No alcohol today". The
+match reaches users with the next build from `main` (CLAUDE.md, the bullet "1.6 is live,
+without three of its merged changes…").
+
 ## How to reopen
 
 - **The whole circle as the ＋**, with the count gone from it (decision 2's alternative,

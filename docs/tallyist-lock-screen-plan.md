@@ -19,8 +19,13 @@ the owner's option B (ADR-0062's amendment), and Phase 3, the control (2026-12-1
 ADR-0063), which gained today's count the same day (ADR-0063's amendment). The owner
 answered all seven questions in "Decisions this plan needs" on 2026-12-07, each as
 recommended (the dated block at the end of that section, which also corrects what has
-gone stale since this plan was written). Phase 4, the release, is next and last, after
-the owner's device pass of the control's count.
+gone stale since this plan was written). Phase 4, the release text, followed on
+2026-12-10, so every phase is done, and **1.6 went live with all of them on 2026-12-11**;
+the owner's locked-phone check passed before submitting (ADR-0063's note of 2026-12-13).
+Two parts of this plan's work are missing from the build that shipped, both merged after
+the commit 1.6 (1) was archived from: Phase 4's in-app privacy policy text (the website has
+it) and the inline line's "No alcohol today" (ADR-0061's second amendment). CLAUDE.md, the
+bullet "1.6 is live, without three of its merged changes…".
 
 **What it answers:** the PRD's standing open question, "Is there a second widget family or
 a Control Center control worth having?" (`docs/PRD.md` §8), which has waited since

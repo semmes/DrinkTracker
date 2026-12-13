@@ -18,10 +18,16 @@ build can go back ("The rejection of 1.5 (1), 2026-10-11"). **1.5 is live**
 since 2026-10-19 (01:10 UTC on the 20th, the store's version history, read on
 2026-10-20 when the owner reported the approval), the first release with the
 watch app, Apple Health on Trends and the recurring tips. Its What's New is
-the owner's own, recorded under "What's New (1.5)". **1.6 is in preparation**
-(2026-12-10): the Lock Screen widget, the "Log a drink" control, the Home Screen
-widget's minus and the calendar's Month | Year switch; its What's New and
-reviewer notes are drafted below, and "For 1.6 specifically" lists the rest ·
+the owner's own, recorded under "What's New (1.5)". **1.6 is live** since
+2026-12-11 (16:49 UTC, the store's version history, read on 2026-12-13 when the
+owner reported the approval): the Lock Screen widget, the "Log a drink" control,
+the Home Screen widget's minus and the calendar's Month | Year switch. Its
+What's New is the owner's own, recorded under "What's New (1.6)". **Its build,
+1.6 (1), was archived from a checkout at af05924**, so it lacks three changes
+merged after that: iPhone Duo's side-by-side layout (ADR-0065), the in-app
+privacy policy's December 10 text and the Lock Screen inline line's words
+("For 1.6 specifically", "Which build went out"). The next version is the next
+build from `main` ·
 **Owner:** Shawn · App Store Connect → App Information / the version page.
 Everything here has been through the same 1.4.3 tone review as the app's own
 copy: factual, no celebration, no verdicts — except 1.3's as-shipped What's
@@ -58,6 +64,15 @@ recurring tip's title, period and price, and the Terms of Use and privacy links)
 On 2026-10-20, with 1.5 live, it is 707 characters: the same text, with the
 Terms of Use and Privacy Policy lines now at its end and still no subscription
 paragraph. App Review approved 1.5 with it, with both recurring tips on sale.
+
+**Read again on 2026-12-13, with 1.6 live** (the product page and the lookup
+API): the description is the same 707 characters, App Review approved 1.6 with
+it too, and the subtitle, the three in-app purchases and their prices, and the
+Privacy Policy, Support and Developer Website links are as on 2026-10-20. **The
+promotional text is new**, the owner's, 96 characters: "The best free alcoholic
+drink tracker. One tap to log, a calendar of your days, month, and year." It
+has not been through the 1.4.3 review, and its "One tap to log" sits above the
+description's "Log a drink in two taps".
 
 ## App Information
 
@@ -1093,6 +1108,19 @@ accounts or servers.
 
 ## What's New (1.6)
 
+**As shipped**, the store's What's New since 2026-12-11: the owner's own text,
+written in App Store Connect, word for word from the lookup API (2026-12-13);
+96 characters. It names iPhone Duo, which the draft below does not. The build
+that shipped has none of ADR-0065's side-by-side layout, though made with Xcode
+27.2 it uses the Duo's whole screen (ADR-0065; "For 1.6 specifically", "Which
+build went out"). It has not been through the 1.4.3 review.
+
+```
+Added support for iPhone Duo. Lock screen widgets and an update to the calendar and yearly view.
+```
+
+**The draft** handed over for pasting:
+
 Drafted 2026-12-10 in the owner's shorter register (the 1.3 and 1.5 notes): the
 Lock Screen first, because the store shows only the first lines. Reviewed under
 1.4.3 the same day (`docs/copy-review-1.4.3.md`). One paragraph per line, as
@@ -1448,12 +1476,50 @@ submission.*
   If a locked phone shows today's count anywhere, the privacy policy and the
   support page need a sentence saying so before 1.6 is submitted. If the
   control does not log while locked, What's New, the notes, the policy and
-  the support page all change.
+  the support page all change. *(Done before submitting, reported on
+  2026-12-13: the owner ran them and chose the answer "the control logged
+  while locked, and no count showed on a locked phone (Lock Screen, Control
+  Center, Action button)". So neither the policy nor the support page needed
+  a sentence. ADR-0063's note.)*
 - **The policy and the support page are already published.** They went out
   when this text merged, before 1.6 and before the check above. Until 1.6
   ships, the policy describes a control and a Lock Screen widget that 1.5
   lacks: ADR-0024's publish-ahead cost, as with 1.4's (ADR-0054). The
-  support page's two answers say "From version 1.6".
+  support page's two answers say "From version 1.6". *(1.6 shipped on
+  2026-12-11 with the in-app copy of September 26: "Which build went out"
+  below.)*
 - **When 1.6 is live:** take "From version 1.6, " out of the support page's
   two answers ("How do I log a drink?" and "How do I fix a mistake?") and
-  capitalize the word after it; the mirror publishes the change.
+  capitalize the word after it; the mirror publishes the change. *(Done
+  2026-12-13.)*
+- **Which build went out** (found 2026-12-13, after 1.6 was live). The only
+  1.6 archive on the owner's Mac is 1.6 (1), made at 23:28 EST on 2026-12-10
+  with Xcode 27.2 and uploaded to App Store Connect at 23:31 (the archive's
+  own record of its validation and upload); 1.6 went live twelve hours later.
+  Its debug symbols name the main checkout's sources, and that checkout's
+  HEAD had been af05924 since 16:21 that day. The binaries agree: the app has
+  no `SideBySidePage` or `SideBySideLayout`, its privacy policy reads "Last
+  updated September 26, 2026", and the widget extension still holds
+  "Recorded as no alcohol". So 1.6 shipped without three changes that merged
+  after af05924:
+  - **iPhone Duo's side-by-side layout** and its kept title (ADR-0065, #188
+    and #189). The live What's New says "Added support for iPhone Duo"; built
+    with Xcode 27.2, 1.6 does use the Duo's whole screen, but open, each page
+    stretches across the inner display, and half open the fold runs through
+    Today's count, as ADR-0065's Context found before the split was built.
+  - **The in-app privacy policy's December 10 text** (#185), which names the
+    Lock Screen widget and the control and says the control can add a drink
+    while the device is locked. The shipped copy, dated September 26, is
+    incomplete rather than false: its widget paragraph names the Home Screen
+    widget alone. The website has had the December 10 text since the 10th,
+    and the app's "Read this policy online" opens it.
+  - **The Lock Screen inline line's "No alcohol today"** (#187, ADR-0061's
+    second amendment); 1.6's inline line reads "Recorded as no alcohol". The
+    rectangle's "No alcohol today" (#183) is in the build.
+
+  Everything else in What's New (1.6) and the reviewer notes merged before
+  af05924 and is in the build. Which build the 1.6 version page names was not
+  reported; an Xcode Cloud build would carry its own, larger build number. The
+  three reach users with the next build from `main`, and the next archive
+  should come from a checkout up to date with `origin/main` (CLAUDE.md, the
+  bullet "1.6 is live, without three of its merged changes…").

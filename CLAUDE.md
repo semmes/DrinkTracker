@@ -463,6 +463,11 @@ carry it.**
 **Later that night a split page stopped losing its title when its right pane scrolled: on
 the Duo the system minimizes the navigation bar on scroll, which had moved the other pane
 58pt (the bullet "A split page keeps its title…", ADR-0065's amendment).**
+**On 2026-12-11 1.6 went live, but its build, 1.6 (1), was archived the evening before from
+a checkout at af05924, so it shipped without iPhone Duo's side-by-side layout, the in-app
+privacy policy's December 10 text and the inline line's "No alcohol today"; all three reach
+users with the next build from `main`. The owner's locked-phone check of the control passed
+before submitting (the bullet "1.6 is live, without three of its merged changes…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6228,3 +6233,60 @@ Open items for v1.2:
   VoiceOver. **Tooling:** how far a pane moved between two frames comes from its rows.
   Sum each pixel row across the pane's columns in both frames, and find the vertical
   offset with the least difference. It gave the 58.0 and 0.0pt above to the point.
+- **1.6 is live, without three of its merged changes (2026-12-13; records only).** The
+  owner: *"1.6 is accepted and live in the app store."* The store's version history dates
+  it 16:49 UTC on 2026-12-11, late morning of the 11th at the owner's UTC−5 (the lookup API
+  and the product page, read 2026-12-13).
+  - **Which build went out.** The only 1.6 archive on this Mac is 1.6 (1), made at 23:28
+    EST on 2026-12-10 with Xcode 27.2 (27B52, the iOS 27.2 SDK) and uploaded to App Store
+    Connect at 23:31; 1.6 went live twelve hours later. Its debug symbols name the main
+    checkout's sources, and that checkout's HEAD had been af05924 (#183) since 16:21 that
+    day. The binaries agree: the app holds no `SideBySidePage` or `SideBySideLayout`, its
+    privacy policy reads "Last updated September 26, 2026", and the widget extension holds
+    "Recorded as no alcohol", while the control, its intent, the Lock Screen −'s intent
+    and the count symbols are all there. Which build the 1.6 version page names was not
+    reported; an Xcode Cloud build would carry its own, larger build number.
+  - **So 1.6 shipped without** what merged after af05924: iPhone Duo's side-by-side layout
+    and its kept title (#188, #189, ADR-0065's note); the in-app privacy policy's December
+    10 text (#185), which names the Lock Screen widget and the control and says the control
+    can add a drink on a locked device; and the inline line's "No alcohol today" (#187,
+    ADR-0061's note). Everything else in 1.6's What's New and reviewer notes merged before
+    af05924 and is in the build (the 1.6 spec's note on its claims table). The shipped
+    policy is incomplete, not false: its widget paragraph names the Home Screen widget
+    alone. The website has had the December 10 text since the 10th, and the app's "Read
+    this policy online" opens it.
+  - **iPhone Duo.** The live What's New, the owner's own, opens "Added support for iPhone
+    Duo". Made with Xcode 27.2, 1.6 does use the Duo's whole screen and the closed Duo
+    works, but open, each page stretches across the inner display, and half open the fold
+    runs through Today's count, as ADR-0065's Context found before the split was built.
+  - **The rest of the listing:** What's New is "Added support for iPhone Duo. Lock screen
+    widgets and an update to the calendar and yearly view." (96 characters, not through the
+    1.4.3 review), recorded under "What's New (1.6)". The promotional text is new and the
+    owner's: "The best free alcoholic drink tracker. One tap to log, a calendar of your days,
+    month, and year." The description (707 characters), subtitle, in-app purchases and links
+    are as on 2026-10-20.
+  - **The locked-phone check passed before submitting.** Asked, the owner chose the answer
+    "Ran them, all fine", which the question described as: the control logged while locked,
+    and no count showed on a locked phone (Lock Screen, Control Center, Action button). So
+    the policy and the support page needed no sentence about a count on a locked phone
+    (ADR-0063's note).
+  - **Done here:** "From version 1.6, " is out of the support page's two answers (the mirror
+    publishes it on merge); the listing's status block, "Read again on 2026-12-13", "What's
+    New (1.6)" as shipped and "For 1.6 specifically"; the 1.6 spec's status, Feature C and
+    claims note; the Lock Screen plan's status; notes on ADR-0061, ADR-0063 and ADR-0065.
+  - **Next.** The three changes reach users with the next build from `main`; whether that is
+    a 1.6.1 or waits for 1.7 is the owner's call. Either way the next version opens by
+    bumping `MARKETING_VERSION` in its first change, and **its archive must come from a
+    checkout up to date with `origin/main`, at or after the bump**: the main checkout was
+    six merges behind when 1.6 (1) was made, the last of them four minutes earlier.
+    Spending, 1.7 at the earliest, waits on the requester's answers, which the owner has
+    and had not yet passed on (the bullet "The spending plan's decisions are answered…").
+  - **How the build was identified, for next time:** an `.xcarchive`'s `Info.plist` records
+    its version, build, creation date and every validation and upload (`Distributions`,
+    `plutil -p`); the dSYM's DWARF names the source paths it was built from (`grep -a` the
+    file under `dSYMs/*/Contents/Resources/DWARF/`); a checkout's HEAD history is
+    `.git/logs/HEAD`, readable as a file from a worktree session that may not run git there;
+    type names survive in a Release binary (`grep -a -c` a type known to be present first, to
+    validate the check), but a Swift string of 15 bytes or fewer is stored inline in the code
+    and does not show up; and an archive's folder name has a narrow no-break space before
+    "PM", so glob it rather than typing it.

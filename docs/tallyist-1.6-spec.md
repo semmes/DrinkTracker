@@ -11,6 +11,14 @@ approved and live…"), so 1.6 is the next version people install. `MARKETING_VE
 fix that must ship in 1.5 is a new build cut from a commit before e016c43 (the bump; no
 record names the commit 1.5's own build came from), and says so.
 
+**1.6 is live** (2026-12-11, 16:49 UTC, by the store's version history; CLAUDE.md, the
+bullet "1.6 is live, without three of its merged changes…"). Its build, 1.6 (1), was
+archived on the evening of 2026-12-10 from a checkout at af05924 (#183), so it carries
+Features A and B and Phase 4's release text, but not Feature C (#188, #189), the in-app
+privacy policy's December 10 text (#185) or the inline line's "No alcohol today" (#187).
+All three are on `main` and reach users with the next build from it. The train is closed:
+a later build needs a higher version.
+
 ## Project constraints
 
 Unchanged from `docs/tallyist-1.2-spec.md` ("Project constraints" and "Stop conditions"),
@@ -64,7 +72,10 @@ the system's tab bar running down the side. Open, the pages stretched across the
 display and half open the fold ran through Today's count, so on a window wider than tall
 Today, the calendar and Trends now put their two halves side by side, meeting at the fold,
 on iOS 27.1 and later. Every iPhone keeps the one page it had. The App Store build must be
-made with Xcode 27.1 or later to carry it (ADR-0065's consequences).
+made with Xcode 27.1 or later to carry it (ADR-0065's consequences). *(1.6 (1) was made with
+Xcode 27.2, but from af05924, before this merged, so 1.6 as shipped does not have it: on the
+Duo it uses the whole screen with each page stretched. The live What's New, the owner's own,
+says "Added support for iPhone Duo". ADR-0065's note, 2026-12-13.)*
 
 **What it must not become:** a different app on a bigger screen (each pane is the phone's
 own content, nothing new is shown); a layout that moves when the Duo folds (the panes meet
@@ -87,6 +98,11 @@ and complications", and the table is below.)*
 What 1.6's reviewer notes, What's New, privacy policy and support page say, and where each
 is true. Checked against `main` at 6c92dbe plus this change, and reviewed adversarially
 before merging (its corrections are in CLAUDE.md's bullet "The Lock Screen's Phase 4…").
+*(2026-12-13: every row below is true of the build that shipped, 1.6 (1) from af05924,
+whose code is 6c92dbe's for every surface named here. "Privacy policy" means the
+website's copy: the copy inside 1.6 (1) is September 26's, which names only the Home Screen
+widget and says nothing untrue of the others. The owner's locked-phone check passed before
+submitting: ADR-0063's note.)*
 
 | Claim | Said in | True because |
 |---|---|---|
