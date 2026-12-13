@@ -1,6 +1,7 @@
 # 0065 — A wide window puts a page's two halves side by side
 
-**Status:** accepted · **Date:** 2026-12-10 · **Relates to:** ADR-0034 (Today's
+**Status:** accepted, amended 2026-12-10 (a split page keeps its title), noted
+2026-12-13 (not in 1.6 as shipped) · **Date:** 2026-12-10 · **Relates to:** ADR-0034 (Today's
 counter and its list), ADR-0040 (the tab bar), ADR-0058 (Trends on one window),
 ADR-0064 (the calendar's Month | Year switch)
 
@@ -171,3 +172,19 @@ it `toolbarMinimizationBehavior(_:for:)`, beside
 `toolbarMinimizationSafeAreaAdjustment(_:for:)` and
 `toolbarMinimizationRestoration(_:for:)`. The SwiftUI skill Xcode exports calls
 it `toolbarMinimizeBehavior`, a name the SDK does not have.
+
+## Note, 2026-12-13: not in 1.6 as shipped
+
+1.6 went live on 2026-12-11 without this ADR. Its build, 1.6 (1), was archived
+at 23:28 EST on 2026-12-10 with Xcode 27.2, the iOS 27.2 SDK, from the owner's
+main checkout, whose HEAD had been af05924 since 16:21 that day; this ADR merged
+afterwards (#188, and the amendment above as #189). The shipped app holds
+neither `SideBySidePage` nor `SideBySideLayout`. So on the Duo, 1.6 does what
+this ADR's Context found before the split was built: being made with Xcode 27,
+it uses the whole screen, the closed Duo works, and open, each page stretches
+across the inner display, with the fold running through Today's count tile when
+half open. The live What's New, the owner's own, says "Added support for iPhone
+Duo". Nothing in this ADR changes: the split, the kept title and the Xcode 27.1
+rule ship with 1.7, by the owner's decision of 2026-12-13, whose build must be
+archived from a checkout up to date with `main` (CLAUDE.md, the bullet "1.6 is live, and
+three changes go to 1.7…").

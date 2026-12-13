@@ -463,6 +463,15 @@ carry it.**
 **Later that night a split page stopped losing its title when its right pane scrolled: on
 the Duo the system minimizes the navigation bar on scroll, which had moved the other pane
 58pt (the bullet "A split page keeps its title…", ADR-0065's amendment).**
+**On 2026-12-11 1.6 went live. Its build, 1.6 (1), was archived the evening before from a
+checkout at af05924, so three changes merged after that, iPhone Duo's side-by-side layout,
+the in-app privacy policy's December 10 text and the inline line's "No alcohol today", ship
+with 1.7, by the owner's decision of 2026-12-13. The owner's locked-phone check of the
+control passed before submitting (the bullet "1.6 is live, and three changes go to 1.7…").**
+**The same day the owner passed on the spending requester's answers: not a budget, so the
+spending plan stays open; they want month-by-month totals and a chart of the months, and to
+add an approximate amount when they log drinks (the bullet "Spending, Phase 0's first
+item…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6228,3 +6237,101 @@ Open items for v1.2:
   VoiceOver. **Tooling:** how far a pane moved between two frames comes from its rows.
   Sum each pixel row across the pane's columns in both frames, and find the vertical
   offset with the least difference. It gave the 58.0 and 0.0pt above to the point.
+- **1.6 is live, and three changes go to 1.7 (2026-12-13; records only).** The
+  owner: *"1.6 is accepted and live in the app store."* The store's version history dates
+  it 16:49 UTC on 2026-12-11, late morning of the 11th at the owner's UTC−5 (the lookup API
+  and the product page, read 2026-12-13).
+  - **Which build went out.** The only 1.6 archive on this Mac is 1.6 (1), made at 23:28
+    EST on 2026-12-10 with Xcode 27.2 (27B52, the iOS 27.2 SDK) and uploaded to App Store
+    Connect at 23:31; 1.6 went live twelve hours later. Its debug symbols name the main
+    checkout's sources, and that checkout's HEAD had been af05924 (#183) since 16:21 that
+    day. The binaries agree: the app holds no `SideBySidePage` or `SideBySideLayout`, its
+    privacy policy reads "Last updated September 26, 2026", and the widget extension holds
+    "Recorded as no alcohol", while the control, its intent, the Lock Screen −'s intent
+    and the count symbols are all there. Which build the 1.6 version page names was not
+    reported; an Xcode Cloud build would carry its own, larger build number.
+  - **So 1.6 shipped without** what merged after af05924: iPhone Duo's side-by-side layout
+    and its kept title (#188, #189, ADR-0065's note); the in-app privacy policy's December
+    10 text (#185), which names the Lock Screen widget and the control and says the control
+    can add a drink on a locked device; and the inline line's "No alcohol today" (#187,
+    ADR-0061's note). Everything else in 1.6's What's New and reviewer notes merged before
+    af05924 and is in the build (the 1.6 spec's note on its claims table). The shipped
+    policy is incomplete, not false: its widget paragraph names the Home Screen widget
+    alone. The website has had the December 10 text since the 10th, and the app's "Read
+    this policy online" opens it.
+  - **iPhone Duo.** The live What's New, the owner's own, opens "Added support for iPhone
+    Duo". Made with Xcode 27.2, 1.6 does use the Duo's whole screen and the closed Duo
+    works, but open, each page stretches across the inner display, and half open the fold
+    runs through Today's count, as ADR-0065's Context found before the split was built.
+  - **The rest of the listing:** What's New is "Added support for iPhone Duo. Lock screen
+    widgets and an update to the calendar and yearly view." (96 characters, not through the
+    1.4.3 review), recorded under "What's New (1.6)". The promotional text is new and the
+    owner's: "The best free alcoholic drink tracker. One tap to log, a calendar of your days,
+    month, and year." The description (707 characters), subtitle, in-app purchases and links
+    are as on 2026-10-20.
+  - **The locked-phone check passed before submitting.** Asked, the owner chose the answer
+    "Ran them, all fine", which the question described as: the control logged while locked,
+    and no count showed on a locked phone (Lock Screen, Control Center, Action button). So
+    the policy and the support page needed no sentence about a count on a locked phone
+    (ADR-0063's note).
+  - **Done here:** "From version 1.6, " is out of the support page's two answers (the mirror
+    publishes it on merge); the listing's status block, "Read again on 2026-12-13", "What's
+    New (1.6)" as shipped and "For 1.6 specifically"; the 1.6 spec's status, Feature C and
+    claims note; the Lock Screen plan's status; notes on ADR-0061, ADR-0063 and ADR-0065.
+  - **The three ship with 1.7, by the owner's decision of 2026-12-13**, not as a 1.6.1, and
+    nothing is said about 1.6 to Apple or in What's New: Apple approved 1.6 as submitted, and
+    its "Added support for iPhone Duo" holds in the sense of Apple's Duo checklist, which
+    found nothing to modernize: made with Xcode 27.2, the build fills the Duo's screens.
+    **1.7's What's New still lists the Duo layout**, described as what 1.7 does, with
+    no reference to 1.6, because guideline 2.3.12 says "Apps must clearly describe new
+    features and product changes in their 'What's New' text. Simple bug fixes, security
+    updates, and performance improvements may rely on a generic description, but more
+    significant changes must be listed in the notes." (read 2026-12-13). The in-app policy
+    text and the inline line's words are the kind a generic line covers, or none. The
+    listing's "For 1.7 specifically" holds both, and the archive rule below.
+  - **Next.** 1.7 opens by bumping `MARKETING_VERSION` in its first change, and **its
+    archive must come from a checkout up to date with `origin/main`, at or after the bump**:
+    the main checkout was six merges behind when 1.6 (1) was made, the last of them four
+    minutes earlier. An Xcode Cloud build of `main` avoids the question, if its workflow
+    uses Xcode 27.1 or later (ADR-0065). Spending's next step is Phase 0's items 2 to 6 (the
+    bullet "Spending, Phase 0's first item…").
+  - **How the build was identified, for next time:** an `.xcarchive`'s `Info.plist` records
+    its version, build, creation date and every validation and upload (`Distributions`,
+    `plutil -p`); the dSYM's DWARF names the source paths it was built from (`grep -a` the
+    file under `dSYMs/*/Contents/Resources/DWARF/`); a checkout's HEAD history is
+    `.git/logs/HEAD`, readable as a file from a worktree session that may not run git there;
+    type names survive in a Release binary (`grep -a -c` a type known to be present first, to
+    validate the check), but a Swift string of 15 bytes or fewer is stored inline in the code
+    and does not show up; and an archive's folder name has a narrow no-break space before
+    "PM", so glob it rather than typing it.
+- **Spending, Phase 0's first item: the requester's answers (2026-12-13; records only).**
+  The owner passed on the reply to the plan's six questions as context rather than
+  requirements, judging that they and these sessions have the better handle on product
+  decisions. Recorded without the requester's name, summarized
+  with short quotes, in the new `docs/spending-phase-0-findings.md`.
+  - **What they want:** "the actual number month to month, year to year", "in hopes of
+    obviously watching that number decline"; "a graphic that shows each month's amount
+    spent"; and to put the amount in when they log drinks, approximately, "factors of $5 or
+    something". **Not a budget:** "I don't think a budget feature is necessary". So the
+    plan stays open (decision 0's one stop was a budget).
+  - **Against the decisions:** 1 (entries separate from drinks), 2 (no budget) and 3 (the
+    owner's "Add spending" link on Today) are borne out. Decision 4 gains a chart of the
+    months for the design, which must keep "unknown is not zero" (a month with no entries is
+    not a $0 bar, or stopping recording would look like the decline they hope for) and show
+    no arrow, change or colour (ADR-0026, ADR-0006). The tag (decision 5) gets no new
+    evidence: they raised bar against home only after the owner had. Quick amounts join the
+    design. Refused: "money saved" moved into an investing app, which they themselves called
+    "way more invasive".
+  - **Other evidence:** the owner's look through support email, reviews and Android
+    feedback was not reported; Tallyist's US product page has no written reviews; and the
+    page's "You Might Also Like" shelf shows two apps that already handle money, Modraly
+    ("Units, Spend & Calories") and GoSober (money saved and savings goals), market context
+    rather than demand.
+  - **Changed:** the findings document (item 1 answered, items 2 to 6 listed with what each
+    needs); the plan's status and a done-note at the head of Phase 0; PRD §8's row, whose
+    Lock Screen row now also says it shipped in 1.6.
+  - **Next: Phase 0's items 2 to 6.** Item 2 needs two devices on one iCloud account (the
+    owner's), as do item 3's CloudKit field types; items 3 to 5 otherwise run in a local
+    session on scratch builds and throwaway simulators; item 6 is the design, on the owner's
+    route or drawn in Phase 0. No product code until Phase 0's findings and the owner's
+    decision.

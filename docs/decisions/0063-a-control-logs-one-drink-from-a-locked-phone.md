@@ -1,6 +1,7 @@
 # 0063 — A control logs one drink from a locked phone
 
-**Status:** accepted, amended 2026-12-10 (the control carries today's count) · **Date:**
+**Status:** accepted, amended 2026-12-10 (the control carries today's count), noted
+2026-12-13 (the locked-phone check passed) · **Date:**
 2026-12-10 · **Relates to:** ADR-0043 (the −'s rule, and why there is no remove control);
 ADR-0045 (a count is hidden where others can see it); ADR-0047 (the widget's diagnostics, and `lastIntentBuild`);
 ADR-0061 (the Lock Screen widget); ADR-0062 (the surface is the intent's type, and the
@@ -393,3 +394,17 @@ control, and the reviewer notes should say the control shows today's count.
 - **Running the intent in the app's process** (iOS 27's `allowedExecutionTargets`, Phase 0
   §6) is the owner's open question for the widgets' intents. If it is answered for them, it
   is answered for the control's too.
+
+## Note, 2026-12-13 — the locked-phone check passed
+
+1.6 went live on 2026-12-11 with this control as built here (CLAUDE.md, the bullet "1.6 is
+live, and three changes go to 1.7…"; nothing in this ADR is among the three). Asked
+on 2026-12-13 whether the locked-phone checks the listing set before submitting had run, the
+owner chose the answer "Ran them, all fine", which the question described as: the control
+logged while locked, and no count showed on a locked phone (Lock Screen, Control Center,
+Action button). So the press-and-hold on a passcode-locked Lock Screen logs one drink, and a
+locked phone shows no count on any of the three, Control Center included, which Apple's
+sentence about the Lock Screen did not cover. The privacy policy and the support page needed
+no sentence about a count on a locked phone. Not reported: which build the checks ran on
+(the control's code is the same in the shipped build and on `main`), the first look after
+midnight, and VoiceOver.
