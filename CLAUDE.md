@@ -495,6 +495,9 @@ picks: quick amounts as chips, spending rows in History, Trends' bars by month, 
 calendar cards' line, and concept B for Today's two adds, a glyph over its caption. Today's
 "Add specific" became "Add drink type" for 1.7, ahead of spending (the bullet "Spending's
 design is drawn…", ADR-0034's amendment).**
+**That evening spending's Phase 0 item 5 ran on scratch builds: every shipped store opens
+under a V3 with a spending model, and a widget that opens the upgraded store first leaves
+it as the app's own upgrade would (the bullet "Spending, Phase 0's item 5…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6453,3 +6456,38 @@ Open items for v1.2:
       far, and the transcripts' modification times show which agent is still working.
     - This one took about 77 minutes: 17 to 20 for the concepts, about 12 for the judges
       and about 45 for the synthesis, which rendered its own reference boards.
+- **Spending, Phase 0's item 5: the migration (2026-12-13; records only;
+  `docs/spending-phase-0-findings.md`, item 5).** No product code: scratch copies of `main`
+  at 92f392e, Xcode 27.2, throwaway iOS 27.2 simulators deleted afterwards.
+  - **The probe:** a V3 by `Shared/SchemaVersions.swift`'s recipe (V2 frozen, V3 with a
+    probe `SpendingEntry`, a second lightweight stage), and a V2 store written by a
+    throwaway test from main's code. Four tier-2 tests passed: both V1 fixtures and the V2
+    store open under V3 with their rows and sample ids, take an exact `Int64` amount
+    (2^53 + 1), keep history and their store UUID, and gain the new entity's hash.
+  - **The widget first:** main's build with its widget placed and two drinks logged by
+    taps, then the V3 build installed as an update without opening the app. The widget
+    rebuilt five seconds later and ran the migration in its own process, in place: same
+    UUID, rows and history, all 18 mirroring tables intact, a history entry from
+    "com.apple.coredata.schemamigrator", and Core Data's
+    `PFCloudKitMetadataNeedsZoneFetchAfterClientMigrationKey` set. The V3 app then opened
+    on the first rung; its mirroring updated `PFCloudKitMetadataClientVersionHashesKey`,
+    set `needsImport = 1` on the zone and stopped for lack of an account (134400), with no
+    recovery flag. An app-first control on a copy of the same store ended identical table
+    by table.
+  - **Found:** `Shared/` is not a synchronized folder, so a new shared model file needs
+    project-file memberships; the plan said otherwise and is corrected.
+  - **Not verified:** the zone import with an iCloud account (item 2's set-up), the watch
+    complication opening first, and a downgrade.
+  - **Tooling:**
+    - A scratch test in a `git archive` copy can write a store file straight into the
+      scratchpad: the test bundle runs in the simulator and reaches host paths.
+      `-only-testing:DrinkTrackerTests/<suite struct>` runs one Swift Testing suite.
+    - Mirroring's bookkeeping is readable with `sqlite3`: `ANSCKMETADATAENTRY` (keys and
+      values), `ANSCKRECORDZONEMETADATA` (`ZNEEDSIMPORT` and the recovery flags), and
+      `Z_METADATA`'s `Z_PLIST`, a binary plist of the model hashes and Core Data's own
+      flags. A migration shows in `ATRANSACTIONSTRING` as
+      "com.apple.coredata.schemamigrator…".
+    - `Z_MODELCACHE` is raw deflate (`zlib.decompress(blob, -15)`) of a keyed-archived
+      `NSManagedObjectModel`. Compare two by `entityVersionHashesByName`, not by bytes.
+    - A widget placed through `IconState.plist` rebuilt five seconds after an app update,
+      which is how to make an extension open a store first with no tap.
