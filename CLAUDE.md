@@ -27,6 +27,16 @@ identity derive from it, and renaming orphans the user's store (README
 
 - Branch → **draft PR** → CI green → **merge without asking**. The user has
   granted standing merge-when-green authorization.
+- **`main` requires CI** (branch protection, the owner's decision of
+  2026-12-13): the twelve pull-request checks by name, reported by GitHub
+  Actions (app 15368), not "up to date with main", admins not enforced, force
+  pushes and deletion blocked. So GitHub's auto-merge waits for them, which it
+  could not before, and a merge before they pass is refused ("base branch
+  policy prohibits the merge"). **Renaming or adding a CI job means updating
+  the list** (`gh api -X PUT repos/semmes/DrinkTracker/branches/main/protection`,
+  the same twelve plus the change), or every pull request waits on a check
+  that never reports. When auto-merge is wanted, turn it on with the merge
+  method `merge`, never squash or rebase.
 - **Merge commits only.** Never rebase or squash — a rebase-merge once
   rewrote committer identities (see PR #1 history).
 - Commits from Claude sessions end with a `Co-Authored-By: Claude …` trailer
@@ -128,7 +138,8 @@ purchases work in the simulator with no App Store Connect setup).
   macOS capacity (four jobs over two runs on 2026-12-10). Re-run it with `gh run rerun <run id>
   --failed` rather than debugging the change. The desktop app's PR monitor counts
   it as cancelled, not failing, and sends no Auto-fix event, so read the checks
-  before merging.
+  before merging. Since `main` requires CI (2026-12-13), such a cancellation also
+  holds the merge, auto-merge included, until the re-run passes.
 - **Xcode Cloud** archives and uploads to TestFlight;
   `ci_scripts/ci_post_clone.sh` stamps unique build numbers. Manual archives
   from Xcode work too (build numbers restart per version train).
