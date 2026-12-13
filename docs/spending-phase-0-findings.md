@@ -3,9 +3,11 @@
 Companion to `docs/tallyist-spending-plan.md`. Research only: no product code was
 written to produce any of this.
 
-**Item 1 is answered (2026-12-13). Items 2 to 6 have not run.** Each answer says what is
-true, how it is known, and what it forces. Where a thing could not be verified it says
-**unverified**, in those words, as `docs/health-pairing-phase-0-findings.md` does.
+**Item 1 is answered (2026-12-13), and items 3 and 4 in their local parts the same day.
+Items 2, 5 and 6 have not run.** Each answer says what is true, how it is known, and what
+it forces. Where a thing could not be verified it says **unverified**, in those words, as
+`docs/health-pairing-phase-0-findings.md` does. The local probes ran on macOS 26.6.2 with
+Xcode 27.2 (Swift 6.4.2), as scratch programs outside the repository; no product code.
 
 ---
 
@@ -91,14 +93,70 @@ covers a bottle bought for the week whether or not it is drunk that day.
 
 ---
 
-## Items 2 to 6: not run
+## Item 3: how money is stored (local part)
+
+**Apple, published.** Core Data's rules for a CloudKit-backed model list what is not
+supported: "`Undefined` and `objectID` attribute types aren't supported." (*Creating a Core
+Data Model for CloudKit*, read as JSON 2026-12-13). So both a `Decimal` and an `Int64`
+attribute are allowed. How mirroring writes a `Decimal` into a CloudKit record is not
+published: **unverified** until item 2's devices export one.
+
+**Observed: a SwiftData `Decimal` is a double on disk.** A scratch SwiftData model with both
+forms, saved to a SQLite store and read back through a new container:
+
+- The `Decimal` attribute is a `DECIMAL` column, which SQLite treats as numeric, so a
+  fractional amount is stored as a REAL, an IEEE double (`typeof` reads `real`; 1500 is
+  stored as an integer).
+- Read back, every amount with up to 15 significant digits came out exact: 12.50, 0.01,
+  0.1 + 0.2 summed as a `Decimal`, 12.345 KWD, 1500 JPY, 48,213.75 and
+  1,234,567,890,123.45. An 18-digit amount did not: 1,234,567,890,123,456.78 came back
+  1,234,567,890,123,460.
+- An `Int64` of minor units came back exact in every case, the 18-digit one included.
+
+**What it forces.** The plan's "never a `Double`" rules out a SwiftData `Decimal` too,
+because that is what it stores. The amount is an `Int64` of minor units beside the
+currency code, and the entry also stores its own scale (2 for cents, 0 for yen, 3 for fils)
+rather than deriving it from the code when read, so a stored amount never depends on the
+currency table of the OS reading it. Sums stay in `Int64`, which holds about 9.2 × 10¹⁸
+minor units.
+
+## Item 4: entering and showing amounts (local part)
+
+**Observed with Foundation's formatters** on macOS, in six locales: `en_US`, `en_GB`,
+`de_DE`, `ja_JP` and two with Arabic-Indic digits, `ar_EG` and `ar_SA`.
+
+- **Each locale's default currency** (`Locale.currency`): USD, GBP, EUR, JPY, EGP and SAR.
+- **Minor units** (a currency formatter's `maximumFractionDigits`): 2 for USD, GBP, EUR, EGP
+  and SAR; 0 for JPY, ISK and CLP; 3 for KWD.
+- **Display** (`Decimal.FormatStyle.Currency`): "$12.50", "£12.50", "12,50 €",
+  "‏١٢٫٥٠ ج.م.‏" in Arabic-Indic digits with right-to-left marks, and "¥12" for 12.5 yen,
+  rounded half to even, since yen have no minor unit.
+- **Parsing is lenient in a way that costs a factor of 100.** Parsed with the locale's own
+  number format, the other decimal separator is taken as a grouping separator and dropped,
+  with no error: "12,50" reads 1250 in `en_US`, `en_GB` and `ja_JP`, and "12.50" reads
+  1250 in `de_DE`, `ar_EG` and `ar_SA`. Arabic-Indic "١٢٫٥٠" reads 1250 in `en_US` and 12.5
+  in the Arabic locales and `de_DE`. Full-width "１２" reads 12 everywhere.
+
+**What it forces.** The amount cannot be free text parsed leniently: a pasted "12.50" on a
+German phone would record €1,250. The field accepts only the locale's decimal separator
+and no more fraction digits than the currency has (none for yen), and refuses the rest
+rather than guessing. Quick amounts, the requester's "factors of $5", keep most entries
+from being typed at all. Foundation has no notion of a sensible step for a currency, so the
+steps (5 dollars, but not 5 yen) are the design's to set. **Unverified, for the simulator
+part of item 4:** which separator iOS's decimal keypad offers in each locale, what a
+hardware keyboard or a paste can still put in the field, and what VoiceOver reads for an
+amount.
+
+---
+
+## Items 2, 5 and 6: not run
 
 Who each needs, for the session that runs them:
 
 | Item | Needs |
 |---|---|
 | 2, what a build already in users' hands does with the new records | Two devices on one iCloud account, 1.6 on one and a scratch V3 build on the other: the owner's devices, or simulators signed in to an iCloud account, which only the owner can sign in |
-| 3, how money is stored | A local session: SwiftData's mapping of an `Int64` minor-unit amount and a `Decimal`, exact round trips, JPY and KWD. The CloudKit record field types need an iCloud account, as item 2 does |
-| 4, entering and showing amounts | A local session and throwaway simulators in five locales; now also what a quick-amount step is in each currency |
+| 3, the rest | The CloudKit record field types for the `Int64` amount, its scale and the code, read in CloudKit Development once item 2's scratch build has exported an entry |
+| 4, the rest | Throwaway simulators in the five locales: the decimal keypad's separator, a hardware keyboard and a paste into the field, VoiceOver reading an amount |
 | 5, the migration | A local session, the V1 and V2 fixtures and a scratch V3 schema |
-| 6, the design | The owner's route (a bundle in `docs/design/spending/`) or drawn in Phase 0; now with quick amounts and a chart of the months |
+| 6, the design | The owner's route (a bundle in `docs/design/spending/`) or drawn in Phase 0, now with quick amounts, a strict amount field and a chart of the months |
