@@ -1545,6 +1545,12 @@ that bumps `MARKETING_VERSION`):
   and minus sit lower, within easier reach of your thumb.", is the owner's
   call; it is a layout change rather than a feature, and the suggestion goes
   through the 1.4.3 review if it is used.
+- **"Add specific" is "Add drink type"** (the owner's words, 2026-12-13, so it
+  is not confused with "Add spending"). A renamed link needs no line in
+  What's New. **When 1.7 is live,** change the support page's "Add specific,
+  beside Logged today" to "Add drink type, beside Logged today" in
+  `docs/support.md`: it describes the app in people's hands, so it keeps 1.6's
+  name until then.
 - **Archive from an up-to-date tree.** Before archiving in Xcode, fetch and
   check that `~/DrinkTracker` says it is up to date with `origin/main`, and
   that `MARKETING_VERSION` reads 1.7; or submit the Xcode Cloud build of

@@ -81,7 +81,7 @@ struct AppSettingsTests {
   // MARK: - Retired keys
 
   /// `prefersDetailedLogging` was Today's typed-disclosure preference and is
-  /// gone (ADR-0034); the typed path is now the always-present "Add specific"
+  /// gone (ADR-0034); the typed path is now the always-present "Add drink type"
   /// link, so there is nothing left to remember.
   ///
   /// The key stays in every existing install's App Group defaults, and the

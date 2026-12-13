@@ -3096,3 +3096,17 @@ No new string: the inline line now uses words this review passed earlier the sam
   Trends keep their own key with the same words.
 - **Unchanged, by scope:** the watch's inline line, corner and card keep "Recorded as no
   alcohol today".
+
+## 2026-12-13 — "Add specific" becomes "Add drink type" (ADR-0034's amendment)
+
+- **"Add drink type"** replaces "Add specific" as Today's typed-drink link, in the
+  Logged-today heading and under "Record no alcohol today" on an empty day. The owner's
+  words, shipped as written. "Add specific" said neither what was added nor what was
+  specific; the new words name what the sheet asks first, the drink's type, and they
+  cannot be confused with "Add spending", the spending feature's planned link beside
+  it. Same font, colour and touch target, so only the words change. A plain label, no
+  verb aimed at the reader's habits, no exclamation mark, no em dash. Pass.
+- **Retired:** "Add specific" from the app catalog.
+- **Not changed here:** the support page, which keeps "Add specific" until 1.7 is live,
+  because it describes the version in people's hands (the listing's "For 1.7
+  specifically"). No VoiceOver hint is added; the link speaks its words, as before.

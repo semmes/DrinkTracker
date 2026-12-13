@@ -496,3 +496,34 @@ strings: the row's copy is the reviewed Today copy.
 for, and the owner's review named the calendar. If the hint belongs there
 too, `DrinkRow`'s untyped detail is the one line to change — asked, not
 assumed.
+
+## Amendment (2026-12-13): the link says "Add drink type"
+
+**Context.** Designing how Today gains an "Add spending" link while spending is turned on
+(`docs/tallyist-spending-plan.md`; `docs/spending-phase-0-findings.md`, item 6), the
+owner wrote: "We should also change the text on Today from 'Add specific' to 'Add drink
+type'. This will help avoid confusion between the two." The two links would begin with
+the same letters, and "specific" never said what was specific.
+
+**Decision.** The typed path's link reads "Add drink type", the owner's words as written.
+Everything else this ADR decided for it stands: one plain link, footnote medium in the
+accent, a 44pt floor, in the Logged-today heading or under the counter on an empty day,
+opening the drink sheet on an untyped standard drink. It needs no spending, so it ships
+in 1.7 on its own. When spending is built and turned on, the link becomes a glyph over
+its caption beside "Add spending" (the owner's concept B, 2026-12-13); that is spending's
+decision, and its own ADR will amend this one again.
+
+**Consequences.** One key in the app catalog and one out (still 401). The support page
+keeps "Add specific" until 1.7 is live, because it describes the version in people's
+hands. The new words are a little wider and still take one line in both places, at the
+default size and at accessibility-extra-large on an empty day; in the heading at
+accessibility sizes they fold under "Logged today", as the old words did.
+
+**Verified here.** The CI-form generic simulator build, with no warning in the changed
+files. The catalog synced from that build's x86_64 strings into a scratch copy: one key
+in, one out, nothing else changed. Before and after on a throwaway iPhone 17 Pro (iOS
+27.2) over a seeded store, a day with two beers and an empty day: every changed pixel lies
+inside the link's own box. Dark mode and accessibility-extra-large were rendered after the
+change. No test tier reaches Today (app target, no `TEST_HOST`).
+
+**How to reopen.** One string and its catalog key.

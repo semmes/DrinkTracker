@@ -47,7 +47,7 @@ them fail *silently* — that is precisely why they are written down.
 
 **1. The fast path is one tap in the app, one tap or press from a widget or the control.**
 `TodayView`'s counter acts on the log directly: plus records a seeded drink, minus
-removes the most recent (undoable). The typed path is one "Add specific" link —
+removes the most recent (undoable). The typed path is one "Add drink type" link —
 in the Logged-today heading, or under the counter on a day with nothing in it
 yet — which opens `DrinkDetailSheet`
 on an untyped standard drink so it asks for a type first — the persisted
@@ -69,7 +69,7 @@ defeats the north star.
 **2. Edit-after, not gate-before.**
 The time control appears only when editing an existing entry or adding one
 retroactively — `DrinkDetailSheet.showsTimeControl`. The type picker appears when the
-presentation opens without a type — "Add specific" opens on an untyped standard drink
+presentation opens without a type — "Add drink type" opens on an untyped standard drink
 (ADR-0034) — and then **stays for the whole presentation**: `DrinkDetailSheet.asksType`
 is decided once at init, never re-read from the draft. The picker is the app's own
 `DrinkTypePicker` (five types, each its glyph over its name — ADR-0035, ADR-0036),
