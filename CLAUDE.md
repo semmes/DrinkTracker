@@ -498,6 +498,10 @@ design is drawn…", ADR-0034's amendment).**
 **That evening spending's Phase 0 item 5 ran on scratch builds: every shipped store opens
 under a V3 with a spending model, and a widget that opens the upgraded store first leaves
 it as the app's own upgrade would (the bullet "Spending, Phase 0's item 5…").**
+**The same evening item 4's simulator part ran in five regions: SwiftUI's own currency
+field saved 12.50 as 1,250 with no error in three of them, in Egypt from the system
+keypad's own keys, so the amount field is plain text with the app's own strict parser (the
+bullet "Spending, Phase 0's item 4 on the simulator…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6491,3 +6495,34 @@ Open items for v1.2:
       `NSManagedObjectModel`. Compare two by `entityVersionHashesByName`, not by bytes.
     - A widget placed through `IconState.plist` rebuilt five seconds after an app update,
       which is how to make an extension open a store first with no tap.
+- **Spending, Phase 0's item 4 on the simulator (2026-12-13; records only;
+  `docs/spending-phase-0-findings.md`, "Item 4: the simulator part").** A scratch screen in
+  a copy of `main`, on a throwaway iPhone 17 Pro (iOS 27.2), with the system's region and
+  language set per run: the US, the UK, Germany, Japan and Egypt. It held a strict text
+  field, SwiftUI's own `TextField(value:format: .currency(code:))` and a table of sample
+  strings through Foundation's parsers. Results, screenshots and code are in the untracked
+  `Claude outputs/spending-item4/`.
+  - **The app runs in English with the region's formats** (`en_DE`, `en_JP`, `en_EG`),
+    because it ships only in English.
+  - **The decimal keypad follows the system:** "." in the US, the UK and Japan (yen
+    included: the keypad does not know the currency), "," in Germany. In Egypt it offers
+    Arabic-Indic digits and U+066B, the Arabic decimal separator, while the app's `en_EG`
+    uses Latin digits and ".".
+  - **SwiftUI's own currency field misread, with no error:** a hardware-typed "12,50" as
+    $1,250.00 in the US, a pasted "12.50" as 1,250 in Germany, a pasted "12.5" as 12.5 yen,
+    and ١٢٫٥٠ typed on the system's own keypad as EGP 1,250.00 in Egypt.
+  - **The strict field** refused every wrong form and took the keypad's input everywhere
+    but Egypt, where it refused U+066B. So the parser accepts U+066B beside the locale's
+    separator, and a currency with no minor unit gets `.numberPad`.
+  - **Not run:** VoiceOver, which the simulator does not have. Foundation's full-name
+    presentation reads "12,50 € euros" in Germany, so it cannot be a spoken label as it is.
+  - **Tooling:**
+    - A simulator's region and language are `AppleLocale` and `AppleLanguages` in
+      `data/Library/Preferences/.GlobalPreferences.plist`, set with `plutil -replace`
+      while it is shut down, then booted.
+    - The simulator tool's `text` refuses to type in a German region, because it would
+      have to paste. For input there, use `simctl pbcopy` and the edit menu's Paste.
+    - After each boot the tool's taps fail for about 20 to 30 seconds ("input connection
+      is still starting up"); wait and retry.
+    - A probe that writes its state as JSON into its own Documents folder is read with
+      `simctl get_app_container … data`, which beats reading the screen.

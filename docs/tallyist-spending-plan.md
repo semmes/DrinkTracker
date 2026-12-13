@@ -26,8 +26,11 @@ pick spending up for 1.7, so Phase 0's items 2 to 6 are next. Item 6, the design
 the same day and the owner made their picks, approving concept B, glyphs with captions,
 for Today's two adds (the findings, item 6). Item 5, the migration, ran that evening: every
 shipped store opens under a V3 with a spending model, and a widget that opens the upgraded
-store first leaves it as the app would. Item 2, which needs an iCloud account, is what is
-left of Phase 0 besides the rest of items 3 and 4.
+store first leaves it as the app would. Item 4's simulator part ran the same evening: the
+amount field must be plain text that the app parses itself, because SwiftUI's own currency
+field saved 12.50 as 1,250 in three regions, in Egypt from the system keypad's own keys.
+Item 2, which needs an iCloud account, is what is left of Phase 0 besides the rest of
+item 3.
 
 ---
 
@@ -414,8 +417,13 @@ design. Item 5 ran that evening on scratch builds: every shipped store, both V1 
 and V2, opens under a V3 that adds a spending model, keeps its rows, history and identity,
 and takes an exact `Int64` amount; and when the widget, which does not mirror, opens the
 upgraded store first, it leaves the store exactly as the app's own upgrade would, with
-Core Data's note to mirroring that the app's next open turns into a zone import. Item 2 and
-the rest of 3 and 4 have not run.*
+Core Data's note to mirroring that the app's next open turns into a zone import. Item 4's
+simulator part ran too, in five regions: the decimal keypad follows the system's format,
+which in Egypt is not the English-only app's, and SwiftUI's own currency field misread
+12.50 as 1,250 with no error, there from the keypad itself. So the amount is a text field
+with the app's own strict parser, which accepts the Arabic decimal separator besides the
+locale's, and a currency with no minor unit gets a keypad with no decimal key. Item 2 and
+the rest of item 3 have not run.*
 
 **No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
 `project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds
