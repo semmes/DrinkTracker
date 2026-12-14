@@ -539,8 +539,10 @@ spending", the two glyphs and the export's second file, rendered with no taps (t
 "Spending's Phase 3…").**
 **On 2026-12-14 the owner answered Phase 3's two currency questions as recommended, and
 both were built on the same draft: a currency list per entry from the code under the
-sheet's amount, and the quick amounts only in the 22 currencies where $5 to $100 is the
+sheet's amount, and the quick amounts only in the 23 currencies where $5 to $100 is the
 right money (the same bullet, ADR-0067's amendment).**
+**On 2026-12-14 1.7 went live, its What's New the owner's own, and the support page took
+"Add drink type" (the bullet "1.7 is approved and live…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6934,7 +6936,6 @@ Open items for v1.2:
       that the identity survives the migration.
     - Pick a new attribute's name against what CloudKit Development already holds: a name
       reused with another type fails every export of that record type there.
-
 - **Spending's Phase 3: the surfaces, behind Track spending, and the export's second file
   (2026-12-13, overnight; the plan's Phase 3 and Phase 4 notes, design-system's Spending
   row).** The owner, going to bed: *"continue working through the phases and if there's
@@ -7021,3 +7022,17 @@ Open items for v1.2:
     Production is not deployed; that waits for the owner's word.
   - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
     to `main` for TestFlight, and this is the first build that can save an entry.
+- **1.7 is approved and live (2026-12-14; records only).** The owner: *"1.7 is approved
+  and live in the app store, congrats!"* The store's version history and the lookup API
+  date it 14:43 UTC on 2026-12-14, the morning of the 14th at the owner's UTC−5. The build
+  is 1.7 (1), archived from 92ba3e4 (the bullet "1.7 is submitted for review…").
+  - **What's New** is the owner's own, recorded in `docs/app-store-listing.md` and not
+    through the 1.4.3 review: "Layout fix for iPhone Duo so that Calendar and Trends now
+    sit side by side. On iPhone the Today screen button height is lower for easier
+    logging with one hand." The description (707 characters), the promotional text and
+    the subtitle are unchanged.
+  - **Done here:** the support page's "Add specific, beside Logged today" reads "Add
+    drink type, beside Logged today" (the mirror publishes it on merge); the listing's
+    status and "For 1.7 specifically"; the status lines of the 1.7 and 1.8 specs.
+  - **What follows:** a fix 1.7 needs is a 1.7.1 cut from 92ba3e4. Spending's PRs, #205
+    and #206, wait for the CloudKit Production deploy, as before.
