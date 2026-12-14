@@ -627,6 +627,110 @@ struct DrinkRepository {
   }
 }
 
+// MARK: - Spending (ADR-0066, ADR-0067, ADR-0068)
+
+/// A spending entry as removal found it: the record, and when it was first
+/// recorded, so Undo can put it back in its place among the day's entries.
+struct RemovedSpending: Equatable, Sendable {
+  let record: SpendingRecord
+  let recordedAt: Date
+  /// A place this build does not know, written by a later version, which the
+  /// record cannot carry; Undo puts it back with the entry.
+  var unknownPlace: String? = nil
+}
+
+extension DrinkRepository {
+  /// Inserts a spending entry, or overwrites the one with this id in place.
+  ///
+  /// An edit keeps the entry's id and when it was first recorded, so it keeps
+  /// its place in the day's order; `recordedAt` is used only for a new entry.
+  /// Undo passes the removed entry's own, and the place a later version wrote
+  /// if it had one (`unknownPlace`). An edit keeps such a place by itself
+  /// (`SpendingEntry.apply`).
+  ///
+  /// **Touches nothing else.** Money spent on a day recorded as no alcohol is
+  /// a fact beside the marker, not evidence against it (ADR-0066), so unlike
+  /// a drink's save this clears no marker; and it moves no drink. Reads
+  /// before it changes anything, and throws having changed nothing.
+  func saveSpendingOrThrow(
+    _ record: SpendingRecord, recordedAt: Date = Date(), unknownPlace: String? = nil
+  ) throws {
+    if let existing = try spendingEntryOrThrow(with: record.id) {
+      existing.apply(record)
+    } else {
+      context.insert(SpendingEntry(record, recordedAt: recordedAt, unknownPlace: unknownPlace))
+    }
+    try commit()
+  }
+
+  /// Removes the spending entry with this id and returns it as it was stored,
+  /// or nil when there is no such entry (or the row held no entry, which no
+  /// screen shows). Throws when the entry cannot be read or the removal
+  /// cannot be saved, having changed nothing.
+  @discardableResult
+  func deleteSpendingOrThrow(id: UUID) throws -> RemovedSpending? {
+    guard let existing = try spendingEntryOrThrow(with: id) else { return nil }
+    let removed = existing.record.map {
+      RemovedSpending(record: $0, recordedAt: existing.recordedAt, unknownPlace: existing.unknownPlace)
+    }
+    context.delete(existing)
+    try commit()
+    return removed
+  }
+
+  /// Every spending entry, by date and then in the order each day's were
+  /// recorded: what the fold reads, for a window and for spending's first day.
+  ///
+  /// Each read here throws rather than answering with nothing, because none
+  /// recorded is a figure's absence and a failed read must never look like it
+  /// (ADR-0004). A row whose stored facts make no entry is left out
+  /// (`SpendingEntry.record`).
+  func spendingOrThrow() throws -> [SpendingRecord] {
+    let descriptor = FetchDescriptor<SpendingEntry>(
+      sortBy: [SortDescriptor(\.date), SortDescriptor(\.recordedAt)]
+    )
+    return try context.fetch(descriptor).compactMap(\.record)
+  }
+
+  /// A date's entries, in the order they were recorded.
+  ///
+  /// By the stored date, never by an instant, so the answer is the same in
+  /// every zone (ADR-0066).
+  func spendingOrThrow(on date: CalendarDate) throws -> [SpendingRecord] {
+    let key = date.isoString
+    let descriptor = FetchDescriptor<SpendingEntry>(
+      predicate: #Predicate { $0.date == key },
+      sortBy: [SortDescriptor(\.recordedAt)]
+    )
+    return try context.fetch(descriptor).compactMap(\.record)
+  }
+
+  /// The entries from `first` through `last`, both included, by date and
+  /// then by when each was recorded.
+  ///
+  /// The stored date is `YYYY-MM-DD` with a four-digit year, so comparing the
+  /// strings compares the dates, and the store does the filtering.
+  func spendingOrThrow(from first: CalendarDate, through last: CalendarDate) throws -> [SpendingRecord] {
+    let lower = first.isoString
+    let upper = last.isoString
+    let descriptor = FetchDescriptor<SpendingEntry>(
+      predicate: #Predicate { $0.date >= lower && $0.date <= upper },
+      sortBy: [SortDescriptor(\.date), SortDescriptor(\.recordedAt)]
+    )
+    return try context.fetch(descriptor).compactMap(\.record)
+  }
+
+  /// The row with this id, for a write that must not read "could not look"
+  /// as "no such entry", which is an insert of a second row with the same id.
+  private func spendingEntryOrThrow(with id: UUID) throws -> SpendingEntry? {
+    var descriptor = FetchDescriptor<SpendingEntry>(
+      predicate: #Predicate { $0.entryID == id }
+    )
+    descriptor.fetchLimit = 1
+    return try context.fetch(descriptor).first
+  }
+}
+
 // MARK: - Query helpers
 
 extension FetchDescriptor where T == DrinkEntry {

@@ -55,3 +55,17 @@ anything.
   needs its own ADR, and the privacy policy changed first.
 - **Any inference**, by time, amount or location, is refused here by name. Reopening it
   means arguing why a guess belongs in a total.
+
+## Note: a place this build does not know (2026-12-13, Phase 2)
+
+The place is stored as its raw value in `tagRawValue`, the name Phase 0's probe gave the
+field in CloudKit. If a later version adds a place, a build that does not know it reads
+that entry as having no place: the amount still counts in its currency's total and lands on
+the "Not tagged" line, since there is no Other to put it under. Leaving the entry out
+would make the total wrong, which is worse than a line that is briefly too broad.
+
+An edit or an Undo on such a build keeps the place it cannot read (the review before
+Phase 2 merged found the first version erased it): the sheet shows the entry as having no
+place, so the reader could not have cleared it, and writing nil would erase it on every
+device for good. Out or Home is replaced or cleared as the reader asks.
+

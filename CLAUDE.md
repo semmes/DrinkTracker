@@ -528,6 +528,11 @@ main checkout at 92ba3e4 (#198's merge) with Xcode 27.2, carrying the side-by-si
 the in-app policy's December 10 text and the inline line's words. Spending's Phase 2 may
 merge now, and a fix 1.7 needs is cut from 92ba3e4 (the bullet "1.7 is submitted for
 review…").**
+**The same night spending's Phase 2 landed and opened 1.8: schema version 3 with
+`SpendingEntry`, whose stored names are those Phase 0's probe already gave CloudKit
+Development, and the repository's reads and writes; nothing on screen yet. Before the first
+TestFlight build that can save an entry, the owner deploys the schema (the bullet
+"Spending's Phase 2…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6845,3 +6850,79 @@ Open items for v1.2:
     - Strings a build compiles in are checked with a byte search for the string and its
       closing NUL. That shows a short label is gone, not only that a longer one contains
       it.
+
+- **Spending's Phase 2: schema version 3 and the repository, and 1.8 opens (2026-12-13;
+  notes on ADR-0066 and ADR-0068, `docs/tallyist-1.8-spec.md`).** The owner: *"Start
+  spending's Phase 2"*, after 1.7 (1) was archived from 92ba3e4.
+  - **1.8 opens** with `MARKETING_VERSION` 1.7 → 1.8 in its own commit (ten settings, the
+    Edit tool on the one exact line; `plutil -lint` clean, `xcodebuild -list` five targets).
+  - **Schema version 3, by the recipe.**
+    - V2's classes are frozen in `DrinkTrackerSchemaV2`'s body as V1's are.
+    - `DrinkTrackerSchemaV3` lists the live `DrinkEntry`, `AlcoholFreeDay` and the new
+      `SpendingEntry`, with a second lightweight stage, and `CurrentSchema` is V3.
+    - The recipe's step 3 records Phase 0's item 5: a widget may run the migration, and
+      the app's mirroring picks up Core Data's mark.
+  - **`SpendingEntry` is in `Shared/DrinkEntry.swift`, not a file of its own**, so no
+    project-file edit. That file is already in all five targets that open the store, and
+    any of them may run the migration first, so none can be left out.
+  - **Its stored names are the probe's where CloudKit already has them.** Phase 0's item 2
+    probe created `CD_SpendingEntry` in Development, and a CloudKit field keeps its type
+    once created. So the model keeps six of the probe's names and types: `entryID`,
+    `recordedAt`, `amountMinorUnits`, `minorUnitScale`, `currencyCode` and `tagRawValue`
+    (the place's raw value). The date is new, `date`, the ISO string ADR-0066 stores,
+    because the probe's `spentOn` is a date field.
+  - **Reading a row:**
+    - an entry whose stored facts make no record is left out of every read, never
+      guessed at;
+    - a place a later version adds reads as none, with the amount still counted
+      (ADR-0068's note; the contract draft says the same, below).
+  - **The repository** (`Shared/DrinkRepository.swift`, beside `commit()`):
+    - `spendingOrThrow()` for every entry, for a date, and for a window of dates, a
+      predicate on the `YYYY-MM-DD` strings;
+    - `saveSpendingOrThrow`, which inserts or edits in place, keeping the id and
+      `recordedAt`;
+    - `deleteSpendingOrThrow`, which returns the record and its `recordedAt` for Undo.
+
+    Every write goes through `commit()`, and none touches a drink or a no-alcohol marker.
+  - **The fixtures.** Two V2 stores, `v2-cloudkit-requested` and `v2-no-cloudkit`, written
+    by c75b1a9 (the last V2 commit) through V2's two rungs, from a `git archive` of that
+    commit with a throwaway test, then checkpointed to stand alone. They hold a beer, a wine
+    with its own Health sample and the UK region, a Health import, and two no-alcohol days,
+    one from Health.
+  - **Verified (Xcode 27.2, a throwaway iPhone 17 Pro on iOS 27.2):**
+    - all four fixtures reach 3.0.0 with their rows, the store's UUID kept, the new table
+      empty, then ¥9,007,199,254,740,993 stored exactly;
+    - pins on V3's shape, the frozen V2 and `SpendingEntry`'s one optional, and on model
+      checksums (each frozen version's equals its fixtures' stamp; V3's is pinned);
+    - 19 repository tests, in memory and on `DamageableStore`;
+    - 158 integration tests pass, nothing new slower than 25 ms to type-check;
+    - both schemes build in CI's form; the watch verifier reports 0 failing.
+  - **Reviewed before merging** by an independent agent with the code, not the records:
+    the frozen V2 and two V2 stores rebuilt from c75b1a9 matched exactly, the six CloudKit
+    names and types matched the probe's read-back, and 22 of 23 mutations were caught. Its
+    three findings were acted on: an edit or an Undo now keeps a place a later version
+    wrote (ADR-0068's note); two tests now catch a lookup that swallows a failed read; and
+    the downgrade it ran is recorded: a 1.7 build cannot open a store 1.8 migrated, so test
+    a 1.7 fix on a device that never ran 1.8 (`docs/tallyist-1.8-spec.md`).
+  - **The CloudKit step, the owner's.** Development has `CD_SpendingEntry` with the probe's
+    seven fields, known from item 2's read-back (no session can open the console): the six
+    above and `CD_spentOn`, a date no build writes. The first debug build that saves an
+    entry (Phase 3's) creates `CD_date`. Before deploying to Production, delete
+    `CD_spentOn` in Development if the console offers it (it was never deployed), then
+    deploy before the first TestFlight build that can save an entry and before the App
+    Store build. A TestFlight build of `main` before Phase 3 creates no entry, so it
+    exports nothing Production lacks, by reading the code.
+  - **The contract:** the draft semmes/tallyist-product#13 gained the two reading rules
+    and "an edit keeps `recordedAt`" (6a2bec7). This PR does not move the `contract/`
+    pointer.
+  - **Not verified:** the migration on a device; the zone import after it with an iCloud
+    account; the watch complication running it first; the downgrade in the app itself.
+  - **Tooling:**
+    - A V2 fixture comes from an export of the last V2 commit with a throwaway test that
+      writes to a host path (the test bundle runs in the simulator and reaches it), then
+      `PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE;`.
+    - `NSPersistentStoreCoordinator.metadataForPersistentStore(type:at:)` reads a store's
+      UUID, version identifiers and model hashes in a test, which is how the tests pin
+      that the identity survives the migration.
+    - Pick a new attribute's name against what CloudKit Development already holds: a name
+      reused with another type fails every export of that record type there.
