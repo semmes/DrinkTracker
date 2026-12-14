@@ -9,7 +9,14 @@ import SwiftUI
 ///
 /// With the switch off Today has neither: the typed path is the "Add drink
 /// type" link it already was.
+///
+/// Once today has an entry the second reads "Add more spending", so it is
+/// plain that something is recorded already (the owner's phone test,
+/// 2026-12-14). "More" is entries, never a nudge: the line under it says
+/// what was recorded.
 struct SpendingAddsPair: View {
+  /// Whether today already has spending recorded.
+  var hasSpending = false
   var onAddDrinkType: () -> Void
   var onAddSpending: () -> Void
 
@@ -25,7 +32,7 @@ struct SpendingAddsPair: View {
       : AnyLayout(HStackLayout(alignment: .top, spacing: GlassTokens.Spacing.block))
     layout {
       add(SpendingGlyph.types, "Add drink type", action: onAddDrinkType)
-      add(SpendingGlyph.spending, "Add spending", action: onAddSpending)
+      add(SpendingGlyph.spending, hasSpending ? "Add more spending" : "Add spending", action: onAddSpending)
     }
     .frame(maxWidth: .infinity)
   }

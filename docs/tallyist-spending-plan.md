@@ -730,6 +730,31 @@ the widgets, the Lock Screen and the watch unchanged.
     iPad Air. At the largest size the list's names broke mid-word beside their codes, so
     the code goes under the name there. Not verified: a tap in the list on a device, and
     VoiceOver.
+  - Its independent review found nothing that saves a wrong amount, and eight things, all
+    acted on the same day (ADR-0067's amendment, "The review"): withdrawn currencies out of
+    the list, the order's tests, the button's Voice Control name, the Bosnian mark, three
+    chips across at the two largest standard sizes, a chip restored after a currency round
+    trip, the sheet's money rules moved into `SpendingAmountDraft` with tests, and XXX.
+- **The owner's phone test of that build (2026-12-14), six asks.** Four were built the same
+  day:
+  - a tap on the amount at the top opens the field holding it, as Other does;
+  - "Add more spending" on Today and in the day sheet once the day has an entry;
+  - Trends' "Not tagged" opens the range's untagged entries, to give each a place
+    (`UntaggedSpendingSheet`; ADR-0068's note);
+  - press and drag on the spending chart reads one bar, as the drink chart does: the sum or
+    "Nothing recorded", and the period, in the figures' place.
+
+  The other two, other chart forms (a line, perhaps) and drinks with spending in one chart
+  (a stacked bar, perhaps), are options on the design canvas, rows 5 and 6, waiting for the
+  owner's pick. A stacked bar cannot carry both, since it would add drinks to dollars; the
+  canvas recommends a line that breaks where nothing was recorded, and two panels on one
+  time axis.
+  - Verified: 529 domain tests under both build systems (13 new), 160 integration tests,
+    both schemes; seven app keys (455 to 462). Rendered with no taps: Today and the day
+    sheet with "Add more spending"; the amount tapped from a chip and from the dash; the
+    readout at Month, Quarter and Year, an empty month included; the "Not tagged" list;
+    dark mode, the largest standard sizes and the largest size. Not verified: the gesture
+    under a real finger, VoiceOver, and the list's save round trip on a device.
 - **The merge waits for the CloudKit deploy:** Xcode Cloud archives every merge to `main`
   for TestFlight, and this is the first build that can save an entry, so Production needs
   the record type first.

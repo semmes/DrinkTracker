@@ -430,6 +430,7 @@ struct TodayView: View {
     let spent = todaysSpending
     return VStack(spacing: 0) {
       SpendingAddsPair(
+        hasSpending: !spent.isEmpty,
         onAddDrinkType: { draft = DrinkDraft.standardDrink(region: settings.effectiveRegion) },
         onAddSpending: {
           if let today = CalendarDate(containing: Date(), calendar: .current) {

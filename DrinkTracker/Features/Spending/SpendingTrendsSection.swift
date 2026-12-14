@@ -18,6 +18,12 @@ import SwiftUI
 ///
 /// Its own query, so the drink figures' snapshot does not change; drawn only
 /// while Track spending is on (the caller decides that).
+///
+/// The owner's phone test (2026-12-14) added two things. Press and drag on a
+/// chart reads one bar, as the drink chart does (ADR-0028): its sum, or
+/// "Nothing recorded", and its period take the figure's place while the
+/// press lasts, and the other bars dim. And "Not tagged" opens that range's
+/// untagged entries, to give each a place.
 struct SpendingTrendsSection: View {
   let range: TrendRange
   let grain: TrendGrain
@@ -29,6 +35,12 @@ struct SpendingTrendsSection: View {
   let yearAxisDates: [Date]
 
   @Query private var entries: [SpendingEntry]
+
+  /// The date under the finger on each currency's chart, view state only and
+  /// cleared when the range or the grain changes, as the drink chart's is.
+  @State private var selectedDates: [String: Date] = [:]
+  /// The untagged entries a tap on "Not tagged" opened.
+  @State private var untaggedRequest: UntaggedSpendingRequest?
 
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -92,6 +104,11 @@ struct SpendingTrendsSection: View {
         .animation(.smooth(duration: 0.25), value: fold.totals)
       }
     }
+    .onChange(of: range) { _, _ in selectedDates = [:] }
+    .onChange(of: grain) { _, _ in selectedDates = [:] }
+    .sheet(item: $untaggedRequest) { request in
+      UntaggedSpendingSheet(request: request)
+    }
   }
 
   // MARK: - Pieces
@@ -125,19 +142,33 @@ struct SpendingTrendsSection: View {
     // "$14.50": whole amounts stay whole, and a cent anywhere shows everywhere.
     let digits = SpendingMoney.fractionDigits(
       [total.total] + lines.map(\.amount), currencyCode: total.currencyCode)
+    let bars = fold.bars(currencyCode: total.currencyCode, grain: grain)
+    let selected = selectedDates[total.currencyCode].flatMap { SpendingBar.bar(containing: $0, in: bars) }
     return VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
-          figure(total, digits: digits)
+      // The pressed bar's readout over the figures, both laid out so the card
+      // keeps its height and only opacity moves, as the drink chart's readout
+      // does (ADR-0028's amendment).
+      ZStack(alignment: .topLeading) {
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
+            figure(total, digits: digits)
+          }
+          VStack(alignment: .leading, spacing: 2) {
+            figure(total, digits: digits)
+          }
         }
-        VStack(alignment: .leading, spacing: 2) {
-          figure(total, digits: digits)
+        .accessibilityElement(children: .combine)
+        .opacity(selected == nil ? 1 : 0)
+        .accessibilityHidden(selected != nil)
+
+        if let shown = selected ?? bars.last {
+          readout(shown, currencyCode: total.currencyCode)
+            .opacity(selected == nil ? 0 : 1)
+            .accessibilityHidden(selected == nil)
         }
       }
-      .accessibilityElement(children: .combine)
 
-      let bars = fold.bars(currencyCode: total.currencyCode, grain: grain)
-      chart(bars, currencyCode: total.currencyCode)
+      chart(bars, currencyCode: total.currencyCode, selected: selected)
       if bars.contains(where: { $0.total == nil }) {
         Text(noBarCaption)
           .font(.caption)
@@ -148,21 +179,117 @@ struct SpendingTrendsSection: View {
       VStack(spacing: 0) {
         ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
           if index > 0 { Divider().opacity(0.7) }
-          HStack(alignment: .firstTextBaseline) {
-            Text(line.title)
-              .font(.subheadline)
-              .foregroundStyle(.primary)
-            Spacer(minLength: GlassTokens.Spacing.tight)
-            Text(verbatim: SpendingMoney.text(line.amount, currencyCode: total.currencyCode, fractionDigits: digits))
-              .font(GlassTokens.Typography.rowFigure)
-              .monospacedDigit()
-              .foregroundStyle(.primary)
+          if line.isUntagged, let request = untagged(total.currencyCode, fold: fold) {
+            // The untagged entries, to give each a place (the owner's phone
+            // test, 2026-12-14).
+            Button {
+              untaggedRequest = request
+            } label: {
+              placeLine(line, currencyCode: total.currencyCode, digits: digits, opens: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows these entries, to choose Out or Home")
+          } else {
+            placeLine(line, currencyCode: total.currencyCode, digits: digits, opens: false)
           }
-          .padding(.vertical, GlassTokens.Spacing.tight)
-          .accessibilityElement(children: .combine)
         }
       }
     }
+  }
+
+  private func placeLine(_ line: PlaceLine, currencyCode: String, digits: Int, opens: Bool) -> some View {
+    HStack(alignment: .firstTextBaseline) {
+      Text(line.title)
+        .font(.subheadline)
+        .foregroundStyle(.primary)
+      Spacer(minLength: GlassTokens.Spacing.tight)
+      Text(verbatim: SpendingMoney.text(line.amount, currencyCode: currencyCode, fractionDigits: digits))
+        .font(GlassTokens.Typography.rowFigure)
+        .monospacedDigit()
+        .foregroundStyle(.primary)
+      if opens {
+        Image(systemName: "chevron.right")
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(.secondaryInk)
+          .accessibilityHidden(true)
+      }
+    }
+    .padding(.vertical, GlassTokens.Spacing.tight)
+    .frame(minHeight: opens ? GlassTokens.Layout.minimumTouchTarget : nil)
+    .contentShape(.rect)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// The range's untagged entries in one currency, over the window's dates,
+  /// which are the dates the line added up.
+  private func untagged(_ currencyCode: String, fold: SpendingFold) -> UntaggedSpendingRequest? {
+    guard let firstDay = fold.window.days.first, let lastDay = fold.window.days.last,
+      let first = CalendarDate(containing: firstDay, calendar: calendar),
+      let last = CalendarDate(containing: lastDay, calendar: calendar)
+    else { return nil }
+    return UntaggedSpendingRequest(currencyCode: currencyCode, first: first, last: last)
+  }
+
+  /// The pressed bar: its sum, or "Nothing recorded" where there is none,
+  /// never $0, and its period, named as the drink chart's readout names it.
+  private func readout(_ bar: SpendingBar, currencyCode: String) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
+        readoutParts(bar, currencyCode: currencyCode)
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        readoutParts(bar, currencyCode: currencyCode)
+      }
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder
+  private func readoutParts(_ bar: SpendingBar, currencyCode: String) -> some View {
+    if let total = bar.total {
+      Text(verbatim: SpendingMoney.text(total, currencyCode: currencyCode))
+        .font(GlassTokens.Typography.cardValue)
+        .monospacedDigit()
+        .foregroundStyle(.primary)
+    } else {
+      Text("Nothing recorded")
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.primary)
+    }
+    Text(verbatim: periodTitle(bar.start))
+      .font(.subheadline)
+      .foregroundStyle(.secondaryInk)
+  }
+
+  /// A day's full date, a week's days in the range (Year's first week names
+  /// only the days it counts, ADR-0059), or a month's name, "through today"
+  /// while it is the current one: `PeriodDetailView.titleString`'s forms.
+  private func periodTitle(_ start: Date) -> String {
+    switch grain {
+    case .day:
+      return start.formatted(.dateTime.weekday(.wide).month(.wide).day())
+    case .week:
+      let rangeStart = range.startDate(endingOn: today, calendar: calendar)
+      let first = max(start, rangeStart)
+      let weekEnd = calendar.date(byAdding: .day, value: 6, to: start) ?? start
+      let last = min(weekEnd, calendar.startOfDay(for: today))
+      // Noon of the last day, which is inside it in every zone.
+      let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: last) ?? last
+      return (first..<max(noon, first)).formatted(date: .abbreviated, time: .omitted)
+    case .month:
+      let name = start.formatted(.dateTime.month(.wide).year())
+      return calendar.isDate(start, equalTo: today, toGranularity: .month)
+        ? String(localized: "\(name), through today") : name
+    }
+  }
+
+  private func selectionBinding(_ currencyCode: String) -> Binding<Date?> {
+    Binding(
+      get: { selectedDates[currencyCode] },
+      set: { newValue in
+        withAnimation(.smooth(duration: 0.22)) { selectedDates[currencyCode] = newValue }
+      }
+    )
   }
 
   /// A currency's sum and how many entries made it.
@@ -178,17 +305,25 @@ struct SpendingTrendsSection: View {
       .foregroundStyle(.secondaryInk)
   }
 
+  private struct PlaceLine {
+    let title: LocalizedStringKey
+    let amount: Decimal
+    var isUntagged = false
+  }
+
   /// The split by place, untagged money its own line, and no line for a
   /// place with nothing recorded (ADR-0068).
-  private func placeLines(_ total: SpendingTotal) -> [(title: LocalizedStringKey, amount: Decimal)] {
-    var lines: [(title: LocalizedStringKey, amount: Decimal)] = []
-    if let out = total.out { lines.append(("Out", out)) }
-    if let home = total.home { lines.append(("Home", home)) }
-    if let untagged = total.untagged { lines.append(("Not tagged", untagged)) }
+  private func placeLines(_ total: SpendingTotal) -> [PlaceLine] {
+    var lines: [PlaceLine] = []
+    if let out = total.out { lines.append(PlaceLine(title: "Out", amount: out)) }
+    if let home = total.home { lines.append(PlaceLine(title: "Home", amount: home)) }
+    if let untagged = total.untagged {
+      lines.append(PlaceLine(title: "Not tagged", amount: untagged, isUntagged: true))
+    }
     return lines
   }
 
-  private func chart(_ bars: [SpendingBar], currencyCode: String) -> some View {
+  private func chart(_ bars: [SpendingBar], currencyCode: String, selected: SpendingBar?) -> some View {
     let axisInk = Color.chartAxisInk(colorScheme, contrast: colorSchemeContrast)
     let drawn = bars.compactMap { bar in bar.total.map { (start: bar.start, value: Self.double($0)) } }
     return Chart {
@@ -197,12 +332,18 @@ struct SpendingTrendsSection: View {
           x: .value("Period", bar.start, unit: grain.component),
           y: .value("Spent", bar.value)
         )
-        // A neutral ink: money never gets a colour (ADR-0066).
+        // A neutral ink: money never gets a colour (ADR-0066). The bars the
+        // finger is not on dim, as the drink chart's do; nothing else moves.
         .foregroundStyle(Color.secondaryInk)
         .cornerRadius(3)
+        .opacity(selected.map { $0.start == bar.start ? 1 : 0.35 } ?? 1)
       }
     }
     .chartXScale(domain: domain(bars))
+    // Press and drag reads one bar, empty ones included (the owner's phone
+    // test, 2026-12-14); a tick as the finger crosses into each.
+    .chartXSelection(value: selectionBinding(currencyCode))
+    .sensoryFeedback(.selection, trigger: selected?.start) { _, new in new != nil }
     .chartYAxis {
       // Fewer labels at accessibility sizes, where four piled into one another
       // (rendered 2026-12-13).

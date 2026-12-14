@@ -87,10 +87,13 @@ struct SpendingDaySection: View {
         .id(removal.failedRemovals)
 
         if let date {
+          // "More" once the day has an entry, as Today's add (the owner's
+          // phone test, 2026-12-14).
+          let addTitle: LocalizedStringKey = records.isEmpty ? "Add spending" : "Add more spending"
           Button {
             request = .new(date)
           } label: {
-            Text("Add spending")
+            Text(addTitle)
               .font(.body)
               .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
               .contentShape(.rect)

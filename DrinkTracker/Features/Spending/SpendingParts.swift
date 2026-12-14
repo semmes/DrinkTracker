@@ -81,10 +81,16 @@ enum SpendingMoney {
 /// number of fraction digits Foundation shows it with. The quick amounts, and
 /// which currencies they are offered in, are the core's `QuickAmounts`.
 enum SpendingDefaults {
-  /// The device's currency code, or nil where the locale has none (a region
-  /// such as Antarctica), in which case a new entry falls back to US dollars.
+  /// The device's currency code, or nil where the locale has none, in which
+  /// case a new entry falls back to US dollars. A region with no currency of
+  /// its own reports XXX, ISO 4217's "no currency" (Antarctica's on iOS 27.2
+  /// and macOS 26.6, the review of 2026-12-14), which is not one to record
+  /// money in.
   static var currencyCode: String? {
-    Locale.current.currency?.identifier.uppercased()
+    guard let code = Locale.current.currency?.identifier.uppercased(), code != "XXX" else {
+      return nil
+    }
+    return code
   }
 
   static var newEntryCurrencyCode: String { currencyCode ?? "USD" }
@@ -180,6 +186,10 @@ struct SpendingRow: View {
 
   let record: SpendingRecord
   var style: Style = .daySheet
+  /// The entry's day under its amount, for a list that spans days (Trends'
+  /// "Not tagged" list). A row with a place shows its place there instead.
+  var showsDate = false
+  var hint: LocalizedStringKey = "Opens this entry to edit or remove it"
 
   var body: some View {
     HStack(spacing: GlassTokens.Spacing.regular) {
@@ -196,6 +206,10 @@ struct SpendingRow: View {
           Text(SpendingPlaceName.title(place))
             .font(.caption)
             .foregroundStyle(.secondaryInk)
+        } else if showsDate {
+          Text(verbatim: dayText)
+            .font(.caption)
+            .foregroundStyle(.secondaryInk)
         }
       }
       Spacer(minLength: GlassTokens.Spacing.tight)
@@ -210,13 +224,22 @@ struct SpendingRow: View {
     .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(accessibilityLabel)
-    .accessibilityHint("Opens this entry to edit or remove it")
+    .accessibilityHint(hint)
+  }
+
+  /// "Fri, Dec 12": the entry's own date, which never moves with the zone.
+  private var dayText: String {
+    record.date.dayKey(in: .current)?
+      .formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? record.date.isoString
   }
 
   private var accessibilityLabel: Text {
     let amount = SpendingMoney.text(record.amount)
     if let place = record.place {
       return Text("Spent \(amount), \(SpendingPlaceName.spoken(place))")
+    }
+    if showsDate {
+      return Text("Spent \(amount), \(dayText)")
     }
     return Text("Spent \(amount)")
   }
