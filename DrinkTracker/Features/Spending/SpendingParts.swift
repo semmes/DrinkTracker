@@ -268,7 +268,10 @@ final class SpendingRemoval {
     guard let removed = recentlyRemoved else { return }
     clear()
     do {
-      try repository.saveSpendingOrThrow(removed.record, recordedAt: removed.recordedAt)
+      // With a place a later version wrote, if it had one, which the record
+      // cannot carry (ADR-0068's note).
+      try repository.saveSpendingOrThrow(
+        removed.record, recordedAt: removed.recordedAt, unknownPlace: removed.unknownPlace)
     } catch {
       // Nothing was written: offer it again rather than drop it.
       recentlyRemoved = removed
