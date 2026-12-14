@@ -286,6 +286,34 @@ struct PeriodDetailTests {
     #expect(week?.lastDay == santiago.startOfDay(for: noon(9, 12)))
   }
 
+  /// Reiwa began on 2019-05-01, and the Japanese calendar starts its day count
+  /// again with each era. Counted as day ordinals within the era, the week of
+  /// 28 April 2019 measured −11,063 days, so its bar never read as partial.
+  @Test("A bar that runs into a new Japanese era keeps its length")
+  func japaneseEraChange() {
+    var japanese = Calendar(identifier: .japanese)
+    japanese.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+    japanese.firstWeekday = 1
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = japanese.timeZone
+    gregorian.firstWeekday = 1
+    func noon(_ month: Int, _ day: Int) -> Date {
+      gregorian.date(from: DateComponents(year: 2019, month: month, day: day, hour: 12))!
+    }
+    let seven: Int? = 7
+    let thirty: Int? = 30
+
+    // Tuesday the 30th, the last day of Heisei: the week holds three of its days.
+    let week = detail(noon(4, 30), range: .quarter, endingOn: noon(4, 30), calendar: japanese)
+    #expect(week?.periodLength == seven)
+    #expect(week?.isPartial == true)
+
+    // Seen from the end of August, April is whole.
+    let april = detail(noon(4, 15), range: .year, endingOn: noon(8, 31), calendar: japanese)
+    #expect(april?.periodLength == thirty)
+    #expect(april?.isPartial == false)
+  }
+
   @Test("bucketStart matches bucketed's placement for every bar, at every grain")
   func bucketStartMatchesEveryBar() {
     var santiago = Calendar(identifier: .gregorian)

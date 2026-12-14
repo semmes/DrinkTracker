@@ -782,6 +782,81 @@ struct LongTrendRangeTests {
     #expect(TrendSummary.bucketAverage(partialWeek, unit: .weekOfYear, calendar: calendar) == nil)
   }
 
+  /// Tokyo, Sunday-first, in the Japanese calendar a reader can choose in
+  /// Settings, and the Gregorian one beside it for the expected lengths.
+  private func tokyo(_ identifier: Calendar.Identifier) -> Calendar {
+    var cal = Calendar(identifier: identifier)
+    cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+    cal.firstWeekday = 1
+    return cal
+  }
+
+  /// The Japanese calendar starts its day count again with each era: Heisei
+  /// on 1989-01-08, Reiwa on 2019-05-01. `periodLength` once counted day
+  /// ordinals within the era, so a period that ended in a new era measured
+  /// −11,040 days (April 2019) or −11,063 (the week of 28 April 2019), and no
+  /// bucket that crossed an era could ever count as complete.
+  @Test("A period that ends in a new Japanese era keeps its length")
+  func periodLengthAcrossJapaneseEras() {
+    let japanese = tokyo(.japanese)
+    let gregorian = tokyo(.gregorian)
+    func noon(_ y: Int, _ m: Int, _ d: Int) -> Date {
+      gregorian.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+    }
+    let april2019: Int? = TrendSummary.periodLength(of: .month, containing: noon(2019, 4, 15), calendar: japanese)
+    let reiwaWeek: Int? = TrendSummary.periodLength(of: .weekOfYear, containing: noon(2019, 4, 30), calendar: japanese)
+    let january1989: Int? = TrendSummary.periodLength(of: .month, containing: noon(1989, 1, 3), calendar: japanese)
+    let heiseiWeek: Int? = TrendSummary.periodLength(of: .weekOfYear, containing: noon(1989, 1, 3), calendar: japanese)
+    let thirty: Int? = 30
+    let thirtyOne: Int? = 31
+    let seven: Int? = 7
+    #expect(april2019 == thirty)
+    #expect(reiwaWeek == seven)
+    #expect(january1989 == thirtyOne)
+    #expect(heiseiWeek == seven)
+
+    // Every month and every week from 1985 through 2030, both era changes
+    // among them, measures what it measures in the Gregorian calendar.
+    var mismatches: [String] = []
+    let stop = noon(2031, 1, 1)
+    for unit in [Calendar.Component.month, .weekOfYear] {
+      var start = gregorian.dateInterval(of: unit, for: noon(1985, 1, 1))!.start
+      while start < stop {
+        let inJapanese = TrendSummary.periodLength(of: unit, containing: start, calendar: japanese)
+        let inGregorian = TrendSummary.periodLength(of: unit, containing: start, calendar: gregorian)
+        if inJapanese != inGregorian {
+          mismatches.append("\(unit) at \(start): \(String(describing: inJapanese))")
+        }
+        start = gregorian.dateInterval(of: unit, for: start)!.end
+      }
+    }
+    #expect(mismatches.isEmpty, "\(mismatches.prefix(4))")
+  }
+
+  @Test("A month that ends in a new Japanese era counts toward the Year line")
+  func bucketAverageAcrossJapaneseEra() {
+    let japanese = tokyo(.japanese)
+    let gregorian = tokyo(.gregorian)
+    func noon(_ y: Int, _ m: Int, _ d: Int) -> Date {
+      gregorian.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+    }
+    // Twelve standard drinks, all in April 2019, the last month of Heisei. The
+    // Year range ending 31 August 2019 holds twelve whole months, so the line
+    // is one a month; leaving April out, as the era count did, gave zero.
+    let wine = LoggedDrink(loggedAt: noon(2019, 4, 15), type: .wine, volumeOunces: 5, abvPercent: 12)
+    let drinks = Array(repeating: wine, count: 12)
+    let totals = TrendSummary.dailyTotals(
+      range: .year, endingOn: noon(2019, 8, 31), drinks: drinks, region: .unitedStates, calendar: japanese
+    )
+    let months = TrendSummary.bucketed(totals, by: .month, calendar: japanese)
+    let twelve: Int = 12
+    #expect(months.count == twelve)
+    let average: Double? = TrendSummary.bucketAverage(months, unit: .month, calendar: japanese)
+    let one: Double = 1
+    let tolerance: Double = 0.0001
+    #expect(average.map { abs($0 - one) < tolerance } == true)
+  }
+
   @Test("A year of mixed-region history sums under the current lens only")
   func regionLensOverAYear() {
     // Invariant 3: entries carry their logged region as provenance, but a
