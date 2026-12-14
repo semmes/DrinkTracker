@@ -510,6 +510,10 @@ owner's decision 0 is next (the bullet "Spending, Phase 0's item 2…").**
 `Spending.swift`, ADR-0066 to ADR-0068, and the contract's draft, semmes/tallyist-product#13.
 Which train spending ships on is the owner's call before Phase 2's schema change merges
 (the bullet "Spending's Phase 1…").**
+**Later that night the owner kept Today's counter at 52pt and put spending on 1.8, after
+1.7; 1.7 is ready to archive: the counter trial is removed, What's New (1.7) and the
+reviewer notes are drafted, and the side-by-side layout was seen on an iPad in landscape for
+the first time (the bullet "1.7 is ready to archive…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6626,3 +6630,54 @@ Open items for v1.2:
       since CI's runners are in UTC.
     - This bash 3.2 refuses some long heredocs outright. Write a generator with the Write
       tool and run it instead.
+
+- **1.7 is ready to archive (2026-12-13; ADR-0040's and ADR-0065's notes).** The owner:
+  *"1.8, after 1.7 and the counter height fix looks good. Should I archive in xcode now and
+  release the update to apple?"*
+  - **Decided:**
+    - Spending ships in 1.8. Its Phase 2 schema change merges only after 1.7 is archived,
+      and a 1.7 fix after that is cut from the archive commit.
+    - Today's counter stays at 52pt.
+  - **Done in this change:**
+    - The Debug-only trial menu and its defaults key are removed. A Release build never had
+      them, so nothing anyone installs changes.
+    - What's New (1.7), 179 characters, and the reviewer notes (1.7), 791 bytes, are
+      drafted in `docs/app-store-listing.md` and passed the 1.4.3 review.
+    - The 1.7 spec gains a claims table and the listing its checklist.
+  - **Checked:**
+    - Since 1.6's archive commit, af05924, nothing Apple reviews changed: no entitlement,
+      privacy manifest, Info.plist or package file, and only `MARKETING_VERSION` in the
+      project file.
+    - The CI-form build passes after the removal.
+    - **A first look at an iPad in landscape:** a Release build on a throwaway iPad Air
+      11-inch (M3), iOS 27.2, the model App Review used for 1.4 and 1.5, over six seeded
+      weeks. Portrait is one column, as before. In landscape, Today, the calendar and Trends
+      split as on the open Duo, and the figures match the seed. The frames are in the
+      untracked `Claude outputs/release-1-7-ipad-check/`; the simulator was deleted.
+  - **The owner's checkout was 13 merges behind** (2777d73, #192, read from its
+    `.git/HEAD`), without "Add drink type". So the archive starts with a pull.
+  - **The archive, the owner's:**
+    1. After this PR merges, pull `~/DrinkTracker` (Integrate → Pull, or the terminal with
+       Xcode quit).
+    2. Check HEAD is `origin/main` and `MARKETING_VERSION` reads 1.7.
+    3. Archive with Xcode 27.2. Xcode 27.1 or later is needed for the Duo and iPad layout.
+    4. Upload, paste What's New and the reviewer notes, and submit.
+
+    No CloudKit deploy is needed, since 1.7 changes no schema.
+  - **When 1.7 is live:**
+    - record the release date;
+    - change the support page's "Add specific" to "Add drink type";
+    - then spending's Phase 2 can merge.
+  - **Not done:**
+    - a TestFlight pass (ADR-0055's device check is still open);
+    - the iPad in dark mode, on iPadOS 26, in Stage Manager and under VoiceOver;
+    - History and Settings on the iPad.
+    - The 1.4-era Today screenshots show "Add specific" and the titles under the bar.
+      Retaking them is optional.
+  - **Tooling:**
+    - A simulator's App Group path comes from `simctl get_app_container <udid> <bundle id>
+      groups`; passing the group identifier as the container fails.
+    - The simulator tool's `rotate` turns an iPad to landscape, and its screenshots after
+      that come back upright.
+    - A main checkout's HEAD can be read from its `.git/HEAD` and ref files without running
+      git there.

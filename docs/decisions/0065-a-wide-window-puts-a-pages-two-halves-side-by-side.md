@@ -101,7 +101,8 @@ sideways too, which was not asked for.
   level, Trends in 63 by at most two (anti-aliasing in the cards' shadows and
   the tab bar's glass edge); the Duo closed, Today was pixel-identical.
 - On iPad in landscape, on iOS 27.1 and later, the three pages split in half.
-  Nobody has looked at that on an iPad.
+  Nobody has looked at that on an iPad. *(Seen on 2026-12-13, before 1.7's
+  archive: the note at the end.)*
 - A right-to-left layout was not tried: the app has no right-to-left language.
 - When a window changes between tall and wide (opening, closing, turning the
   Duo), the page is rebuilt, so its scroll positions start again at the top.
@@ -188,3 +189,14 @@ Duo". Nothing in this ADR changes: the split, the kept title and the Xcode 27.1
 rule ship with 1.7, by the owner's decision of 2026-12-13, whose build must be
 archived from a checkout up to date with `main` (CLAUDE.md, the bullet "1.6 is live, and
 three changes go to 1.7…").
+
+## Note, 2026-12-13 — seen on an iPad in landscape
+
+Before 1.7 was archived, a Release build of `main` with the counter trial removed ran on a
+throwaway iPad Air 11-inch (M3) simulator with iOS 27.2, the model App Review used for 1.4
+and 1.5, over a seeded six weeks. In portrait, Today was one column as before. Turned to
+landscape, Today put the counter beside the day's drinks, the calendar its switch and
+month beside the card and Share, and Trends its picker and chart beside the cards. The
+month fit whole, and every figure matched the seed. No fold, so the halves are equal. History
+and Settings were not opened. Not tried: an iPad on iPadOS 26, which keeps one column;
+dark mode; Stage Manager windows; VoiceOver.

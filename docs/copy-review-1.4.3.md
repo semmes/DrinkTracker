@@ -3110,3 +3110,18 @@ No new string: the inline line now uses words this review passed earlier the sam
 - **Not changed here:** the support page, which keeps "Add specific" until 1.7 is live,
   because it describes the version in people's hands (the listing's "For 1.7
   specifically"). No VoiceOver hint is added; the link speaks its words, as before.
+
+## 2026-12-13 — What's New (1.7) and the reviewer notes (1.7)
+
+- **What's New (1.7)**, two lines for the owner to paste or rewrite: "When iPhone Duo is open, and on iPad in landscape, Today, the calendar and Trends now sit side by side." and
+  "On Today, the plus and minus sit lower, within easier reach of your thumb." Each says what the app now does, in the
+  reader's terms, with no claim about the reader. The first names both kinds of wide
+  window and none of the conditions (iOS or iPadOS 27.1); the reviewer notes carry those.
+  It says nothing about 1.6, by the owner's decision of 2026-12-13. "Within easier reach
+  of your thumb" describes the layout, not the reader's habits. No exclamation mark, no em
+  dash. Pass.
+- **Reviewer notes (1.7)**: a description for App Review, never shown in the app. Factual,
+  with the conditions and what is unchanged named. Pass.
+- **Not written:** a line for the in-app privacy policy's new text or the Lock Screen
+  inline line's words, which need none ("For 1.7 specifically"), and anything about
+  spending, which has no screen in 1.7.

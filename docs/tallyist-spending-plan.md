@@ -15,7 +15,7 @@ Phase 0 item, and "What I could not verify" lists them.
 **Status:** accepted on 2026-12-13, when the owner decided to build it (decision 0, the
 dated block under "Decisions this plan needs"), and Phase 1 is built: the domain, ADR-0066
 to ADR-0068 and the contract's draft (the done-note under Phase 1). Phases 2 to 4 are
-next. This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
+next, for 1.8, after 1.7 (decision 11's answer). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of
@@ -299,6 +299,11 @@ feedback, the second half of item 1, had not been reported, and it does not gate
 build. The train is not part of this answer: by decision 11 it is 1.7 or later, and Phase 2
 is where it matters, since its schema change on `main` reaches every build archived after
 it.
+
+**The train, the same day: 1.8, after 1.7.** Phase 2 merges to `main` only once 1.7 has
+been archived from it, so 1.7 needs no CloudKit step of its own. A fix 1.7 needs after
+that is cut from the commit it was archived from. Phase 1's code is in 1.7 already, and
+nothing calls it.
 
 ---
 
