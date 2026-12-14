@@ -506,6 +506,11 @@ bullet "Spending, Phase 0's item 4 on the simulator…").**
 to iCloud: today's watch app kept syncing both ways when spending records arrived, and the
 amount reaches iCloud as an exact 64-bit integer. Every Phase 0 item has an answer; the
 owner's decision 0 is next (the bullet "Spending, Phase 0's item 2…").**
+**The same night the Indian calendars that Foundation added in the OS 26 releases were
+checked: six of them on the 26 releases, and four on the 27 releases, put days in the
+wrong place and break the package's day walk, but no device Tallyist runs on lets a reader
+make one their calendar, so nothing changed (the bullet "The Indian calendars break the
+day walk…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6560,3 +6565,70 @@ Open items for v1.2:
       Documents/<file>`.
     - The watch refused this Mac ("rejected the Bluetooth connection attempt"), so its side
       was read from its screen.
+- **The Indian calendars break the day walk, and no reader can choose one (2026-12-13;
+  records only).** The spending review (PR #197, ADR-0066) saw `Calendar(identifier:
+  .vikram)` put the noon of 9 July 2024 on the 10th in Kolkata, on macOS. A side session
+  checked whether that can reach Tallyist, where every surface keys days through
+  `Calendar.current`.
+  - **The fault, measured.** A scratch program compared `startOfDay` of every noon, and the
+    package's walk (`TrendSummary.dayKeys`, copied verbatim), with the Gregorian walk from
+    2015-01-01 to 2030-12-31 (5,844 days) in Kolkata, under every `Calendar.Identifier`:
+    - **macOS 26.6.2 and iOS 26.5, identical:** Vikram's walk jumps from 2015-06-15 to 07-02
+      and stops at 2018-06-13 (1,245 days); Bangla's stops at 2022-04-14; Kannada's,
+      Marathi's and Telugu's jump from 2028-11-17 to 12-17 and stop at 2029-04-13; Gujarati
+      loses 31 days. `startOfDay` alone is wrong on 1 to 14 days per calendar, a few times
+      giving 11:59 of the same day.
+    - **iOS 27.2 and watchOS 27.2:** Bangla and Vikram are right. Gujarati, Kannada,
+      Marathi and Telugu skip two leap months, 2018-05-16 to 06-13 and 2029-03-16 to 04-13,
+      filing those 58 days a month late.
+    - **Right everywhere:** Malayalam, Odia, Tamil, Dangi, Vietnamese and every older
+      calendar. On macOS the same days fail in nine zones, so the fault is the calendar's.
+  - **No reader can choose one**, on any device Tallyist runs on:
+    - **iPhone and iPad (iOS 26.5 and 27.2):** Settings → General → Language & Region →
+      Calendar is a fixed list, Gregorian, Japanese and Buddhist
+      (`InternationalSettings.bundle/InternationalCalendar.plist`). `+[IntlUtility
+      supportedCalendars]` gave the same three under 17 language and region settings,
+      every Indian language among them, and on screen on 27.2 with the region set to the
+      United States and to India.
+    - **Apple Watch (watchOS 27.2):** the same three.
+    - **Defaults:** every locale (1,062 to 1,072) and every region with 14 Indian languages
+      defaults to Gregorian, Buddhist, Islamic Umm al-Qura or Persian, on all three OSes,
+      and all four walk correctly.
+    - **Alternate calendars:** the Indian calendars are offered only there (Settings → Apps
+      → Calendar → Alternative Calendars, beside Chinese, Hebrew, Hijri and Korean).
+      Choosing Gujarati left `Calendar.current` Gregorian and `Locale.current` `en_IN`.
+    - **Mac:** Tallyist is offered on Apple silicon Macs, which no record here said: the
+      product page's compatibility lists "Mac: Requires macOS 26.0 or later and a Mac with
+      Apple M1 chip or later" ("Designed for iPad. Not verified for macOS."). The calendar
+      method of macOS 26.6.2's Language & Region pane,
+      `+[InternationalPreferenceUtility calendarsForLocaleIdentifier:commonlyUsed:]`, takes
+      ICU's calendars for the region and skips any in a fixed list of 13 that holds all
+      eleven new calendars, Chinese and Korean (it skips `addObject:` when that array
+      `containsObject:` the name). That was read from the pane's binary, not seen: the
+      request to view System Settings was declined. macOS 27 was not checked.
+  - **So nothing is fixed.** `Calendar.current` cannot be one of these calendars, so the
+    walk, the widgets, the watch and the stored no-alcohol markers never meet the fault.
+    Keying days in a Gregorian calendar would change nothing for any reader today, and
+    would put a second calendar at about 80 call sites, with a rule still needed for
+    months, weeks and date labels.
+  - **Reopen** if an OS offers one of these calendars as the system calendar, or makes one
+    a region default: on a new major OS, `+[IntlUtility supportedCalendars]` in its
+    simulator answers the first in a minute. Then run the comparison on that OS, and if
+    the fault is still there, compute in a Gregorian calendar with the reader's zone,
+    first weekday and locale whenever `Calendar.current` is one of them.
+  - **Found in passing, not fixed:** under the Japanese calendar, which iOS does offer,
+    `TrendSummary.periodLength` counts days with `ordinality(of: .day, in: .era)`, so a
+    period that ends in a new era measures −11,040 days (April 2019) or −11,063 (the week
+    of 28 April 2019), and `bucketAverage` leaves it out of the Quarter and Year average
+    lines. Nothing shows until the next era change.
+  - **Tooling:**
+    - A command-line program built with `xcrun -sdk iphonesimulator swiftc -target
+      arm64-apple-ios26.0-simulator` (or `watchsimulator`) runs inside a booted simulator
+      with `xcrun simctl spawn <udid> ./program`, on that runtime's Foundation, with no app
+      and no taps. `simctl spawn … defaults write -g AppleLanguages` and `AppleLocale`
+      change what the next spawned program reads.
+    - The same route reaches the Settings code: `dlopen` IntlPreferences, then call
+      `IntlUtility`'s class methods. `objc_copyClassNamesForImage` wants the image's
+      registered path, which in a simulator is inside the runtime root, so find it with
+      `_dyld_get_image_name`.
+    - The throwaway simulators were deleted.
