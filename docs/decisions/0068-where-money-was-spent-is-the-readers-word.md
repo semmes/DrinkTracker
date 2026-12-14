@@ -1,0 +1,57 @@
+# 0068 — Where money was spent is the reader's word: Out, Home or nothing
+
+**Status:** accepted · **Date:** 2026-12-13 · **Relates to:** ADR-0066 (what a spending
+entry is); ADR-0067 (the amount); `docs/tallyist-spending-plan.md` (decision 5 and the
+owner's answers of 2026-12-10); `docs/spending-phase-0-findings.md` (items 1, 2 and 6)
+
+## Context
+
+The plan recommended no location in a first version. On 2026-12-10 the owner chose a
+manual tag in the first version, optional and with no default, so that a total never guesses
+where money was spent, and asked for untagged money to be its own line. The labels were
+left to the design: Bar / Home / Other, or Out / Home. The requester raised bar against home
+only after the owner had (item 1), so the demand is the owner's reading more than the
+requester's.
+
+"Where" is a new kind of fact for this app. Nothing it records says where the reader was.
+
+## Decision
+
+**A spending entry may name one of two places, Out or Home, or none** (`SpendingPlace`:
+`out` and `home`; "Where" in the design, 2026-12-13).
+
+- **Optional, with nothing chosen** until the reader taps one. There is no default, and
+  nothing is inferred: not from the time, the amount, the day's drinks, an earlier entry or
+  anything else.
+- **The reader's own pick from fixed labels.** Never GPS, a location permission, a venue
+  name, a map or free text.
+- **Untagged money is its own line**, "Not tagged" in the design. It is never folded into a
+  place or shared out among them. For each currency, the place lines and the untagged line
+  add up to the total.
+- **A line with nothing recorded is not drawn**, rather than shown as $0.
+- **Stored as the raw values** `out` and `home`, and nothing for no place. In Phase 0's
+  item 2, an untagged record reached iCloud with no tag field at all. The place is a column
+  in the export, and the privacy policy's spending line names it (Phase 4).
+
+**Two places, not three.** "Out" covers a bar, a restaurant, a shop and a friend's house;
+"Home" covers a bottle bought to drink at home. An "Other" would be a third place meaning
+"not the first two", and untagged money already says that without asking the reader
+anything.
+
+## Consequences
+
+- The split is coarse. "Out" cannot tell a bar from a shop. It answers the one question the
+  owner and the requester raised: at home or not.
+- A reader who never tags sees a single line, "Not tagged", equal to their total. That is
+  correct, and the card does not prompt them to tag.
+- A bottle bought at a shop to drink at home has no right answer. The reader decides, and
+  the app keeps what they say.
+
+## How to reopen
+
+- **More places**, if readers ask for them. Each new label goes through the 1.4.3 review
+  and the contract, and old entries keep their values.
+- **A free-text place or a venue** would make the app a record of where the reader goes. It
+  needs its own ADR, and the privacy policy changed first.
+- **Any inference**, by time, amount or location, is refused here by name. Reopening it
+  means arguing why a guess belongs in a total.

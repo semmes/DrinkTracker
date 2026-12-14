@@ -506,6 +506,14 @@ bullet "Spending, Phase 0's item 4 on the simulator…").**
 to iCloud: today's watch app kept syncing both ways when spending records arrived, and the
 amount reaches iCloud as an exact 64-bit integer. Every Phase 0 item has an answer; the
 owner's decision 0 is next (the bullet "Spending, Phase 0's item 2…").**
+**The same night the owner decided to build spending, and its Phase 1 landed: the domain in
+`Spending.swift`, ADR-0066 to ADR-0068, and the contract's draft, semmes/tallyist-product#13.
+Which train spending ships on is the owner's call before Phase 2's schema change merges
+(the bullet "Spending's Phase 1…").**
+**Later that night the owner kept Today's counter at 52pt and put spending on 1.8, after
+1.7; 1.7 is ready to archive: the counter trial is removed, What's New (1.7) and the
+reviewer notes are drafted, and the side-by-side layout was seen on an iPad in landscape for
+the first time (the bullet "1.7 is ready to archive…").**
 **The same night the Indian calendars that Foundation added in the OS 26 releases were
 checked: six of them on the 26 releases, and four on the 27 releases, put days in the
 wrong place and break the package's day walk, but no device Tallyist runs on lets a reader
@@ -6565,6 +6573,119 @@ Open items for v1.2:
       Documents/<file>`.
     - The watch refused this Mac ("rejected the Bluetooth connection attempt"), so its side
       was read from its screen.
+
+- **Spending's Phase 1: the domain, three decisions and the contract's draft (2026-12-13;
+  ADR-0066, ADR-0067, ADR-0068).** After Phase 0's last item the owner said *"Let's go ahead
+  and build spending"*: decision 0, taken before their look for the same request elsewhere,
+  which is still unreported.
+  - **What shipped is in the core package only** (`Spending.swift`): `CalendarDate`,
+    `MoneyAmount`, `CurrencyDigits`, `SpendingPlace`, `SpendingRecord`,
+    `SpendingSummary.totals` and `.fold`, `SpendingFold.bars` and `AmountParser`. No store,
+    UI, string or schema change.
+  - **Settled in the ADRs:**
+    - An entry's day is a calendar date: `startOfDay` of its local noon, years 1583 to
+      9999. Phase 2 stores it as its ISO string. Unlike drinks and markers, it never moves
+      when the zone changes.
+    - Sums are `Decimal`, which replaces the findings' "sums stay in `Int64`".
+    - A new entry's scale is the number of fraction digits Apple's currency formatter
+      shows. That is not ISO 4217: HUF, IDR, COP and PKR take 0 where ISO says 2.
+    - A code's form is checked, not whether the OS lists it.
+    - Amounts are positive, with no note and no time of day.
+    - There are two places and no "Other", since leaving an entry untagged already means
+      neither.
+  - **Reviewed before the PR** by an independent agent given the code and the records, not the
+    session's conclusions. It found no wrong result for realistic input. What it did find:
+    - No test used a zone past UTC+9 or UTC−10. A key built at UTC's noon passed everything,
+      and two faults that use the machine's zone passed only on a UTC machine, which is
+      what CI runs on.
+    - No test put an out-of-window entry into a bar.
+    - Foundation's calendar is Julian before 1583.
+    - Wording the code did not bear out.
+
+    All of it is fixed, and ADR-0066's "The review before the PR" lists it. Of 26
+    mutations, all but one now fail the suite; the survivor, building the key from midnight,
+    gives the same keys on this OS. The six zone-dependent ones also fail under `TZ=UTC`.
+  - **Verified:**
+    - 31 tier-1 tests, and 495 in the domain suite under both SwiftPM build systems, with
+      no slow expression at 20ms in the new files;
+    - the iOS build in CI's form;
+    - the contract's 96 vectors, worked by hand. Its Python reference and this package each
+      agree on all of them, and each fails on mutated expectations.
+  - **Not done:**
+    - The iOS suite does not read the vectors, because `main` must not pin an unmerged
+      contract commit. The pointer and a vector test wait for the contract's merge.
+    - The draft's copy deck follows Phase 3's review.
+    - The Vikram calendar, new in macOS 26, files the noon of 9 July 2024 on the 10th in
+      Kolkata. The drink log's day walk has the same fault. Whether iOS does too, and
+      whether a reader can choose that calendar, is unverified.
+  - **Next:**
+    - The owner decides the train, since every build archived after Phase 2's schema change
+      carries it. 1.7 is open, with the counter's height still on trial.
+    - Then Phase 2.
+    - Still open for Phase 3: picking another currency, the Spent line's size, and a
+      VoiceOver hint on "Add drink type".
+  - **Tooling:**
+    - The contract's checker reads its files relative to the contract folder, so a copy for
+      negative controls needs `domain/` beside `vectors/` and `tools/`.
+    - A scratch Swift test can read a file from a path given in an environment variable,
+      which `swift test` passes through (`SPENDING_VECTORS=… swift test`).
+    - A mutation harness that applies one exact-anchor edit at a time to a scratch copy and
+      runs the suite (`mutate2.py` in the session's scratchpad) is how the test gaps were
+      found and then shown closed. Run the zone-dependent mutations with `TZ=UTC` as well,
+      since CI's runners are in UTC.
+    - This bash 3.2 refuses some long heredocs outright. Write a generator with the Write
+      tool and run it instead.
+
+- **1.7 is ready to archive (2026-12-13; ADR-0040's and ADR-0065's notes).** The owner:
+  *"1.8, after 1.7 and the counter height fix looks good. Should I archive in xcode now and
+  release the update to apple?"*
+  - **Decided:**
+    - Spending ships in 1.8. Its Phase 2 schema change merges only after 1.7 is archived,
+      and a 1.7 fix after that is cut from the archive commit.
+    - Today's counter stays at 52pt.
+  - **Done in this change:**
+    - The Debug-only trial menu and its defaults key are removed. A Release build never had
+      them, so nothing anyone installs changes.
+    - What's New (1.7), 179 characters, and the reviewer notes (1.7), 791 bytes, are
+      drafted in `docs/app-store-listing.md` and passed the 1.4.3 review.
+    - The 1.7 spec gains a claims table and the listing its checklist.
+  - **Checked:**
+    - Since 1.6's archive commit, af05924, nothing Apple reviews changed: no entitlement,
+      privacy manifest, Info.plist or package file, and only `MARKETING_VERSION` in the
+      project file.
+    - The CI-form build passes after the removal.
+    - **A first look at an iPad in landscape:** a Release build on a throwaway iPad Air
+      11-inch (M3), iOS 27.2, the model App Review used for 1.4 and 1.5, over six seeded
+      weeks. Portrait is one column, as before. In landscape, Today, the calendar and Trends
+      split as on the open Duo, and the figures match the seed. The frames are in the
+      untracked `Claude outputs/release-1-7-ipad-check/`; the simulator was deleted.
+  - **The owner's checkout was 13 merges behind** (2777d73, #192, read from its
+    `.git/HEAD`), without "Add drink type". So the archive starts with a pull.
+  - **The archive, the owner's:**
+    1. After this PR merges, pull `~/DrinkTracker` (Integrate → Pull, or the terminal with
+       Xcode quit).
+    2. Check HEAD is `origin/main` and `MARKETING_VERSION` reads 1.7.
+    3. Archive with Xcode 27.2. Xcode 27.1 or later is needed for the Duo and iPad layout.
+    4. Upload, paste What's New and the reviewer notes, and submit.
+
+    No CloudKit deploy is needed, since 1.7 changes no schema.
+  - **When 1.7 is live:**
+    - record the release date;
+    - change the support page's "Add specific" to "Add drink type";
+    - then spending's Phase 2 can merge.
+  - **Not done:**
+    - a TestFlight pass (ADR-0055's device check is still open);
+    - the iPad in dark mode, on iPadOS 26, in Stage Manager and under VoiceOver;
+    - History and Settings on the iPad.
+    - The 1.4-era Today screenshots show "Add specific" and the titles under the bar.
+      Retaking them is optional.
+  - **Tooling:**
+    - A simulator's App Group path comes from `simctl get_app_container <udid> <bundle id>
+      groups`; passing the group identifier as the container fails.
+    - The simulator tool's `rotate` turns an iPad to landscape, and its screenshots after
+      that come back upright.
+    - A main checkout's HEAD can be read from its `.git/HEAD` and ref files without running
+      git there.
 - **The Indian calendars break the day walk, and no reader can choose one (2026-12-13;
   records only).** The spending review (PR #197, ADR-0066) saw `Calendar(identifier:
   .vikram)` put the noon of 9 July 2024 on the 10th in Kolkata, on macOS. A side session

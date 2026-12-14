@@ -7,7 +7,8 @@ written to produce any of this.
 6, the design, is drawn and decided (the owner's picks, and concept B for Today's icon
 buttons), and items 5, 4's simulator part and 2 (with the rest of 3) ran the same evening.
 Every item has an answer; what is left is the owner's look for the same request elsewhere
-(item 1) and decision 0.** Each answer says what is true, how it is known, and what it
+(item 1). Decision 0 followed on 2026-12-13: build it (the plan's dated block; Phase 1 is
+ADR-0066 to ADR-0068).** Each answer says what is true, how it is known, and what it
 forces. Where a thing could
 not be verified it says **unverified**, in those words, as
 `docs/health-pairing-phase-0-findings.md` does. The local probes ran on macOS 26.6.2 with
@@ -122,7 +123,8 @@ because that is what it stores. The amount is an `Int64` of minor units beside t
 currency code, and the entry also stores its own scale (2 for cents, 0 for yen, 3 for fils)
 rather than deriving it from the code when read, so a stored amount never depends on the
 currency table of the OS reading it. Sums stay in `Int64`, which holds about 9.2 × 10¹⁸
-minor units.
+minor units. *(Phase 1 sums as `Decimal` instead, which is exact and adds two scales by
+value: ADR-0067.)*
 
 ## Item 4: entering and showing amounts (local part)
 

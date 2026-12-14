@@ -498,10 +498,6 @@ struct SettingsView: View {
       footnote: "Tap the widget's log button, then come back here. \"never ran\" means the tap didn't reach the intent, and anything starting \"failed\" means the write broke. Store mode is what was requested when the store opened. iCloud sync is what actually happened, and the two can disagree: a store can open with CloudKit requested and no iCloud account, then never sync. \"IN MEMORY\" means nothing is being saved."
     ) {
       VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
-        #if DEBUG
-        // First, so it is easy to reach while trying heights on a real phone.
-        TodayCounterPositionTrial()
-        #endif
         diagnosticRow(
           "App Group",
           value: AppGroup.isAvailable ? "shared" : "UNAVAILABLE"
