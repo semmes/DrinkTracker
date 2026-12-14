@@ -6965,7 +6965,7 @@ Open items for v1.2:
   - **Open, the owner's:** another currency for a purchase abroad, and quick amounts for a
     currency like yen; Phase 4's release text; the CloudKit deploy (the bullet before).
   - **Not verified:** a failed spending read from a real failure, the share sheet,
-    VoiceOver, hardware.
+    VoiceOver, and on a phone the commits after ec97d57.
   - **Reviewed the next morning (2026-12-14)** by an independent agent: nothing blocking,
     seven to fix. The fixes went onto the same PR from a second worktree, because the owner
     was building the first one for their phone. They cover Today's line when spending
