@@ -14,8 +14,9 @@ Phase 0 item, and "What I could not verify" lists them.
 
 **Status:** accepted on 2026-12-13, when the owner decided to build it (decision 0, the
 dated block under "Decisions this plan needs"), and Phase 1 is built: the domain, ADR-0066
-to ADR-0068 and the contract's draft (the done-note under Phase 1). Phases 2 to 4 are
-next, for 1.8, after 1.7 (decision 11's answer). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
+to ADR-0068 and the contract's draft (the done-note under Phase 1). Phase 2, the schema
+and the repository, is built and opened 1.8 (the done-note under Phase 2). Phases 3 and 4
+are next, for 1.8, after 1.7 (decision 11's answer). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of
@@ -555,6 +556,53 @@ a synchronized folder (Phase 0, item 5, corrected 2026-12-13), so a new
 a line in `scripts/verify-watch-setup.py`, unless the model goes into
 `Shared/DrinkEntry.swift`. Update the recipe's step 3 in `Shared/SchemaVersions.swift` with
 item 5's result in the same change.
+
+**Done (2026-12-13), opening 1.8** (`MARKETING_VERSION` 1.8 in its own commit, after 1.7 (1)
+was archived from 92ba3e4; `docs/tallyist-1.8-spec.md`):
+
+- **Schema version 3, by the recipe.** V2's classes are frozen in `DrinkTrackerSchemaV2`'s
+  body as V1's are; `DrinkTrackerSchemaV3` lists the live `DrinkEntry`, `AlcoholFreeDay` and
+  the new `SpendingEntry`; a second lightweight stage; `CurrentSchema` is V3. The recipe's
+  step 3 now records item 5.
+- **The model went into `Shared/DrinkEntry.swift`**, so no project-file edit: that file is
+  already in all five targets that open the store, and any of them may run the migration
+  first, so none can be left out.
+- **Its stored names are the probe's where CloudKit already has them.** Item 2's probe
+  build created `CD_SpendingEntry` in Development, and a field keeps its type once created.
+  So the model keeps the probe's six names and types: `entryID` (string, as SwiftData
+  stores a UUID), `recordedAt` (date), `amountMinorUnits` and `minorUnitScale` (64-bit
+  integers), `currencyCode` and `tagRawValue` (strings, the place's raw value). The date is
+  new: `date`, the ISO string ADR-0066 stores, because the probe's `spentOn` is a date field.
+- **Reading a row:** an entry whose stored facts make no record (a date that does not
+  exist, or an amount that is not positive, has no scale from 0 to 4 or no three-letter
+  code) is left out of every read, never guessed at. A place this build does not know, from
+  a later version, reads as none, with the amount still counted (ADR-0068's note).
+- **The repository** (`Shared/DrinkRepository.swift`): `spendingOrThrow()` for every entry,
+  for a date, and for a window of dates (a predicate on the `YYYY-MM-DD` strings);
+  `saveSpendingOrThrow`, which inserts or edits in place, keeping the id and `recordedAt`;
+  and `deleteSpendingOrThrow`, which returns the record and its `recordedAt` for Undo. Every
+  write goes through `commit()`, and none touches a drink or a no-alcohol marker.
+- **Tier 2.** Two V2 fixtures, written by c75b1a9 (the last V2 commit) through V2's two rungs,
+  `.automatic` and `.none`, from an export of that commit. All four fixtures reach 3.0.0
+  with their rows, the store's UUID kept and the new table empty, then take
+  ¥9,007,199,254,740,993 exactly. Pins cover V3's shape, the frozen V2 and
+  `SpendingEntry`'s one optional. 16 repository tests run in memory and on
+  `DamageableStore`. 153 integration tests pass on an iPhone 17 Pro simulator, iOS 27.2,
+  with nothing new slower than 25 ms to type-check; both schemes build in CI's form; the
+  watch verifier reports 0 failing.
+- **The CloudKit step, the owner's.** No session can open the CloudKit Console, so what
+  Development holds is known from item 2's read-back. It has `CD_SpendingEntry` with the
+  probe's seven fields: the six above, plus `CD_spentOn` (a date), which no build writes.
+  `CD_date` (a string) is created by the first debug build that saves an entry, which is
+  Phase 3's, or by hand. Before deploying to Production, delete `CD_spentOn` in Development
+  if the console offers it, since it was never deployed; otherwise it deploys as a field
+  nothing uses. Deploy before the first TestFlight build that can save an entry (Phase 3's)
+  and before the App Store build. A TestFlight build from this merge, before Phase 3, is
+  safe without the deploy, by reading the code: it migrates the store and creates no
+  spending entry, so it exports nothing Production lacks.
+- **Not verified:** the migration on a device; the zone import after it with an iCloud
+  account; the watch complication running the migration first; a V2 build opening a V3
+  store (a downgrade).
 
 ### Phase 3: the surfaces
 

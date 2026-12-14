@@ -180,3 +180,13 @@ no locale defaults to one, and the Indian calendars are offered only as alternat
 `Calendar.current` Gregorian. So `CalendarDate.dayKey(in:)` and the day walk never meet the
 fault, and nothing in this ADR changes. If an OS later offers one of these calendars as
 the system calendar, the reopen is in that bullet.
+
+## Note: the store (2026-12-13, Phase 2)
+
+Schema version 3 adds `SpendingEntry` (`Shared/DrinkEntry.swift`). It stores the date as
+`date`, the ISO string, and `recordedAt`, which an edit keeps, so an entry keeps its place
+among the day's. Six of its stored names are the ones Phase 0's probe already created in
+CloudKit Development, so their types match; `date` is new. A row whose stored facts make no
+entry is left out of every figure, never guessed at. A spending write touches no drink and
+no no-alcohol marker. The plan's Phase 2 note has the rest, including the CloudKit step.
+
