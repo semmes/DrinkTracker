@@ -175,7 +175,10 @@ DrinkTrackerCore/           Swift package — pure domain logic, no UI, no persi
                               DrinkDraft, TrendSummary, DayIntensity,
                               CalendarGrid, RecentSummary, SessionPace,
                               PopulationReference (+ bundled JSON), LogExport,
-                              DisplayStrings (+ the package's string catalog)
+                              DisplayStrings (+ the package's string catalog),
+                              Spending (dates, amounts, totals and the strict
+                              amount parse; ADR-0066 to ADR-0068, nothing on
+                              screen yet)
   Tests/                      150 tests, all passing
 Shared/                     compiled into the app, both widgets and the watch app
                               (and, minus the intents, the test bundle)
