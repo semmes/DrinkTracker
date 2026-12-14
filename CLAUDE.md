@@ -6974,5 +6974,9 @@ Open items for v1.2:
     the export after a failed read, and the chart's axis. The plan's Phase 3 note lists
     them. Rendered: the new line, the axis before and after, and History's empty page,
     pixel-identical to Phase 2's build where the first build differed.
+  - **The owner's phone test (2026-12-14), of ec97d57:** *"Yes tried them all what the
+    simulator couldn't show and they're working as expected."* They asked for more space
+    under "Record no alcohol today" before the two adds; it is 24pt now, where it was 8,
+    switch on only (switch off, pixel-identical to Phase 2's build).
   - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
     to `main` for TestFlight, and this is the first build that can save an entry.

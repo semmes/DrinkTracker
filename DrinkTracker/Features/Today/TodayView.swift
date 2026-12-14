@@ -388,7 +388,12 @@ struct TodayView: View {
           // carries it does not render until there is a row. While Track
           // spending is on it is the first of the two adds instead.
           if settings.tracksSpending {
+            // More room than the text link takes, 24pt in all: the two adds are
+            // glyphs over words, and 8pt under the filled button sat too close
+            // (the owner's phone test, 2026-12-14). Switch off, the link keeps
+            // its 8pt, so the page is as it was.
             spendingAdds
+              .padding(.top, GlassTokens.Spacing.section - GlassTokens.Spacing.tight)
           } else {
             addDrinkTypeButton
           }

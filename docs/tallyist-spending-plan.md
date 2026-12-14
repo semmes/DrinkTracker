@@ -683,6 +683,12 @@ the widgets, the Lock Screen and the watch unchanged.
     the export writes a later version's place as blank; the chart's VoiceOver value lists
     every drawn bar, hundreds at Year by day; and "Spent today" is the design's wording
     where ADR-0066 says labels say "recorded".
+- **The owner's phone test (2026-12-14), of ec97d57:** *"Yes tried them all what the
+  simulator couldn't show and they're working as expected."* One change was asked for and
+  made: more space under "Record no alcohol today" before the two adds. The gap is now
+  24pt in all, where it was 8, and the same under a day recorded as no alcohol. That is
+  with the switch on only; switch off, Today's empty day is pixel-identical to Phase 2's
+  build. The review's fixes came after the build they tested.
 - **Open, the owner's:** whether and how to offer another currency for a purchase abroad
   (ADR-0067 left it to this phase; the sheet uses the device's), and the quick amounts for
   a currency like yen, where $5 to $100 is the wrong scale. **The merge waits for the
