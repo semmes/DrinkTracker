@@ -16,6 +16,12 @@ removed; spending moves to 1.8; What's New (1.7) and the reviewer notes are draf
 the first time (ADR-0065's note). What is left is the owner's: archive from an up-to-date
 checkout, then paste and submit.
 
+**Submitted for review (2026-12-13).** Build 1.7 (1), archived from the main checkout at
+92ba3e4, #198's merge and `main` at the time, with Xcode 27.2 (CLAUDE.md, the bullet "1.7
+is submitted for review…"). The uploaded build carries the side-by-side layout, the in-app
+policy's December 10 text and the inline line's "No alcohol today". A fix 1.7 needs from
+here is cut from 92ba3e4, not from `main`.
+
 **The archive rule** (learned from 1.6): 1.7's build comes from a checkout up to date with
 `origin/main`, at or after the bump, or from Xcode Cloud's build of `main` once its
 workflow uses Xcode 27.1 or later (the listing's "For 1.7 specifically").

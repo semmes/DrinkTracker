@@ -27,7 +27,8 @@ What's New is the owner's own, recorded under "What's New (1.6)". **Its build,
 merged after that: iPhone Duo's side-by-side layout (ADR-0065), the in-app
 privacy policy's December 10 text and the Lock Screen inline line's words
 ("For 1.6 specifically", "Which build went out"). They ship with 1.7, by the
-owner's decision of 2026-12-13 ("For 1.7 specifically") ·
+owner's decision of 2026-12-13 ("For 1.7 specifically"). **1.7 is submitted**
+(2026-12-13): build 1.7 (1), archived from 92ba3e4 ("For 1.7 specifically") ·
 **Owner:** Shawn · App Store Connect → App Information / the version page.
 Everything here has been through the same 1.4.3 tone review as the app's own
 copy: factual, no celebration, no verdicts — except 1.3's as-shipped What's
@@ -1603,6 +1604,10 @@ that bumps `MARKETING_VERSION`):
   beside Logged today" to "Add drink type, beside Logged today" in
   `docs/support.md`: it describes the app in people's hands, so it keeps 1.6's
   name until then.
+- **Submitted 2026-12-13** as 1.7 (1), archived at 21:22 EST from the main checkout
+  at 92ba3e4 (#198's merge, `main` at the time) with Xcode 27.2, and uploaded the
+  same minute. Whether What's New and the reviewer notes went in as drafted was not
+  reported; the live product page will show What's New once 1.7 is approved.
 - **Archive from an up-to-date tree.** Before archiving in Xcode, fetch and
   check that `~/DrinkTracker` says it is up to date with `origin/main`, and
   that `MARKETING_VERSION` reads 1.7; or submit the Xcode Cloud build of
