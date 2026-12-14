@@ -223,17 +223,24 @@ public enum TrendSummary {
   /// Counted in whole days, not elapsed time. A week that starts on a
   /// midnight-DST day begins at 01:00, and measured as an interval it is six
   /// days and twenty-three hours — `.day` said 6, the bucket held 7, and the
-  /// week was never "complete". Day ordinals count the days that exist.
+  /// week was never "complete". So the period's days are walked with
+  /// `dayKeys`, the walk `bucketed` counts a bucket's days with, and a whole
+  /// period always matches its bucket.
+  ///
+  /// Not day ordinals within the era, which this counted before: the Japanese
+  /// calendar starts that count again with each era, so a period ending in a
+  /// new one measured −11,040 days (April 2019, the last month of Heisei) or
+  /// −11,063 (the week of 28 April 2019), and never counted as complete.
   static func periodLength(
     of unit: Calendar.Component,
     containing date: Date,
     calendar: Calendar
   ) -> Int? {
-    guard let interval = calendar.dateInterval(of: unit, for: date),
-      let first = calendar.ordinality(of: .day, in: .era, for: interval.start),
-      let next = calendar.ordinality(of: .day, in: .era, for: interval.end)
-    else { return nil }
-    return next - first
+    guard let interval = calendar.dateInterval(of: unit, for: date) else { return nil }
+    // The walk runs through the next period's first day; keep the period's own.
+    let days = dayKeys(from: interval.start, through: interval.end, calendar: calendar)
+      .filter { $0 < interval.end }
+    return days.isEmpty ? nil : days.count
   }
 
   /// Mean standard drinks per day across the range, including zero days.

@@ -519,6 +519,10 @@ checked: six of them on the 26 releases, and four on the 27 releases, put days i
 wrong place and break the package's day walk, but no device Tallyist runs on lets a reader
 make one their calendar, so nothing changed (the bullet "The Indian calendars break the
 day walk…").**
+**Later that night the walk check's find was fixed: a week or month that ends in a new
+Japanese era keeps its length, so the Year line and a selected bar count it whole. The
+calendar page's own era bug, found on the way, is next (the bullet "A period that ends in
+a new Japanese era…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6744,7 +6748,9 @@ Open items for v1.2:
     `TrendSummary.periodLength` counts days with `ordinality(of: .day, in: .era)`, so a
     period that ends in a new era measures −11,040 days (April 2019) or −11,063 (the week
     of 28 April 2019), and `bucketAverage` leaves it out of the Quarter and Year average
-    lines. Nothing shows until the next era change.
+    lines. Nothing shows until the next era change. *(Fixed the same night, and the line it
+    feeds is Year's alone, Quarter's being the weekly figure since ADR-0058: the bullet "A
+    period that ends in a new Japanese era…".)*
   - **Tooling:**
     - A command-line program built with `xcrun -sdk iphonesimulator swiftc -target
       arm64-apple-ios26.0-simulator` (or `watchsimulator`) runs inside a booted simulator
@@ -6756,3 +6762,44 @@ Open items for v1.2:
       registered path, which in a simulator is inside the runtime root, so find it with
       `_dyld_get_image_name`.
     - The throwaway simulators were deleted.
+- **A period that ends in a new Japanese era keeps its length (2026-12-13; a fix, no ADR).**
+  Found while checking the Indian calendars (the bullet before) and fixed the same night at
+  the owner's word. The Japanese calendar, which iOS offers in Settings, starts its day
+  count again with each era: Heisei began on 1989-01-08, Reiwa on 2019-05-01.
+  `TrendSummary.periodLength` measured a week or a month as the difference of two
+  `ordinality(of: .day, in: .era)` values, so a period that ends in a new era measured
+  −11,040 days (April 2019) or −11,063 (the week of 28 April 2019). Two things read it:
+  - `bucketAverage` left such a month out of the Year line on monthly bars and out of the
+    year-in-review card's average;
+  - `PeriodDetail.isPartial` stayed false, so a selected week that runs into a new era never
+    read "through today".
+
+  Nothing on Trends could show it before the next era change. A 2019 year-in-review card
+  could, but the calendar page's own era bug, below, comes first there.
+  - **The fix:** `periodLength` walks the period's days with `dayKeys`, the walk `bucketed`
+    counts a bucket's days with, so a whole period always matches its bucket, and a week
+    that starts on a midnight daylight-saving day is still seven days. The contract's rule
+    ("measure a period's length in whole days, by day ordinal — not elapsed time") stands;
+    the iOS code had taken the ordinal within an era. In the Japanese calendar months, weeks
+    and years have their Gregorian shape (January 1989 is one 31-day month across the
+    change), so nothing else in the count moves.
+  - **Tests, tier 1:**
+    - the four era-change periods measure 30, 7, 31 and 7 days, and every month and week
+      from 1985 to 2030 measures what it does in the Gregorian calendar;
+    - the Year line over a window ending 31 August 2019, with twelve standard drinks in
+      April, is one a month, where it was zero;
+    - seen on 30 April 2019, a Quarter bar for the week of the 28th is seven days and
+      partial, and April seen from 31 August is 30 days and whole.
+
+    All three failed on the old code, nine expectations among them. 498 domain tests pass
+    under both SwiftPM build systems (Xcode 27.2), and nothing new is slower than 25 ms to
+    type-check.
+  - **Found, not fixed: the calendar page in the Japanese calendar.**
+    `TrendSummary.monthGrid(containing:)` takes `dateComponents([.year, .month])` and builds
+    the month back with `date(from:)`, with no era, so Foundation supplies one: April 2019
+    (Heisei 31) comes back as April 2049. `yearGrids` takes a bare year number the same
+    way, so the Year page for June 2018 (Heisei 30) would draw 2048. For Reiwa 1, January
+    to April came back as 2019 in one process and as 2049 inside the test runner. A reader
+    on the Japanese calendar with records from before May 2019, a Health import say, could
+    not see those months. That was read from the code and probes, not seen in the app, and
+    it is the next follow-up. A year-in-review test for 2019 waits on it.

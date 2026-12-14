@@ -65,8 +65,8 @@ public struct PeriodDetail: Hashable, Sendable {
   /// Start of the bucket's last day inside the range. Equals `start` for a
   /// day bar.
   public let lastDay: Date
-  /// Days the full calendar period holds — 1, 7, or 28–31 — counted in day
-  /// ordinals, never elapsed hours (`TrendSummary.periodLength`'s reason).
+  /// Days the full calendar period holds — 1, 7, or 28–31 — counted as the
+  /// days that exist, never elapsed hours (`TrendSummary.periodLength`'s reason).
   public let periodLength: Int
   /// ADR-0006's four figures plus the unlogged count, over `summary.dayCount`
   /// days — the days of the period that lie inside the range. Always
