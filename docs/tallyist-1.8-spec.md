@@ -47,8 +47,10 @@ The owner decided on 2026-12-13 to build it and to ship it in 1.8, after 1.7.
 - **Phase 1**, the domain, is in 1.7's build as code nothing calls.
 - **Phase 2**, schema version 3 and the repository, opens this train. A reader still sees
   nothing: no screen, no string and no setting.
-- **Phase 3**, the surfaces, behind "Track spending", off by default and per device.
-- **Phase 4**, the export's second file and the release.
+- **Phase 3**, the surfaces, behind "Track spending", off by default and per device, built
+  on a draft PR for the owner's look on a phone, with the export's second file.
+- **Phase 4**, the release text: the privacy policy's three copies, the support page,
+  What's New, the reviewer notes and the App Store description.
 
 **The CloudKit step, the owner's** (CLAUDE.md, "A schema change is also a CloudKit step"):
 the owner deploys the schema to Production before the first TestFlight build that can save

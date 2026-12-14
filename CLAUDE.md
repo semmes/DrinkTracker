@@ -533,6 +533,10 @@ review…").**
 Development, and the repository's reads and writes; nothing on screen yet. Before the first
 TestFlight build that can save an entry, the owner deploys the schema (the bullet
 "Spending's Phase 2…").**
+**Later that night Phase 2 merged (b46bf28) after an independent review, and Phase 3 was
+built on a draft PR for the owner's look on a phone: every spending surface behind "Track
+spending", the two glyphs and the export's second file, rendered with no taps (the bullet
+"Spending's Phase 3…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6926,3 +6930,39 @@ Open items for v1.2:
       that the identity survives the migration.
     - Pick a new attribute's name against what CloudKit Development already holds: a name
       reused with another type fails every export of that record type there.
+
+- **Spending's Phase 3: the surfaces, behind Track spending, and the export's second file
+  (2026-12-13, overnight; the plan's Phase 3 and Phase 4 notes, design-system's Spending
+  row).** The owner, going to bed: *"continue working through the phases and if there's
+  anything that needs my decision I'll reply tomorrow."* Phase 2 merged first, as b46bf28,
+  under the standing merge-when-green rule, after its review's three findings were fixed.
+  - **What shipped, on a draft PR**, every surface the design drew, behind
+    `AppSettings.tracksSpending` (off by default, per device):
+    - Settings: the switch between Comparisons and Apple Health on Trends;
+    - Today: option B's two adds and "Spent today", which opens the day sheet full height
+      at its Spending section, with Today's own counter actions;
+    - the sheet: chips $5 to $100 and Other (a plain text field read by
+      `AmountParser`), Where, Day, Remove for an edit;
+    - the day sheet's section, History's rows among each day's drinks with ＋ as a menu,
+      the Trends card after the weekday card, and the calendar cards' line;
+    - `tally.types` and `tally.spending`, generated into the app's own catalog;
+    - the export's second file (`SpendingExport`), shared while any spending exists.
+  - **No project-file change**: `DrinkTracker/` is a synchronized folder, and the
+    glyphs went into the app's existing catalog.
+  - **How the renders ran with no taps** (the owner asleep, so no simulator grant): a
+    scratch copy (`rsync`, never the worktree) whose `@State` initial values read
+    `SIMCTL_CHILD_SCRATCH_*` launch settings for the tab, the Trends range, the calendar's
+    period, a scroll anchor (`defaultScrollAnchor`, which a `List` ignores), which sheet
+    opens and its chosen amount; a store seeded with `sqlite3` (`ZSPENDINGENTRY`, Z_ENT 3
+    on this build); `simctl io screenshot` after each relaunch. `Transferable.exported(as:)`
+    from a launch hook checked the export without a share sheet.
+  - **Verified (Xcode 27.2, iOS 27.2):** 502 domain tests under both build systems; 159
+    integration tests; both schemes; the verifier, the glyph generator and the policy
+    dates clean; renders in light, dark and the largest text size; and **with the switch
+    off, pixel-identical to Phase 2's build** on the same store (Today, History, Trends;
+    the calendar within 2 levels). Rendering found and fixed six faults, listed in the
+    plan's Phase 3 note.
+  - **Open, the owner's:** another currency for a purchase abroad, and quick amounts for a
+    currency like yen; Phase 4's release text; the CloudKit deploy (the bullet before).
+  - **Not verified:** a failed spending read on screen, the share sheet, VoiceOver,
+    hardware.

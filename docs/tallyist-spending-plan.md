@@ -15,8 +15,9 @@ Phase 0 item, and "What I could not verify" lists them.
 **Status:** accepted on 2026-12-13, when the owner decided to build it (decision 0, the
 dated block under "Decisions this plan needs"), and Phase 1 is built: the domain, ADR-0066
 to ADR-0068 and the contract's draft (the done-note under Phase 1). Phase 2, the schema
-and the repository, is built and opened 1.8 (the done-note under Phase 2). Phases 3 and 4
-are next, for 1.8, after 1.7 (decision 11's answer). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
+and the repository, is built and opened 1.8 (the done-note under Phase 2). Phase 3, the
+surfaces, is built on a draft PR for the owner's look on a phone, with Phase 4's export
+(the done-notes under Phases 3 and 4); Phase 4's release text is next. This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of
@@ -632,7 +633,43 @@ changed), on with no entries, one currency, two currencies, tagged and untagged 
 clipped window, a failed read; light, dark, `accessibility-extra-large`; and the counter,
 the widgets, the Lock Screen and the watch unchanged.
 
+**Built (2026-12-13), on a draft PR for the owner's look on a phone:**
+
+- **Every surface the design drew**, behind `AppSettings.tracksSpending`, off by default:
+  the Settings switch between Comparisons and Apple Health on Trends; Today's option B
+  adds and the "Spent today" line, which opens the day sheet full height at its Spending
+  section; the sheet with chips, Other, Where and Day; the day sheet's section; History's
+  rows among each day's drinks and its ＋ menu; the Trends card; the calendar cards' line.
+  `docs/design-system.md` has the measures.
+- **The two glyphs**, generated into the app's own catalog with the drink glyphs'
+  placement, their names checked by the generator.
+- **Rendered with no taps** on an iPhone 17 Pro simulator, iOS 27.2, over a seeded store
+  (16 weeks of drinks, spending since 3 March with August empty, pounds in October), from
+  a scratch copy that reads launch settings: Today, the day sheet, the sheet empty, with a
+  chip and with Other, History, Trends at all four ranges, the calendar's two cards and
+  Settings, in light, dark and the largest text size. Rendering found four faults at the
+  largest size and two in the first pass, all fixed: chips cut to "$…", "SPEND-ING",
+  stacked axis labels, glyphs that did not grow, the day sheet opening with Spending below
+  the fold, and "$92" over "$14.50".
+- **With the switch off, pixel-identical to Phase 2's build** on the same store: Today,
+  History and Trends at Week and Year to the pixel, the calendar's two pages within 2
+  levels (the glass's noise).
+- **Not rendered:** a failed spending read (the code follows each screen's unreadable
+  pattern), the share sheet itself, VoiceOver, an iPad, a 375pt phone.
+- **Open, the owner's:** whether and how to offer another currency for a purchase abroad
+  (ADR-0067 left it to this phase; the sheet uses the device's), and the quick amounts for
+  a currency like yen, where $5 to $100 is the wrong scale.
+
 ### Phase 4: export and release
+
+**The export is built (2026-12-13), with Phase 3:** `SpendingExport` writes
+`tallyist-spending-YYYY-MM-DD.csv` beside the log's file, `date,amount,currency,place`,
+the amount exactly as stored, never localized, oldest first (four tier-1 tests);
+`LogExportFile` takes a kind, since one share takes items of one type, and each kind
+stages in its own folder; Settings shares both while any spending exists, switch on or off,
+and its footnote says so. Checked through the real `Transferable` path on the simulator:
+both files written, both staging folders still there after both exports. The rest of this
+phase is the release text below.
 
 The second CSV file and its footnote, the privacy policy's three copies ("What Tallyist
 stores" gains a line, which names the tag; the date in all three), the support page,
