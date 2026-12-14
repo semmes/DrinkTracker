@@ -27,8 +27,11 @@ What's New is the owner's own, recorded under "What's New (1.6)". **Its build,
 merged after that: iPhone Duo's side-by-side layout (ADR-0065), the in-app
 privacy policy's December 10 text and the Lock Screen inline line's words
 ("For 1.6 specifically", "Which build went out"). They ship with 1.7, by the
-owner's decision of 2026-12-13 ("For 1.7 specifically"). **1.7 is submitted**
-(2026-12-13): build 1.7 (1), archived from 92ba3e4 ("For 1.7 specifically") ·
+owner's decision of 2026-12-13 ("For 1.7 specifically"). **1.7 is live** since
+2026-12-14 (14:43 UTC, the store's version history, read the same day when the
+owner reported the approval): build 1.7 (1), archived from 92ba3e4, with those
+three changes and Today's lower counter. Its What's New is the owner's own,
+recorded under "What's New (1.7)" ·
 **Owner:** Shawn · App Store Connect → App Information / the version page.
 Everything here has been through the same 1.4.3 tone review as the app's own
 copy: factual, no celebration, no verdicts — except 1.3's as-shipped What's
@@ -1207,6 +1210,17 @@ When iPhone Duo is open, and on iPad in landscape, Today, the calendar and Trend
 On Today, the plus and minus sit lower, within easier reach of your thumb.
 ```
 
+**As shipped** (the product page and the lookup API, 2026-12-14), the owner's own
+text, recorded as a fact and not through the 1.4.3 review, like 1.6's:
+
+```
+Layout fix for iPhone Duo so that Calendar and Trends now sit side by side. On iPhone the Today screen button height is lower for easier logging with one hand.
+```
+
+It names the Duo layout as 1.7's change, as the draft did, and says nothing about
+1.6. It leaves out Today on the open Duo and iPad in landscape, both of which split
+too.
+
 ## Reviewer notes (1.7) — paste into App Review notes
 
 Drafted 2026-12-13. 791 bytes, all ASCII; count with `wc -c` after
@@ -1603,11 +1617,14 @@ that bumps `MARKETING_VERSION`):
   What's New. **When 1.7 is live,** change the support page's "Add specific,
   beside Logged today" to "Add drink type, beside Logged today" in
   `docs/support.md`: it describes the app in people's hands, so it keeps 1.6's
-  name until then.
+  name until then. *(Done 2026-12-14, with 1.7 live.)*
 - **Submitted 2026-12-13** as 1.7 (1), archived at 21:22 EST from the main checkout
   at 92ba3e4 (#198's merge, `main` at the time) with Xcode 27.2, and uploaded the
   same minute. Whether What's New and the reviewer notes went in as drafted was not
   reported; the live product page will show What's New once 1.7 is approved.
+  *(Approved and live 2026-12-14, 14:43 UTC. What's New went in as the owner's own
+  text, under "What's New (1.7)". The description, its 707 characters, the
+  promotional text and the subtitle are as on 2026-12-13.)*
 - **Archive from an up-to-date tree.** Before archiving in Xcode, fetch and
   check that `~/DrinkTracker` says it is up to date with `origin/main`, and
   that `MARKETING_VERSION` reads 1.7; or submit the Xcode Cloud build of
