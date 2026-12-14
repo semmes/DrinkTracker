@@ -523,6 +523,11 @@ day walk…").**
 Japanese era keeps its length, so the Year line and a selected bar count it whole. The
 calendar page's own era bug, found on the way, is next (the bullet "A period that ends in
 a new Japanese era…").**
+**The same night the owner archived 1.7 and submitted it for review: build 1.7 (1), from the
+main checkout at 92ba3e4 (#198's merge) with Xcode 27.2, carrying the side-by-side layout,
+the in-app policy's December 10 text and the inline line's words. Spending's Phase 2 may
+merge now, and a fix 1.7 needs is cut from 92ba3e4 (the bullet "1.7 is submitted for
+review…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6803,3 +6808,40 @@ Open items for v1.2:
     on the Japanese calendar with records from before May 2019, a Health import say, could
     not see those months. That was read from the code and probes, not seen in the app, and
     it is the next follow-up. A year-in-review test for 2019 waits on it.
+
+- **1.7 is submitted for review (2026-12-13).** The owner: *"Archived and submitted 1.7 for
+  review"*.
+  - **Which build:**
+    - 1.7 (1), archived at 21:22 EST (02:22 UTC on the 14th) with Xcode 27.2 (27B52) and
+      the iOS 27.2 SDK. Its `Info.plist` lists two uploads to the App Store, at 02:22 and
+      02:24 UTC.
+    - An archive two minutes earlier, also 1.7 (1), was never uploaded.
+    - The main checkout pulled #198's merge, 92ba3e4, at 21:17 (its `.git/logs/HEAD`) and
+      stayed there until 21:39. So both archives came from 92ba3e4, which was
+      `origin/main` at the time.
+  - **Checked in the uploaded build:**
+    - `SideBySidePage` and `SideBySideLayout` are in the app binary: the Duo and iPad
+      layout, which needs Xcode 27.1 or later.
+    - The in-app policy reads "December 10, 2026", where 1.6 (1) read September 26.
+    - The widget extension holds "No alcohol today" and no longer the old "Recorded as no
+      alcohol".
+    - The debug symbols name sources under `~/DrinkTracker`.
+    - "Add drink type" cannot be read from the binary, because a string of 15 bytes or
+      fewer is stored in the code. #193 is in 92ba3e4's history.
+  - **Not in 1.7:** what merged after 92ba3e4. That is #199 and #201, the Indian calendars'
+    record and the Japanese era fix (a code change, the two bullets before), and #200,
+    `PRODUCT.md`. They ship in 1.8.
+  - **Not reported:** whether What's New and the reviewer notes went in as drafted, and a
+    TestFlight pass.
+  - **What follows:**
+    - A fix 1.7 needs from here is cut from 92ba3e4, not from `main`.
+    - Spending's Phase 2 may merge to `main` now: decision 11's answer waited only for
+      1.7's archive.
+    - **When 1.7 is approved:** record the release date from the iTunes lookup API; read
+      the product page's What's New and record it; change the support page's "Add
+      specific, beside Logged today" to "Add drink type, beside Logged today".
+  - **Tooling:**
+    - An archive's `Info.plist` lists every upload under `Distributions`, with its date.
+    - Strings a build compiles in are checked with a byte search for the string and its
+      closing NUL. That shows a short label is gone, not only that a longer one contains
+      it.
