@@ -300,7 +300,8 @@ build. The train is not part of this answer: by decision 11 it is 1.7 or later, 
 is where it matters, since its schema change on `main` reaches every build archived after
 it.
 
-**The train, the same day: 1.8, after 1.7.** Phase 2 merges to `main` only once 1.7 has
+**The train, the same day: 1.8, after 1.7.** *(1.7 was archived and submitted the same
+night, from 92ba3e4, so Phase 2 may merge.)* Phase 2 merges to `main` only once 1.7 has
 been archived from it, so 1.7 needs no CloudKit step of its own. A fix 1.7 needs after
 that is cut from the commit it was archived from. Phase 1's code is in 1.7 already, and
 nothing calls it.
