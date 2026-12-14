@@ -308,6 +308,24 @@ been archived from it, so 1.7 needs no CloudKit step of its own. A fix 1.7 needs
 that is cut from the commit it was archived from. Phase 1's code is in 1.7 already, and
 nothing calls it.
 
+### The currency questions (2026-12-14)
+
+Phase 3's two open questions went to the owner with their options in #205's description,
+and were answered the same day, both as recommended: *"Yes, as recommended."*
+
+- **Another currency for a purchase abroad: a list per entry.** The code under the sheet's
+  amount opens a list: the device's currency first, then the currencies already in the
+  log, the most recently recorded first, then every other one by name, with search. A pick
+  is that entry's alone and nothing remembers it, so the next new entry starts in the
+  device's currency again. Not taken: the device's currency only, and a list that
+  remembers the last pick.
+- **Quick amounts only where they fit.** The chips, $5 to $100, show only in a currency
+  where those amounts are the right money, 22 of them; in any other the amount field alone
+  is the amount, so there is never a ¥5 chip. Not taken: chips scaled by a built-in table
+  of prices, and chips from the reader's own recent amounts.
+
+ADR-0067's amendment of 2026-12-14 records both, with the list and the rule behind it.
+
 ---
 
 ## Rules that survive
@@ -385,7 +403,8 @@ carries it.
 ### The app
 
 - `AppSettings`: the "Track spending" flag, off by default.
-- A spending sheet: the amount (a currency keypad and the device's currency), when
+- A spending sheet: the amount (a currency keypad and the device's currency; another,
+  picked for that entry, since the owner's answer of 2026-12-14), when
   (defaulting to the day it was opened from), an optional note, and an optional tag with
   nothing chosen until the reader picks one. One "Save" and nothing else to answer.
 - `TodayView`: an "Add spending" link under "Add specific", drawn only while the switch is
@@ -537,7 +556,8 @@ deck follows Phase 3's review.
 
 **Still open for Phase 3, from the design:** how the sheet picks a currency other than the
 device's; the Spent line's size (13pt, or the boards' first 15); and whether "Add drink
-type" gains a VoiceOver hint.
+type" gains a VoiceOver hint. *(The first was answered on 2026-12-14: "The currency
+questions" above.)*
 
 The value type and the fold in `DrinkTrackerCore` with their tier-1 tests; no store, no UI.
 Three ADRs at the next free numbers (0066 on, since ADR-0065 went to iPhone Duo on
@@ -696,11 +716,23 @@ the widgets, the Lock Screen and the watch unchanged.
   24pt in all, where it was 8, and the same under a day recorded as no alcohol. That is
   with the switch on only; switch off, Today's empty day is pixel-identical to Phase 2's
   build. The review's fixes came after the build they tested.
-- **Open, the owner's:** whether and how to offer another currency for a purchase abroad
-  (ADR-0067 left it to this phase; the sheet uses the device's), and the quick amounts for
-  a currency like yen, where $5 to $100 is the wrong scale. **The merge waits for the
-  CloudKit deploy:** Xcode Cloud archives every merge to `main` for TestFlight, and this is
-  the first build that can save an entry, so Production needs the record type first.
+- **The currency questions, answered and built (2026-12-14).** Both as recommended ("The
+  currency questions" above; ADR-0067's amendment):
+  - the code under the sheet's amount opens a list per entry: the device's currency, then
+    "Used before", then "All currencies", with search (`CurrencyPicker`,
+    `CurrencyChoices`, `DrinkRepository.spendingCurrencyCodesOrThrow()`);
+  - the chips show only in 22 currencies (`QuickAmounts`), and elsewhere the field alone;
+  - four strings in the app catalog (451 to 455), through the copy review;
+  - ten tier-1 tests and one tier-2, with the failed-read and malformed-row tests widened;
+  - rendered with no taps over a store holding dollars, pounds and yen: the sheet in four
+    currencies, two edits, the list and three searches, five currency changes made a
+    second after opening, a phone set to Japan, dark mode, the largest text size and an
+    iPad Air. At the largest size the list's names broke mid-word beside their codes, so
+    the code goes under the name there. Not verified: a tap in the list on a device, and
+    VoiceOver.
+- **The merge waits for the CloudKit deploy:** Xcode Cloud archives every merge to `main`
+  for TestFlight, and this is the first build that can save an entry, so Production needs
+  the record type first.
 
 ### Phase 4: export and release
 

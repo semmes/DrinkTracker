@@ -537,6 +537,10 @@ TestFlight build that can save an entry, the owner deploys the schema (the bulle
 built on a draft PR for the owner's look on a phone: every spending surface behind "Track
 spending", the two glyphs and the export's second file, rendered with no taps (the bullet
 "Spending's Phase 3…").**
+**On 2026-12-14 the owner answered Phase 3's two currency questions as recommended, and
+both were built on the same draft: a currency list per entry from the code under the
+sheet's amount, and the quick amounts only in the 22 currencies where $5 to $100 is the
+right money (the same bullet, ADR-0067's amendment).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6962,8 +6966,8 @@ Open items for v1.2:
     off, pixel-identical to Phase 2's build** on the same store (Today, History, Trends;
     the calendar within 2 levels). Rendering found and fixed six faults, listed in the
     plan's Phase 3 note.
-  - **Open, the owner's:** another currency for a purchase abroad, and quick amounts for a
-    currency like yen; Phase 4's release text; the CloudKit deploy (the bullet before).
+  - **Open, the owner's:** Phase 4's release text, and the CloudKit deploy (the bullet
+    before).
   - **Not verified:** a failed spending read from a real failure, the share sheet,
     VoiceOver, and on a phone the commits after ec97d57.
   - **Reviewed the next morning (2026-12-14)** by an independent agent: nothing blocking,
@@ -6982,5 +6986,20 @@ Open items for v1.2:
     simulator couldn't show and they're working as expected."* They asked for more space
     under "Record no alcohol today" before the two adds; it is 24pt now, where it was 8,
     switch on only (switch off, pixel-identical to Phase 2's build).
+  - **The currency questions (2026-12-14):** *"Yes, as recommended."* Built the same day
+    (ADR-0067's amendment):
+    - the code under the sheet's amount opens a list: the device's currency, "Used
+      before" (the log's, the most recently recorded first), then "All currencies" by
+      name, with search; a pick is that entry's alone and nothing stores it;
+    - the chips show only in `QuickAmounts.currencies`, a unit worth half a US dollar to
+      one and a half; in any other currency the field alone, so never a ¥5 chip;
+    - 516 domain tests, 160 integration tests; four app keys (451 to 455).
+    - Rendered with no taps:
+      - the sheet in four currencies, two edits, the list and three searches;
+      - five currency changes, made a second after opening by a hook that sets the
+        currency (`SCRATCH_SWITCH_TO`);
+      - a phone set to Japan (`AppleLocale` in the simulator's `.GlobalPreferences.plist`,
+        set while it is shut down), dark mode, the largest size and an iPad Air.
+    - Not verified: a tap in the list on a device, and VoiceOver.
   - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
     to `main` for TestFlight, and this is the first build that can save an entry.
