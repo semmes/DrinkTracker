@@ -10,6 +10,12 @@ live, and three changes go to 1.7…"), so 1.7 is the next version people instal
 `MARKETING_VERSION` is 1.7 on main from this PR's first commit. A fix that must ship in 1.6
 is a 1.6.1 cut from af05924, the commit 1.6 (1) was archived from, and says so.
 
+**Ready to archive (2026-12-13).** The counter's height is kept at 52pt and its trial
+removed; spending moves to 1.8; What's New (1.7) and the reviewer notes are drafted in
+`docs/app-store-listing.md`; the side-by-side layout was seen on an iPad in landscape for
+the first time (ADR-0065's note). What is left is the owner's: archive from an up-to-date
+checkout, then paste and submit.
+
 **The archive rule** (learned from 1.6): 1.7's build comes from a checkout up to date with
 `origin/main`, at or after the bump, or from Xcode Cloud's build of `main` once its
 workflow uses Xcode 27.1 or later (the listing's "For 1.7 specifically").
@@ -44,10 +50,9 @@ navigation bar, which raised Today's ＋ and − by 52pt, to 184pt from the top 
 15 Pro's 852pt screen, and the owner found them harder to tap with one hand. Today alone
 lowers its counter by `TodayCounterPosition.lowering`, 52pt by default, which is where 1.5
 drew it; the other tabs keep 1.6's layout, and side by side the counter keeps ADR-0065's
-place. Debug builds carry a menu in Settings → Diagnostics for trying 0, 52, 104 and 156pt
-on a real phone, and **the owner's trial on their own phone decides the height**: a
-follow-up sets the constant to it and removes the menu, before 1.7 is archived. Until then
-a Release build draws 52pt, since the menu is compiled out of it.
+place. Debug builds carried a menu in Settings → Diagnostics for trying 0, 52, 104 and
+156pt on a real phone. **The owner kept 52pt on 2026-12-13** ("the counter height fix looks
+good"), and the menu is removed before 1.7 is archived; a Release build never had it.
 
 **What it must not become:** a setting a reader sees (the height is the app's, not a
 preference); a different layout on the other tabs without the owner asking for it; a
@@ -59,17 +64,14 @@ that date). The owner's words, so the typed-drink link cannot be confused with s
 It needs no spending, so it ships in 1.7 either way; the support page follows when 1.7 is
 live (`docs/app-store-listing.md`, "For 1.7 specifically").
 
-## Feature B: spending, if Phase 0 justifies it
+## Feature B: spending moves to 1.8
 
-The whole of it is `docs/tallyist-spending-plan.md`: twelve decisions answered on
-2026-12-10, and Phase 0's findings in `docs/spending-phase-0-findings.md` (item 1, the
-local parts of items 3 and 4, and item 6, the design, on 2026-12-13: the owner's picks and
-concept B for Today's two adds). The owner decided on 2026-12-13 to build it, and Phase 1
-is built: the domain, ADR-0066 to ADR-0068 and the contract's draft. Nothing a reader can
-see exists yet. It changes the schema, so it brings its own TestFlight pass and CloudKit
-deploy (the plan's decision 11). **Which train it ships on is open.** 1.7 can be archived
-before Phase 2 puts the schema change on `main`, or wait for spending's last phase; every
-build archived after Phase 2 merges carries the new schema.
+The whole of it is `docs/tallyist-spending-plan.md`. The owner decided on 2026-12-13 to build
+it (decision 0), and on the same day that it ships in **1.8, after 1.7** (decision 11). Phase
+1, the domain, merged into 1.7's `main` as code nothing calls: no store, no screen and no
+string, so 1.7 carries it without a word to anyone. Phase 2's schema change merges only
+after 1.7 is archived, so that 1.7 brings no CloudKit step and no TestFlight pass of its own.
+A 1.7 fix after that is cut from the commit 1.7 was archived from.
 
 ## App Review consistency
 
@@ -77,3 +79,19 @@ Feature A and the carried changes change nothing said to Apple: no permission, d
 network or entitlement. The in-app policy catches up with the published one, which App
 Store Connect already links. Feature B, if it comes, adds a privacy policy line and
 reviewer notes in its release phase.
+
+## Claims (2026-12-13)
+
+What 1.7's reviewer notes and What's New say, and where each is true, checked against
+`main` at d04b780 plus the change that removed the counter trial.
+
+| Claim | Said in | True because |
+|---|---|---|
+| The 1.0 response's four claims hold: no goals, streaks, scores or advice; no user-generated content shared between users; no accounts; no external services | Reviewer notes | Unchanged since 1.6. 1.7 adds no figure, account, server or sharing path; spending's Phase 1 code is in the build, but nothing calls it and it has no screen |
+| On iOS and iPadOS 27.1 and later, a window wider than tall shows Today, the calendar and Trends side by side | Reviewer notes, What's New | `SideBySidePage` and `SideBySideLayout` (ADR-0065): wider than tall with both panes at least 320pt, behind `#if compiler(>=6.4.1)` and `if #available(iOS 27.1, *)`. Seen on the open Duo (ADR-0065) and on an iPad in landscape (its note of 2026-12-13) |
+| On iPhone Duo the halves meet at the fold | Reviewer notes | `SideBySideLayout` takes the fold's division as the gap, folded or not (ADR-0065) |
+| History and Settings are unchanged | Reviewer notes | Neither uses `SideBySidePage`; each is one list |
+| The plus and minus sit lower on Today | Reviewer notes, What's New | `TodayCounterPosition.lowering`, 52pt, on a page that is one list (ADR-0040's amendment and its note of 2026-12-13) |
+| The typed-drink link is named "Add drink type" | Reviewer notes | `TodayView` and the app catalog (ADR-0034's amendment of 2026-12-13) |
+| No new permission, entitlement, background mode, data type, third-party code, account or server | Reviewer notes | `git diff af05924` (1.6's archive commit) over every `*.entitlements`, `PrivacyInfo.xcprivacy`, `Info.plist`, `Package.resolved` and `Package.swift` is empty, and the project file's only change is `MARKETING_VERSION` |
+| App Privacy stays Data Not Collected | Reviewer notes | Nothing new leaves the device; the policy's claims are unchanged |

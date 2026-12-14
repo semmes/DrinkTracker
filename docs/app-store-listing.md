@@ -1190,6 +1190,48 @@ To try the control: customize the Lock Screen and replace a bottom control,
 or open Control Center and add a control; search for Tallyist.
 ```
 
+## What's New (1.7)
+
+Drafted 2026-12-13, in the owner's shorter register, for the owner to paste or
+rewrite. Reviewed under 1.4.3 the same day (`docs/copy-review-1.4.3.md`). One
+paragraph per line, as handed over for pasting; 179 characters. It
+names the side-by-side layout as 1.7's own and says nothing about 1.6 ("For 1.7
+specifically"). The layout needs iOS or iPadOS 27.1 or later, which every iPhone
+Duo has; an iPad on iPadOS 26 keeps one column in landscape, a gap the line does
+not spell out (the reviewer notes do).
+
+```
+When iPhone Duo is open, and on iPad in landscape, Today, the calendar and Trends now sit side by side.
+
+On Today, the plus and minus sit lower, within easier reach of your thumb.
+```
+
+## Reviewer notes (1.7) — paste into App Review notes
+
+Drafted 2026-12-13. 791 bytes, all ASCII; count with `wc -c` after
+any change, since the field holds 4,000 bytes. Nothing here changes a claim in
+the 1.6 spec's table: no permission, entitlement, data type or network access
+is added.
+
+```
+What's new since 1.6. The four claims of our 1.0 response hold: no goals,
+streaks, scores or advice; no user-generated content shared between users;
+no accounts; no external services.
+
+1. Wide windows (changed)
+- On iOS and iPadOS 27.1 and later, when a window is wider than it is tall
+  (an open iPhone Duo, or an iPad in landscape), Today, the calendar and
+  Trends show their two halves side by side. On iPhone Duo they meet at the
+  fold. History and Settings are unchanged.
+
+2. Today (changed)
+- The plus and minus sit lower on the page, within easier reach of a thumb.
+  The link that logs a drink with its type is now named "Add drink type".
+
+No new permissions, entitlements, background modes, data types, third-party
+code, accounts or servers. App Privacy stays Data Not Collected.
+```
+
 ## Reminders for the version page
 
 - Age rating: answer the alcohol question honestly. This line used to say
@@ -1540,11 +1582,21 @@ that bumps `MARKETING_VERSION`):
   calendar and Trends sit side by side when it is open." (a suggestion, for
   the 1.4.3 review when 1.7's What's New is drafted), says nothing about 1.6.
   The policy text and the inline line's words need no line of their own.
-- **Today's counter sits lower** (ADR-0040's 2026-12-13 amendment), at the
-  height the owner's trial settles. A short line, such as "On Today, the plus
-  and minus sit lower, within easier reach of your thumb.", is the owner's
-  call; it is a layout change rather than a feature, and the suggestion goes
-  through the 1.4.3 review if it is used.
+- **Today's counter sits lower** (ADR-0040's 2026-12-13 amendment), at 52pt,
+  the height the owner kept after trying four on their phone (ADR-0040's note
+  of the same day); the Debug-only trial menu is removed. What's New (1.7)
+  says so in one line.
+- **Seen on an iPad before submitting** (2026-12-13): a Release build of the
+  tree after the trial's removal, on a throwaway iPad Air 11-inch (M3) with
+  iOS 27.2, the model App Review used for 1.4 and 1.5. In portrait Today is one
+  column, as before. In landscape Today, the calendar and Trends split as on
+  the open Duo, and every figure matched the seeded log. History and Settings
+  were not opened. The frames are in the untracked `Claude outputs/release-1-7-ipad-check/`.
+- **Spending's Phase 1 is in the build and does nothing**: code in the core
+  package that no screen calls, with no store and no string. Nothing about it
+  goes in What's New or the notes. Spending ships in 1.8 (the owner,
+  2026-12-13), and its Phase 2 schema change merges only after 1.7 is
+  archived.
 - **"Add specific" is "Add drink type"** (the owner's words, 2026-12-13, so it
   is not confused with "Add spending"). A renamed link needs no line in
   What's New. **When 1.7 is live,** change the support page's "Add specific,

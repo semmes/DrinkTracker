@@ -335,3 +335,11 @@ pages' content. Screenshots of Today taken from 1.6 show the counter higher.
 it. If the same gap is wanted on every tab instead, `tabRootTitle()` going back
 to `.large` puts each title under its row (the amendment above, "How to
 reopen"), and `lowering` then goes to 0.
+
+## Note, 2026-12-13 — the owner keeps 52pt
+
+After trying the Debug builds' menu on their own phone, the owner said the counter's height
+"looks good", the 52pt it opened at, which puts ＋ and − where 1.5 drew them.
+`TodayCounterPosition.lowering` stays 52, and the menu, its defaults key and its picker in
+Settings → Diagnostics are removed. A Release build never had them, so no build anyone
+installs changes.
