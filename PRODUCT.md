@@ -59,7 +59,8 @@ surveys are the reader's to switch on and are stated as two figures, never a ver
   to reopen" section.
 - Terminology: "standard drink" (region's definition), "recorded as no alcohol",
   "Add drink type", "Your daily/weekly/monthly average".
-- Undecided: spending tracking is planned for 1.8 (`docs/tallyist-spending-plan.md`).
+- Spending tracking is decided and being built for 1.8 (`docs/tallyist-spending-plan.md`,
+  ADR-0066 to ADR-0068); its Phase 2 schema change merges only after 1.7 is archived.
 
 ## Brand Commitments
 
@@ -74,8 +75,8 @@ surveys are the reader's to switch on and are stated as two figures, never a ver
 
 ## Evidence on Hand
 
-- Live on the App Store (1.6, 2026-12-11) and Google Play; listing text in
-  `docs/app-store-listing.md`.
+- Live on the App Store (1.6, 2026-12-11) and Google Play; 1.7 is ready to archive
+  (What's New and reviewer notes drafted). Listing text in `docs/app-store-listing.md`.
 - App Store screenshot sets and films (untracked, `Claude outputs/`); website device
   images built from Apple's bezels.
 - One user's spending request and answers (`docs/spending-phase-0-findings.md`).
