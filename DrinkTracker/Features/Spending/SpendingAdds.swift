@@ -77,10 +77,11 @@ struct SpentTodayLine: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .ignore)
+    // The label goes on the button itself, which keeps its action and its
+    // trait; an element built over it with `children: .ignore` would rely on
+    // VoiceOver finding the button by touch (Phase 3's review).
     .accessibilityLabel(Text("Spent today, \(amounts)"))
     .accessibilityHint("Opens today's drinks and spending")
-    .accessibilityAddTraits(.isButton)
+    .frame(maxWidth: .infinity)
   }
 }

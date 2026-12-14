@@ -21,6 +21,15 @@ struct SettingsView: View {
   /// spending is on now.
   @Query(Self.anySpendingEntry) private var anySpending: [SpendingEntry]
 
+  /// Whether the export carries spending's file: when an entry exists, and
+  /// when that read failed, so a failure shows when the file is made rather
+  /// than the file going missing in silence (Phase 3's review). Value first,
+  /// then `fetchError` (`TodayView.isTodayUnreadable` has why).
+  private var exportsSpending: Bool {
+    let entries = anySpending
+    return !entries.isEmpty || _anySpending.fetchError != nil
+  }
+
   private static var anySpendingEntry: FetchDescriptor<SpendingEntry> {
     var descriptor = FetchDescriptor<SpendingEntry>()
     descriptor.fetchLimit = 1
@@ -493,9 +502,9 @@ struct SettingsView: View {
       // model is gone again. The owner's copy pass of 2026-09-23 shortened the
       // 2026-09-02 wording; "for drinks you described" is what still says an
       // untyped standard drink and a Health import carry only their count.
-      footnote: anySpending.isEmpty
-        ? "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described."
-        : "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described. Spending you recorded comes as a second file."
+      footnote: exportsSpending
+        ? "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described. Spending you recorded comes as a second file."
+        : "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described."
     ) {
       // Two files where spending was recorded, in one share (decision 9):
       // a second file rather than rows in the first, whose header other
@@ -524,7 +533,7 @@ struct SettingsView: View {
         fileName: LogExportFile.defaultFileName()
       )
     ]
-    if !anySpending.isEmpty {
+    if exportsSpending {
       files.append(
         LogExportFile(
           container: modelContext.container,

@@ -211,8 +211,9 @@ struct SpendingTrendsSection: View {
       ) { value in
         AxisValueLabel {
           if let amount = value.as(Double.self) {
-            Text(verbatim: Decimal(amount).formatted(
-              .currency(code: currencyCode).precision(.fractionLength(0))))
+            // Whole amounts with no decimals, and a tick between them with the
+            // currency's digits, so 0.5 never reads "$0" (Phase 3's review).
+            Text(verbatim: SpendingAxis.label(amount, currencyCode: currencyCode))
           }
         }
         .foregroundStyle(axisInk)

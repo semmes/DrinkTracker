@@ -1391,6 +1391,9 @@
     "Today's drinks couldn't be read." : {
 
     },
+    "Today's spending couldn't be read." : {
+
+    },
     "Today, %@, %@" : {
       "localizations" : {
         "en" : {

@@ -6,7 +6,7 @@ import Testing
 /// the iOS 27 simulator on 2026-09-26, and no flat token lifts it, because it
 /// is the colour's own value rather than vibrancy (design-system §2). The two
 /// tips that used it, Trends' and the calendar's, took `.secondaryInk` then.
-/// What is left is three sites a reader loses nothing by not seeing, each
+/// What is left is four sites a reader loses nothing by not seeing, each
 /// named here with its reason, so a new use of the token is a decision written
 /// down rather than a default reached for. The same rule holds outside the app
 /// target, where the watch and the widgets write the hierarchical `.tertiary`

@@ -60,7 +60,7 @@ struct SpendingSheet: View {
   init(
     editing record: SpendingRecord,
     onSaved: @escaping () -> Void = {},
-    onRemove: @escaping (SpendingRecord) -> Void
+    onRemove: ((SpendingRecord) -> Void)? = nil
   ) {
     self.editing = record
     self.onSaved = onSaved

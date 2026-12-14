@@ -80,6 +80,12 @@ struct TodayView: View {
   @State private var spendingRequest: SpendingSheetRequest?
   /// The day sheet for today, which "Spent today" opens.
   @State private var showsTodaySheet = false
+  /// What that sheet's caption says ＋ logs under the usual-drink seed, read
+  /// once when the sheet opens (`openTodaySheet`): that seed needs the whole
+  /// log, and Today reads the whole log on no render (see `counterSeed`). Nil
+  /// when the read failed, and the sheet then shows no caption, since ＋ logs
+  /// nothing then (ADR-0042's 2026-09-16 amendment).
+  @State private var todaySheetUsualSeed: LoggedDrink?
 
   /// The tail of the counter's ± operations. Each new one awaits the previous,
   /// so mutations run strictly in order and each resolves its target from the
@@ -106,8 +112,9 @@ struct TodayView: View {
   }
 
   /// Today's spending, by the calendar day now, like `todaysEntries`. Empty
-  /// when the read failed: the Spent line then says nothing rather than a
-  /// figure from a read that did not answer.
+  /// when the read failed, which `isTodaysSpendingUnreadable` reports, so the
+  /// Spent line says so rather than showing a figure from a read that did not
+  /// answer.
   private var todaysSpending: [SpendingRecord] {
     _ = dayChanged
     let entries = recentSpending
@@ -116,6 +123,14 @@ struct TodayView: View {
     else { return [] }
     let key = today.isoString
     return entries.filter { $0.date == key }.compactMap(\.record)
+  }
+
+  /// Whether today's spending read failed: value first, then `fetchError`
+  /// (`isTodayUnreadable` says why). With no line at all, a failed read looked
+  /// like a day with nothing spent (Phase 3's review, 2026-12-14).
+  private var isTodaysSpendingUnreadable: Bool {
+    _ = recentSpending
+    return _recentSpending.fetchError != nil
   }
 
   var body: some View {
@@ -164,15 +179,20 @@ struct TodayView: View {
       case .new(let date):
         SpendingSheet(newOn: date)
       case .edit(let record):
-        // Today opens no entry to edit; the day sheet does. Kept so the
-        // request type stays one.
-        SpendingSheet(editing: record, onRemove: { removed in
-          _ = try? store.repository.deleteSpendingOrThrow(id: removed.id)
-        })
+        // Today opens no entry to edit; the day sheet does, with its Undo. Kept
+        // so the request type stays one, and without Remove, so nothing here
+        // can remove an entry with no Undo (Phase 3's review).
+        SpendingSheet(editing: record)
       }
     }
     .sheet(isPresented: $showsTodaySheet) {
       todaySheet
+    }
+    // As the calendar closes its day sheet when its read fails: drawn from
+    // today's rows, the sheet would show a count nobody read, with controls
+    // that act on it (Phase 3's review).
+    .onChange(of: isTodayUnreadable) { _, unreadable in
+      if unreadable { showsTodaySheet = false }
     }
     .task {
       runForegroundSweep()
@@ -396,9 +416,17 @@ struct TodayView: View {
           }
         }
       )
-      if !spent.isEmpty {
+      if isTodaysSpendingUnreadable {
+        // Said, not left blank: no line reads as nothing spent today.
+        Text("Today's spending couldn't be read.")
+          .font(.footnote)
+          .foregroundStyle(.secondaryInk)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
+      } else if !spent.isEmpty {
         SpentTodayLine(totals: SpendingSummary.totals(of: spent)) {
-          showsTodaySheet = true
+          openTodaySheet()
         }
       }
     }
@@ -409,15 +437,18 @@ struct TodayView: View {
   /// counter is Today's own: the same ＋, − and Undo, so the two cannot
   /// disagree.
   private var todaySheet: some View {
-    DayLogSheet(
+    let usesStandardSeed = settings.counterSeed == .standardDrink
+    return DayLogSheet(
       day: Date(),
       existingDrinks: todaysEntries.loggedDrinks.sorted { $0.loggedAt > $1.loggedAt },
       isMarkedAlcoholFree: isTodayMarkedAlcoholFree,
       markerIsFromHealth: isTodayMarkedFromHealth,
-      // What ＋ would log, from the write path's own rule, as the calendar's
-      // `seedDrink(for:)` describes it for any day.
-      seed: try? store.repository.nextQuickDrink(
-        seed: settings.counterSeed, region: settings.effectiveRegion),
+      // What ＋ would log, by the write path's own rule: under the standard-
+      // drink seed `counterSeed`, live from today's rows as Today's own pill
+      // reads it; under the usual-drink seed, read once when the sheet opened.
+      // The first cut read the whole log on every render of Today while the
+      // sheet was up (Phase 3's review).
+      seed: usesStandardSeed ? counterSeed : todaySheetUsualSeed,
       deletion: deletion,
       onAddDrink: addOneDrink,
       onAddStandardDrink: recordStandardDrink,
@@ -429,8 +460,18 @@ struct TodayView: View {
         showsTodaySheet = false
         draft = DrinkDraft(editing: drink)
       },
-      opensAtSpending: true
+      opensAtSpending: true,
+      showsSeedCaption: usesStandardSeed || todaySheetUsualSeed != nil
     )
+  }
+
+  /// Opens today's day sheet, reading the usual-drink seed for its caption
+  /// once here rather than on every render while the sheet is open.
+  private func openTodaySheet() {
+    todaySheetUsualSeed = settings.counterSeed == .usualDrink
+      ? try? store.repository.nextQuickDrink(seed: .usualDrink, region: settings.effectiveRegion)
+      : nil
+    showsTodaySheet = true
   }
 
   /// The counter when today could not be read (ADR-0004's 2026-09-16
