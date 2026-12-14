@@ -69,11 +69,12 @@ struct HistoryView: View {
   /// first, then `fetchError` (`TodayView.isTodayUnreadable` has why).
   private var isLogUnreadable: Bool {
     _ = entries
+    // Spending is read only while its rows are shown: off, nothing on this
+    // screen draws from it, and the read is a fetch of its own (Phase 3's
+    // review).
+    guard settings.tracksSpending else { return _entries.fetchError != nil }
     _ = spendingEntries
-    // Spending's read counts only while its rows are shown: off, nothing on
-    // this screen draws from it.
-    return _entries.fetchError != nil
-      || (settings.tracksSpending && _spendingEntries.fetchError != nil)
+    return _entries.fetchError != nil || _spendingEntries.fetchError != nil
   }
 
   var body: some View {
@@ -82,10 +83,14 @@ struct HistoryView: View {
     Group {
       if isUnreadable {
         UnreadableLogView()
-      } else if days.isEmpty {
-        emptyState
       } else {
-        list
+        // Folded once per pass and handed to the list, which folded it again.
+        let days = self.days
+        if days.isEmpty {
+          emptyState
+        } else {
+          list(days)
+        }
       }
     }
     .navigationTitle("History")
@@ -128,7 +133,10 @@ struct HistoryView: View {
       }
     }
     .safeAreaInset(edge: .bottom) {
-      if !isUnreadable {
+      // Nothing at all while there is nothing to undo, as before spending: an
+      // empty stack keeps its bottom padding, which took 8pt off the end of
+      // the list with Track spending off (Phase 3's review).
+      if !isUnreadable, spendingRemoval.recentlyRemoved != nil || deletion.recentlyDeleted != nil {
         VStack(spacing: GlassTokens.Spacing.tight) {
           if let removed = spendingRemoval.recentlyRemoved {
             UndoSpendingBar(removed: removed) {
@@ -179,7 +187,7 @@ struct HistoryView: View {
 
   // MARK: - List
 
-  private var list: some View {
+  private func list(_ days: [HistoryDay]) -> some View {
     List {
       ForEach(days) { day in
         Section {

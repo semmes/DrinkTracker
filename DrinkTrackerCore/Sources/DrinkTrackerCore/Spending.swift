@@ -200,6 +200,27 @@ public enum CurrencyDigits {
   }
 }
 
+/// The labels on a spending chart's amount axis.
+public enum SpendingAxis {
+  /// A tick at a whole amount takes no decimals, as the drink chart's axis
+  /// reads ("$0", "$50"). A tick between whole amounts takes the currency's
+  /// own digits, so a tick at 0.5 reads "$0.50" and never "$0" or "$1": Swift
+  /// Charts spaces its ticks 0.5 or 0.2 apart when the tallest bar is a few
+  /// units (Phase 3's review, 2026-12-14). A currency with no minor unit keeps
+  /// whole labels; ticks under one yen apart mean bars of a few yen.
+  public static func label(_ tick: Double, currencyCode: String, locale: Locale = .current) -> String {
+    let digits = isWhole(tick) ? 0 : (CurrencyDigits.digits(for: currencyCode) ?? 2)
+    return Decimal(tick).formatted(
+      .currency(code: currencyCode).precision(.fractionLength(digits)).locale(locale))
+  }
+
+  /// Within a billionth of a whole number counts as whole: a tick reached by
+  /// adding steps can carry floating-point noise, such as 1.0000000000000002.
+  static func isWhole(_ tick: Double) -> Bool {
+    abs(tick - tick.rounded()) < 1e-9
+  }
+}
+
 /// One spending entry as the domain sees it (ADR-0066): an amount on a day,
 /// with an optional place. No note and no time of day: the reader picks a day.
 public struct SpendingRecord: Hashable, Sendable, Identifiable {

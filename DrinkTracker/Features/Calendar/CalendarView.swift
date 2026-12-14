@@ -46,6 +46,8 @@ struct CalendarView: View {
   @State private var selectedDay: SelectedDay?
   @State private var editingDraft: DrinkDraft?
   @State private var deletion = DeletionCoordinator()
+  /// A spending entry removed in the day sheet, recoverable after it closes.
+  @State private var spendingRemoval = SpendingRemoval()
 
   /// The tail of the day sheet's ± operations. Each new one awaits the previous,
   /// so mutations run strictly in order and each resolves its target from the
@@ -109,6 +111,13 @@ struct CalendarView: View {
             }
             .padding(.bottom, GlassTokens.Spacing.tight)
           }
+          if selectedDay == nil, let removed = spendingRemoval.recentlyRemoved {
+            UndoSpendingBar(removed: removed) {
+              spendingRemoval.undo(using: DrinkRepository(context: context))
+            }
+            .screenMargin()
+            .padding(.bottom, GlassTokens.Spacing.tight)
+          }
           if !barDays.isEmpty {
             selectionBar
               .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -118,6 +127,7 @@ struct CalendarView: View {
     }
     .animation(.easeOut(duration: 0.3), value: barDays.isEmpty)
     .animation(.smooth(duration: 0.25), value: deletion.recentlyDeleted)
+    .animation(.smooth(duration: 0.25), value: spendingRemoval.recentlyRemoved)
     // The bar's visibility also flips with sheet presentation; without this value
     // the dismiss-then-appear pops in unanimated.
     .animation(.smooth(duration: 0.25), value: selectedDay)
@@ -157,6 +167,7 @@ struct CalendarView: View {
         markerIsFromHealth: healthMarkedDays.contains(calendar.startOfDay(for: selection.date)),
         seed: seedDrink(for: selection.date),
         deletion: deletion,
+        spendingRemoval: spendingRemoval,
         onAddDrink: { addOneDrink(on: selection.date) },
         onAddStandardDrink: { addStandardDrink(on: selection.date) },
         onRemoveMostRecent: { removeMostRecent(on: selection.date) },

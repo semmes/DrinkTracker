@@ -6969,5 +6969,23 @@ Open items for v1.2:
     specifically" (CloudKit deploy first). `check_published_build.py` counts 23 questions.
   - **Open, the owner's:** another currency for a purchase abroad, and quick amounts for a
     currency like yen; the release text; the CloudKit deploy (the bullet before).
-  - **Not verified:** a failed spending read on screen, the share sheet, VoiceOver,
-    hardware.
+  - **Not verified:** a failed spending read from a real failure, the share sheet,
+    VoiceOver, and on a phone the commits after ec97d57.
+  - **Reviewed the next morning (2026-12-14)** by an independent agent: nothing blocking,
+    seven to fix. The fixes went onto the same PR from a second worktree, because the owner
+    was building the first one for their phone. They cover Today's line when spending
+    cannot be read, History's 8pt inset, Today's day sheet (a whole-log read on every
+    render, a caption for a drink ＋ would not log, and staying open over a failed read),
+    the export after a failed read, and the chart's axis. The plan's Phase 3 note lists
+    them. Rendered: the new line, the axis before and after, and History's empty page,
+    pixel-identical to Phase 2's build where the first build differed. Later that morning
+    two of its notes followed. Spending's Undo is now owned by the calendar and Today, so
+    it outlives the day sheet as a drink's does. The chart's spoken list stops at
+    fourteen bars, and every bar goes to VoiceOver's audio graph. With the switch off,
+    Today, the calendar and History are still pixel-identical to Phase 2's build.
+  - **The owner's phone test (2026-12-14), of ec97d57:** *"Yes tried them all what the
+    simulator couldn't show and they're working as expected."* They asked for more space
+    under "Record no alcohol today" before the two adds; it is 24pt now, where it was 8,
+    switch on only (switch off, pixel-identical to Phase 2's build).
+  - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
+    to `main` for TestFlight, and this is the first build that can save an entry.
