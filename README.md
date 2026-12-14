@@ -183,7 +183,8 @@ DrinkTrackerCore/           Swift package — pure domain logic, no UI, no persi
 Shared/                     compiled into the app, both widgets and the watch app
                               (and, minus the intents, the test bundle)
                               AppGroup, AppSettings, DrinkEntry + AlcoholFreeDay
-                              (SwiftData), SchemaVersions, DrinkRepository,
+                              + SpendingEntry (SwiftData), SchemaVersions (V3),
+                              DrinkRepository,
                               LogDrinkIntent (all four intents), IntensityPalette
                               (the ramp — invariant 10), DayIntensity+Legend
                               (the legend's order and words — app and watch),
