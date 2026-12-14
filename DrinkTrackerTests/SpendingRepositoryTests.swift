@@ -222,6 +222,43 @@ struct SpendingRepositoryTests {
     #expect(read.date == record.date)
   }
 
+  /// This build reads a later version's place as none, so the sheet shows
+  /// none and the reader cannot clear it; an edit or an Undo here must not
+  /// erase it either, or it is gone on every device for good (the Phase 2
+  /// review). Out or Home is still cleared, and replaced, as asked.
+  @Test("An edit or an Undo keeps a place this build does not know")
+  func unknownPlaceSurvivesEditAndUndo() throws {
+    let original = try entry(try date(2026, 12, 13), 1_500)
+    let stored = SpendingEntry(original, recordedAt: instant(1))
+    stored.tagRawValue = "work"
+    context.insert(stored)
+    try context.save()
+
+    func storedTag() throws -> String? {
+      try context.fetch(FetchDescriptor<SpendingEntry>()).first?.tagRawValue
+    }
+
+    let amount = try #require(MoneyAmount(minorUnits: 1_800, scale: 2, currencyCode: "USD"))
+    let edited = SpendingRecord(id: original.id, date: original.date, amount: amount)
+    try repository.saveSpendingOrThrow(edited)
+    #expect(try storedTag() == "work")
+
+    let removed = try #require(try repository.deleteSpendingOrThrow(id: original.id))
+    #expect(removed.unknownPlace == "work")
+    #expect(removed.record.place == nil)
+    try repository.saveSpendingOrThrow(
+      removed.record, recordedAt: removed.recordedAt, unknownPlace: removed.unknownPlace)
+    #expect(try storedTag() == "work")
+    #expect(try repository.spendingOrThrow() == [edited])
+
+    // A place the reader picks replaces it, and then clears as any place does.
+    let tagged = SpendingRecord(id: original.id, date: original.date, amount: amount, place: .home)
+    try repository.saveSpendingOrThrow(tagged)
+    #expect(try storedTag() == "home")
+    try repository.saveSpendingOrThrow(edited)
+    #expect(try storedTag() == nil)
+  }
+
   @Test("The stored form is the ISO date and the amount's three facts")
   func storedForm() throws {
     let record = try entry(try date(2026, 1, 5), 1_250, code: "eur", place: .home)
@@ -343,6 +380,56 @@ struct SpendingFailureTests {
 
     try store.restore()
     try context.save()
+    let rows = try ModelContext(store.container).fetch(FetchDescriptor<SpendingEntry>())
+    #expect(rows.count == 1)
+    #expect(rows.first?.record == original)
+  }
+
+  /// A removal must not read "could not look" as "no such entry": it throws
+  /// and removes nothing (the Phase 2 review's M14).
+  @Test("A removal whose entry cannot be read throws, and the entry is there once the store recovers")
+  func removalOfAnUnreadableEntryThrows() throws {
+    let store = try DamageableStore()
+    let repository = DrinkRepository(context: ModelContext(store.container))
+    let record = try entry(2_400)
+    try repository.saveSpendingOrThrow(record)
+
+    try store.damage()
+    #expect(throws: (any Error).self) { try repository.deleteSpendingOrThrow(id: record.id) }
+    try store.restore()
+    #expect(try DrinkRepository(context: ModelContext(store.container)).spendingOrThrow() == [record])
+  }
+
+  /// The edit's lookup fails, and the store is put back the moment a save
+  /// starts, so a save would work: the edit must never reach it. Without this
+  /// a lookup that swallowed its error passed the other edit test only because
+  /// its save failed too (the Phase 2 review's M14).
+  @Test("An edit whose lookup fails never reaches a save, even one that would work")
+  func editWithFailedLookupWritesNothing() throws {
+    let store = try DamageableStore()
+    let context = ModelContext(store.container)
+    let repository = DrinkRepository(context: context)
+    let original = try entry(2_400)
+    try repository.saveSpendingOrThrow(original)
+    let amount = try #require(MoneyAmount(minorUnits: 99, scale: 2, currencyCode: "USD"))
+    let edited = SpendingRecord(id: original.id, date: original.date, amount: amount)
+
+    try store.damage()
+    final class Fired: @unchecked Sendable { var value = false }
+    let fired = Fired()
+    var observer: NSObjectProtocol?
+    observer = NotificationCenter.default.addObserver(
+      forName: ModelContext.willSave, object: context, queue: nil
+    ) { _ in
+      if let observer { NotificationCenter.default.removeObserver(observer) }
+      fired.value = true
+      try? store.restore()
+    }
+    defer { if let observer { NotificationCenter.default.removeObserver(observer) } }
+    #expect(throws: (any Error).self) { try repository.saveSpendingOrThrow(edited) }
+    #expect(!fired.value, "the edit reached a save after its lookup failed")
+    if !fired.value { try store.restore() }
+
     let rows = try ModelContext(store.container).fetch(FetchDescriptor<SpendingEntry>())
     #expect(rows.count == 1)
     #expect(rows.first?.record == original)

@@ -58,8 +58,10 @@ import SwiftData
 ///    phone's widget and, from 1.4, the watch complication open the store
 ///    without CloudKit (ADR-0047, ADR-0055), and either can open it first —
 ///    iOS rebuilds a widget after an update, watchOS updates apps in the
-///    background, and the face rebuilds on its own. **Seen for V3 on a
-///    simulator** (spending's Phase 0, item 5): the widget's process ran the
+///    background, and the face rebuilds on its own. **Seen for a V3 on a
+///    simulator** (spending's Phase 0, item 5, with the probe's
+///    `SpendingEntry`, whose fields differ from this one's; adding a model
+///    migrates the same way): the widget's process ran the
 ///    lightweight migration in place, keeping the store's UUID, rows,
 ///    history and all 18 mirroring tables, and Core Data marked the store
 ///    `PFCloudKitMetadataNeedsZoneFetchAfterClientMigrationKey`; the app's

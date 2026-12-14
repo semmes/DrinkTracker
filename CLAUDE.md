@@ -6892,10 +6892,18 @@ Open items for v1.2:
   - **Verified (Xcode 27.2, a throwaway iPhone 17 Pro on iOS 27.2):**
     - all four fixtures reach 3.0.0 with their rows, the store's UUID kept, the new table
       empty, then ¥9,007,199,254,740,993 stored exactly;
-    - pins on V3's shape, the frozen V2 and `SpendingEntry`'s one optional;
-    - 16 repository tests, in memory and on `DamageableStore`;
-    - 153 integration tests pass, nothing new slower than 25 ms to type-check;
+    - pins on V3's shape, the frozen V2 and `SpendingEntry`'s one optional, and on model
+      checksums (each frozen version's equals its fixtures' stamp; V3's is pinned);
+    - 19 repository tests, in memory and on `DamageableStore`;
+    - 158 integration tests pass, nothing new slower than 25 ms to type-check;
     - both schemes build in CI's form; the watch verifier reports 0 failing.
+  - **Reviewed before merging** by an independent agent with the code, not the records:
+    the frozen V2 and two V2 stores rebuilt from c75b1a9 matched exactly, the six CloudKit
+    names and types matched the probe's read-back, and 22 of 23 mutations were caught. Its
+    three findings were acted on: an edit or an Undo now keeps a place a later version
+    wrote (ADR-0068's note); two tests now catch a lookup that swallows a failed read; and
+    the downgrade it ran is recorded: a 1.7 build cannot open a store 1.8 migrated, so test
+    a 1.7 fix on a device that never ran 1.8 (`docs/tallyist-1.8-spec.md`).
   - **The CloudKit step, the owner's.** Development has `CD_SpendingEntry` with the probe's
     seven fields, known from item 2's read-back (no session can open the console): the six
     above and `CD_spentOn`, a date no build writes. The first debug build that saves an
@@ -6908,7 +6916,7 @@ Open items for v1.2:
     and "an edit keeps `recordedAt`" (6a2bec7). This PR does not move the `contract/`
     pointer.
   - **Not verified:** the migration on a device; the zone import after it with an iCloud
-    account; the watch complication running it first; a V2 build opening a V3 store.
+    account; the watch complication running it first; the downgrade in the app itself.
   - **Tooling:**
     - A V2 fixture comes from an export of the last V2 commit with a throwaway test that
       writes to a host path (the test bundle runs in the simulator and reaches it), then

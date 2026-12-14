@@ -577,7 +577,8 @@ was archived from 92ba3e4; `docs/tallyist-1.8-spec.md`):
 - **Reading a row:** an entry whose stored facts make no record (a date that does not
   exist, or an amount that is not positive, has no scale from 0 to 4 or no three-letter
   code) is left out of every read, never guessed at. A place this build does not know, from
-  a later version, reads as none, with the amount still counted (ADR-0068's note).
+  a later version, reads as none, with the amount still counted, and an edit or an Undo
+  keeps it (ADR-0068's note).
 - **The repository** (`Shared/DrinkRepository.swift`): `spendingOrThrow()` for every entry,
   for a date, and for a window of dates (a predicate on the `YYYY-MM-DD` strings);
   `saveSpendingOrThrow`, which inserts or edits in place, keeping the id and `recordedAt`;
@@ -587,10 +588,18 @@ was archived from 92ba3e4; `docs/tallyist-1.8-spec.md`):
   `.automatic` and `.none`, from an export of that commit. All four fixtures reach 3.0.0
   with their rows, the store's UUID kept and the new table empty, then take
   ¥9,007,199,254,740,993 exactly. Pins cover V3's shape, the frozen V2 and
-  `SpendingEntry`'s one optional. 16 repository tests run in memory and on
-  `DamageableStore`. 153 integration tests pass on an iPhone 17 Pro simulator, iOS 27.2,
-  with nothing new slower than 25 ms to type-check; both schemes build in CI's form; the
-  watch verifier reports 0 failing.
+  `SpendingEntry`'s one optional, and model checksums: each frozen version's must equal
+  the one its fixtures were stamped with, and V3's is pinned outright, so a changed type
+  fails too. 19 repository tests run in memory and on `DamageableStore`. 158 integration
+  tests pass on an iPhone 17 Pro simulator, iOS 27.2, with nothing new slower than 25 ms
+  to type-check; both schemes build in CI's form; the watch verifier reports 0 failing.
+- **Reviewed before merging** by an independent agent given the code, not these notes.
+  It rebuilt the V2 model and two V2 stores from its own export of c75b1a9 (identical
+  checksums, metadata and tables), checked the six CloudKit names and types against the
+  probe's read-back, and ran 23 mutations, 22 caught. It found three things, all acted on:
+  an edit or an Undo erased a place a later version wrote (now kept); a lookup that
+  swallowed a failed read went uncaught (two tests now catch it); and the downgrade,
+  below, which it ran.
 - **The CloudKit step, the owner's.** No session can open the CloudKit Console, so what
   Development holds is known from item 2's read-back. It has `CD_SpendingEntry` with the
   probe's seven fields: the six above, plus `CD_spentOn` (a date), which no build writes.
@@ -601,9 +610,17 @@ was archived from 92ba3e4; `docs/tallyist-1.8-spec.md`):
   and before the App Store build. A TestFlight build from this merge, before Phase 3, is
   safe without the deploy, by reading the code: it migrates the store and creates no
   spending entry, so it exports nothing Production lacks.
+- **A downgrade, run in a test bundle by the review:** c75b1a9's code opening a store this
+  build migrated throws `SwiftDataError.unknownDataStoreSchema` through both of V2's
+  rungs and leaves the file intact; reopened by this build, everything reads back. So a
+  1.6 or 1.7 build on such a store falls to its in-memory rung, by reading the code, and
+  recovers once updated again. Two consequences: a 1.7 fix cut from 92ba3e4 cannot be
+  tested on a device or simulator that has run a build from this merge without deleting
+  the app first, and a TestFlight tester who goes back to the App Store build over a 1.8
+  beta gets an empty, unsaved log until they update.
 - **Not verified:** the migration on a device; the zone import after it with an iCloud
-  account; the watch complication running the migration first; a V2 build opening a V3
-  store (a downgrade).
+  account; the watch complication running the migration first; the downgrade in the
+  app itself.
 
 ### Phase 3: the surfaces
 
