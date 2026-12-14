@@ -428,7 +428,8 @@ struct TodayView: View {
       onEditDrink: { drink in
         showsTodaySheet = false
         draft = DrinkDraft(editing: drink)
-      }
+      },
+      opensAtSpending: true
     )
   }
 

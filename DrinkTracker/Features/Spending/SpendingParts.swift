@@ -17,10 +17,20 @@ enum SpendingMoney {
 
   /// A sum in one currency, written the same way.
   static func text(_ value: Decimal, currencyCode: String) -> String {
-    value.formatted(
-      .currency(code: currencyCode)
-        .precision(.fractionLength(fractionDigits(value, currencyCode: currencyCode)))
-    )
+    text(value, currencyCode: currencyCode, fractionDigits: fractionDigits(value, currencyCode: currencyCode))
+  }
+
+  /// A sum at a precision the caller chose: the one a block of figures shares
+  /// (`fractionDigits(_:currencyCode:)` over all of them), so a card does not
+  /// put "$92" over "$14.50".
+  static func text(_ value: Decimal, currencyCode: String, fractionDigits: Int) -> String {
+    value.formatted(.currency(code: currencyCode).precision(.fractionLength(fractionDigits)))
+  }
+
+  /// The fraction digits a set of figures in one currency shares: none if
+  /// every one is whole, else the most any of them needs.
+  static func fractionDigits(_ values: [Decimal], currencyCode: String) -> Int {
+    values.map { fractionDigits($0, currencyCode: currencyCode) }.max() ?? 0
   }
 
   /// No fraction for a whole amount, so the design's "$24" and "$1,156"; for

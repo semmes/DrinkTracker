@@ -44,30 +44,42 @@ struct DayLogSheet: View {
   var onMarkAlcoholFree: () -> Void
   var onClearAlcoholFree: () -> Void
   var onEditDrink: (LoggedDrink) -> Void
+  /// Opens full height, scrolled to the day's spending: Today's "Spent today"
+  /// line opens the sheet for what is under that heading, which at the medium
+  /// detent sat below the fold (rendered on the iPhone 17 Pro simulator).
+  var opensAtSpending = false
 
   @Environment(AppSettings.self) private var settings
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     NavigationStack {
-      ScrollView {
-        // Counter first, list second: the sheet opens to change the day, so the
-        // controls sit where the thumb already is and the record reads below.
-        VStack(alignment: .leading, spacing: GlassTokens.Spacing.section) {
-          counterSection
-          if existingDrinks.isEmpty {
-            zeroState
-          } else {
-            loggedSection
+      ScrollViewReader { proxy in
+        ScrollView {
+          // Counter first, list second: the sheet opens to change the day, so the
+          // controls sit where the thumb already is and the record reads below.
+          VStack(alignment: .leading, spacing: GlassTokens.Spacing.section) {
+            counterSection
+            if existingDrinks.isEmpty {
+              zeroState
+            } else {
+              loggedSection
+            }
+            // The day's spending, after its drinks (the design's day sheet,
+            // 2026-12-13), only while Track spending is on.
+            if settings.tracksSpending {
+              SpendingDaySection(day: day)
+                .id(Self.spendingAnchor)
+            }
           }
-          // The day's spending, after its drinks (the design's day sheet,
-          // 2026-12-13), only while Track spending is on.
-          if settings.tracksSpending {
-            SpendingDaySection(day: day)
+          .screenMargin()
+          .padding(.vertical, GlassTokens.Spacing.section)
+        }
+        .onAppear {
+          if opensAtSpending, settings.tracksSpending {
+            proxy.scrollTo(Self.spendingAnchor, anchor: .top)
           }
         }
-        .screenMargin()
-        .padding(.vertical, GlassTokens.Spacing.section)
       }
       .navigationTitle(day.formatted(.dateTime.weekday(.wide).month().day()))
       .navigationBarTitleDisplayMode(.inline)
@@ -87,8 +99,10 @@ struct DayLogSheet: View {
       }
       .animation(.smooth(duration: 0.25), value: deletion.recentlyDeleted)
     }
-    .presentationDetents([.medium, .large])
+    .presentationDetents(opensAtSpending ? [.large] : [.medium, .large])
   }
+
+  private static let spendingAnchor = "spending"
 
   // MARK: - Counter
 

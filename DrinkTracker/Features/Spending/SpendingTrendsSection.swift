@@ -105,9 +105,14 @@ struct SpendingTrendsSection: View {
   }
 
   private func currencyBlock(_ total: SpendingTotal, fold: SpendingFold) -> some View {
-    VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
+    let lines = placeLines(total)
+    // One precision for the block's figures, so "$92" never sits over
+    // "$14.50": whole amounts stay whole, and a cent anywhere shows everywhere.
+    let digits = SpendingMoney.fractionDigits(
+      [total.total] + lines.map(\.amount), currencyCode: total.currencyCode)
+    return VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
       HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
-        Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode))
+        Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode, fractionDigits: digits))
           .font(GlassTokens.Typography.cardValue)
           .monospacedDigit()
           .foregroundStyle(.primary)
@@ -128,7 +133,6 @@ struct SpendingTrendsSection: View {
       }
 
       VStack(spacing: 0) {
-        let lines = placeLines(total)
         ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
           if index > 0 { Divider().opacity(0.7) }
           HStack(alignment: .firstTextBaseline) {
@@ -136,7 +140,7 @@ struct SpendingTrendsSection: View {
               .font(.subheadline)
               .foregroundStyle(.primary)
             Spacer(minLength: GlassTokens.Spacing.tight)
-            Text(verbatim: SpendingMoney.text(line.amount, currencyCode: total.currencyCode))
+            Text(verbatim: SpendingMoney.text(line.amount, currencyCode: total.currencyCode, fractionDigits: digits))
               .font(GlassTokens.Typography.rowFigure)
               .monospacedDigit()
               .foregroundStyle(.primary)
