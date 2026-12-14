@@ -678,11 +678,18 @@ the widgets, the Lock Screen and the watch unchanged.
   - Also: History reads spending only while its rows show and folds its days once a pass;
     Today's unused edit branch can no longer remove an entry without Undo; the Spent
     line's VoiceOver label sits on its button.
+  - Two of the notes were fixed later the same morning:
+    - Spending's Undo outlived the day sheet nowhere, where a drink's does. The calendar
+      and Today now own it, as they own a drink's (ADR-0013). It shows in the sheet while
+      the sheet is open, for that day only, and on the screen that opened it once it
+      closes. Rendered with no taps on Today, on the calendar and in the open sheet.
+    - The chart's VoiceOver value listed every drawn bar, hundreds at Year by day. It now
+      lists them only up to fourteen, which covers a week's days, a quarter's weeks and a
+      year's months. Every bar is also given to VoiceOver's audio graph. Not heard: the
+      simulator has no VoiceOver.
   - Left as notes: an edit can move an entry to the formatter's current scale (the value
-    is the same); spending's Undo closes with the day sheet where a drink's outlives it;
-    the export writes a later version's place as blank; the chart's VoiceOver value lists
-    every drawn bar, hundreds at Year by day; and "Spent today" is the design's wording
-    where ADR-0066 says labels say "recorded".
+    is the same); the export writes a later version's place as blank; and "Spent today"
+    is the design's wording where ADR-0066 says labels say "recorded".
 - **The owner's phone test (2026-12-14), of ec97d57:** *"Yes tried them all what the
   simulator couldn't show and they're working as expected."* One change was asked for and
   made: more space under "Record no alcohol today" before the two adds. The gap is now

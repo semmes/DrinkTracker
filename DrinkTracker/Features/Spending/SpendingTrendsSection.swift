@@ -1,3 +1,4 @@
+import Accessibility
 import Charts
 import ComponentsKit
 import DrinkTrackerCore
@@ -248,6 +249,15 @@ struct SpendingTrendsSection: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(chartTitle)
     .accessibilityValue(Text(verbatim: spokenBars(bars, currencyCode: currencyCode)))
+    // Every drawn bar for VoiceOver's audio graph, which reads a long chart
+    // one point at a time (Phase 3's review).
+    .accessibilityChartDescriptor(SpendingChartDescriptor(
+      title: chartTitleString,
+      points: bars.compactMap { bar in
+        bar.total.map { (period: bar.start.formatted(spokenFormat), value: Self.double($0)) }
+      },
+      currencyCode: currencyCode
+    ))
   }
 
   /// The whole range, empty bars included: a bar with nothing recorded is not
@@ -275,17 +285,33 @@ struct SpendingTrendsSection: View {
     }
   }
 
-  /// Every drawn bar, its period and its sum; the empty ones go unsaid.
-  private func spokenBars(_ bars: [SpendingBar], currencyCode: String) -> String {
-    let format: Date.FormatStyle = switch grain {
+  private var chartTitleString: String {
+    switch grain {
+    case .day: String(localized: "Spending by day")
+    case .week: String(localized: "Spending by week")
+    case .month: String(localized: "Spending by month")
+    }
+  }
+
+  private var spokenFormat: Date.FormatStyle {
+    switch grain {
     case .day: .dateTime.month(.abbreviated).day()
     case .week: .dateTime.month(.abbreviated).day()
     case .month: .dateTime.month(.wide)
     }
-    return bars.compactMap { bar in
-      bar.total.map { "\(bar.start.formatted(format)), \(SpendingMoney.text($0, currencyCode: currencyCode))" }
+  }
+
+  /// Every drawn bar, its period and its sum, while there are few enough to
+  /// hear in one value; the empty ones go unsaid. Past fourteen the value is
+  /// left empty and the audio graph carries the bars: at Year by day the list
+  /// ran to hundreds of dates (Phase 3's review). Fourteen keeps every range's
+  /// usual bars spoken: a week's days, a quarter's weeks and a year's months.
+  private func spokenBars(_ bars: [SpendingBar], currencyCode: String) -> String {
+    let drawn = bars.compactMap { bar in
+      bar.total.map { "\(bar.start.formatted(spokenFormat)), \(SpendingMoney.text($0, currencyCode: currencyCode))" }
     }
-    .joined(separator: "; ")
+    guard drawn.count <= 14 else { return "" }
+    return drawn.joined(separator: "; ")
   }
 
   /// The range's absence of spending, over its own span.
@@ -303,5 +329,42 @@ struct SpendingTrendsSection: View {
 
   private static func double(_ value: Decimal) -> Double {
     NSDecimalNumber(decimal: value).doubleValue
+  }
+}
+
+/// The spending chart for VoiceOver's audio graph: one point per drawn bar,
+/// its period and its sum, in the order the chart draws them.
+private struct SpendingChartDescriptor: AXChartDescriptorRepresentable {
+  let title: String
+  let points: [(period: String, value: Double)]
+  let currencyCode: String
+
+  func makeChartDescriptor() -> AXChartDescriptor {
+    let top = max(points.map(\.value).max() ?? 0, 1)
+    let currencyCode = currencyCode
+    let periods = AXCategoricalDataAxisDescriptor(
+      title: String(localized: "Period"),
+      categoryOrder: points.map(\.period)
+    )
+    let amounts = AXNumericDataAxisDescriptor(
+      title: String(localized: "Spent"),
+      range: 0...top,
+      gridlinePositions: []
+    ) { value in
+      SpendingAxis.label(value, currencyCode: currencyCode)
+    }
+    let series = AXDataSeriesDescriptor(
+      name: title,
+      isContinuous: false,
+      dataPoints: points.map { AXDataPoint(x: $0.period, y: $0.value) }
+    )
+    return AXChartDescriptor(
+      title: title,
+      summary: nil,
+      xAxis: periods,
+      yAxis: amounts,
+      additionalAxes: [],
+      series: [series]
+    )
   }
 }

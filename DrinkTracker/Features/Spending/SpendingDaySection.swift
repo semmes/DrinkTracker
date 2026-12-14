@@ -4,8 +4,10 @@ import SwiftUI
 
 /// The day sheet's spending: what was recorded on the day, each entry opening
 /// to edit or remove, and the way to add one (the design's day sheet,
-/// 2026-12-13). Its own query and its own sheet, so the day sheet passes only
-/// the day, and its own Undo, shown under the list.
+/// 2026-12-13). Its own query and its own sheet, so the day sheet passes the
+/// day and the presenter's `SpendingRemoval`: Undo shows under the list while
+/// the sheet is open and on the presenter once it closes, as a drink's does
+/// (ADR-0013; Phase 3's review).
 ///
 /// Newest first, after the day's drinks, as History lists both (ADR-0066's
 /// "ordered by when they were recorded"). Drawn only while Track spending is
@@ -17,11 +19,12 @@ struct SpendingDaySection: View {
   @Environment(\.modelContext) private var context
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var request: SpendingSheetRequest?
-  @State private var removal = SpendingRemoval()
+  private let removal: SpendingRemoval
 
-  init(day: Date, calendar: Calendar = .current) {
+  init(day: Date, removal: SpendingRemoval, calendar: Calendar = .current) {
     let date = CalendarDate(containing: day, calendar: calendar)
     self.date = date
+    self.removal = removal
     let key = date?.isoString ?? ""
     _entries = Query(
       filter: #Predicate<SpendingEntry> { $0.date == key },
@@ -96,7 +99,9 @@ struct SpendingDaySection: View {
           .foregroundStyle(Color.accentColor)
         }
 
-        if let removed = removal.recentlyRemoved {
+        // This day's only: the removal belongs to the presenter, and a bar for
+        // another day's entry would read here as a failed Undo.
+        if let removed = removal.recentlyRemoved, removed.record.date == date {
           UndoSpendingBar(removed: removed) {
             removal.undo(using: repository)
           }

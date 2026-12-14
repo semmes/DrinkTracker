@@ -34,6 +34,8 @@ struct DayLogSheet: View {
   let seed: LoggedDrink?
   /// Owned by the calendar so an undo stays available after this sheet closes.
   let deletion: DeletionCoordinator
+  /// The same for a spending entry removed here (Phase 3's review).
+  let spendingRemoval: SpendingRemoval
 
   var onAddDrink: () -> Void
   /// The way back to plain standard drinks after this day has a described
@@ -72,7 +74,7 @@ struct DayLogSheet: View {
             // The day's spending, after its drinks (the design's day sheet,
             // 2026-12-13), only while Track spending is on.
             if settings.tracksSpending {
-              SpendingDaySection(day: day)
+              SpendingDaySection(day: day, removal: spendingRemoval)
                 .id(Self.spendingAnchor)
             }
           }

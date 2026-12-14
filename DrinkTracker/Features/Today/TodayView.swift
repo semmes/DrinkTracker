@@ -76,6 +76,9 @@ struct TodayView: View {
   /// the screen still shows it.
   @State private var lastLogged: LoggedDrink?
   @State private var deletion = DeletionCoordinator()
+  /// A spending entry removed in today's day sheet, recoverable after it
+  /// closes, as the calendar keeps its own (Phase 3's review).
+  @State private var spendingRemoval = SpendingRemoval()
   /// A spending entry to add from Today's "Add spending".
   @State private var spendingRequest: SpendingSheetRequest?
   /// The day sheet for today, which "Spent today" opens.
@@ -148,14 +151,27 @@ struct TodayView: View {
     .safeAreaInset(edge: .bottom) {
       // Not while today cannot be read: Undo writes the drink back, and this
       // screen offers nothing that acts on a day it could not read.
-      if let drink = deletion.recentlyDeleted, !isTodayUnreadable {
-        UndoDeleteBar(drink: drink) {
-          Task { await deletion.undo(using: store) }
+      // Built only while there is something to undo, so an empty stack's
+      // padding never takes room from the list (History's lesson).
+      if !isTodayUnreadable, spendingRemoval.recentlyRemoved != nil || deletion.recentlyDeleted != nil {
+        VStack(spacing: GlassTokens.Spacing.tight) {
+          if !showsTodaySheet, let removed = spendingRemoval.recentlyRemoved {
+            UndoSpendingBar(removed: removed) {
+              spendingRemoval.undo(using: DrinkRepository(context: context))
+            }
+            .screenMargin()
+          }
+          if let drink = deletion.recentlyDeleted {
+            UndoDeleteBar(drink: drink) {
+              Task { await deletion.undo(using: store) }
+            }
+          }
         }
         .padding(.bottom, GlassTokens.Spacing.tight)
       }
     }
     .animation(.smooth(duration: 0.25), value: deletion.recentlyDeleted)
+    .animation(.smooth(duration: 0.25), value: spendingRemoval.recentlyRemoved)
     .sheet(item: $draft) { current in
       DrinkDetailSheet(draft: current) { saved in
         lastLogged = saved
@@ -455,6 +471,7 @@ struct TodayView: View {
       // sheet was up (Phase 3's review).
       seed: usesStandardSeed ? counterSeed : todaySheetUsualSeed,
       deletion: deletion,
+      spendingRemoval: spendingRemoval,
       onAddDrink: addOneDrink,
       onAddStandardDrink: recordStandardDrink,
       onRemoveMostRecent: removeMostRecent,
