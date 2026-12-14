@@ -25,11 +25,18 @@ public enum SpendingPlace: String, CaseIterable, Identifiable, Sendable {
   public var id: String { rawValue }
 }
 
-/// A date on the calendar, not an instant (ADR-0067): the day a spending entry
+/// A date on the calendar, not an instant (ADR-0066): the day a spending entry
 /// belongs to, as the reader picked it. Named in ISO terms ("2026-12-13", the
 /// Gregorian calendar) whatever calendar the reader uses, and read back onto
 /// the reader's calendar in whatever time zone the device is in, so an entry
 /// never moves to the day before when its reader flies west.
+///
+/// Years run from 1583, the Gregorian calendar's first whole year, to 9999.
+/// Foundation's Gregorian calendar is Julian before 15 October 1582, where ISO
+/// 8601's is Gregorian all the way back, so before 1583 the two disagree about
+/// which dates exist (29 February 1500, 10 October 1582). From 1583 they agree
+/// on every date, so a date here is the same date in every implementation of
+/// the contract.
 ///
 /// The drink log does not work this way and does not need to: a drink is an
 /// instant (when it was logged), and a no-alcohol day is a start-of-day instant
@@ -37,6 +44,10 @@ public enum SpendingPlace: String, CaseIterable, Identifiable, Sendable {
 /// limit). A purchase is neither: a tab paid at 01:00 belongs to the evening
 /// before, and the reader says which day it was.
 public struct CalendarDate: Hashable, Comparable, Sendable {
+  /// The years a date may name: the Gregorian calendar's first whole year to
+  /// the last with four digits.
+  public static let years = 1583...9999
+
   public let year: Int
   public let month: Int
   public let day: Int
@@ -47,9 +58,10 @@ public struct CalendarDate: Hashable, Comparable, Sendable {
     return calendar
   }
 
-  /// A date that exists on the Gregorian calendar, or nil (30 February, month 13).
+  /// A date that exists on the Gregorian calendar in `years`, or nil
+  /// (30 February, month 13, 1582).
   public init?(year: Int, month: Int, day: Int) {
-    guard (1...9999).contains(year), (1...12).contains(month), (1...31).contains(day) else { return nil }
+    guard Self.years.contains(year), (1...12).contains(month), (1...31).contains(day) else { return nil }
     let utc = Self.gregorian(in: TimeZone(secondsFromGMT: 0)!)
     guard let date = utc.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) else { return nil }
     let back = utc.dateComponents([.year, .month, .day], from: date)
@@ -59,12 +71,16 @@ public struct CalendarDate: Hashable, Comparable, Sendable {
     self.day = day
   }
 
-  /// The date `date` falls on in `calendar`'s time zone, named in ISO terms.
-  public init(containing date: Date, calendar: Calendar) {
-    let components = Self.gregorian(in: calendar.timeZone).dateComponents([.year, .month, .day], from: date)
-    year = components.year ?? 1970
-    month = components.month ?? 1
-    day = components.day ?? 1
+  /// The date `date` falls on in `calendar`'s time zone, named in ISO terms, or
+  /// nil for an instant outside `years` (one before the common era included,
+  /// whose year Foundation counts upward from 1 BC).
+  public init?(containing date: Date, calendar: Calendar) {
+    let components = Self.gregorian(in: calendar.timeZone)
+      .dateComponents([.era, .year, .month, .day], from: date)
+    guard components.era == 1, let year = components.year, let month = components.month,
+      let day = components.day
+    else { return nil }
+    self.init(year: year, month: month, day: day)
   }
 
   /// "2026-12-13": what the store keeps, and what the export prints.
@@ -88,11 +104,17 @@ public struct CalendarDate: Hashable, Comparable, Sendable {
     self.init(year: year, month: month, day: day)
   }
 
-  /// This date's start-of-day key in `calendar`: the key the package's one day
-  /// walk produces (`TrendSummary.dayKeys`), so a spending entry files onto the
-  /// same day as a drink logged that day. Built from the date's noon, so on a
-  /// day whose midnight does not exist (Santiago, Havana, Cairo, Beirut) it is
-  /// the 01:00 `startOfDay` gives, never the day before.
+  /// This date's start-of-day key in `calendar`: `startOfDay` of the date's
+  /// local noon, the key the package's one day walk produces
+  /// (`TrendSummary.dayKeys`), so a spending entry files onto the same day as a
+  /// drink logged that day. Built from noon, which no zone skips, so the key
+  /// never depends on how Foundation resolves a skipped midnight (Santiago,
+  /// Havana, Cairo, Beirut), where `startOfDay` gives 01:00.
+  ///
+  /// It is only as good as `calendar`'s `startOfDay`. On macOS 26 the Vikram
+  /// calendar, new in that release, gives 10 July 2024 for the noon of the 9th
+  /// in Kolkata; the drink log's day walk inherits the same fault, and whether
+  /// iOS shares it, or lets a reader pick that calendar, is unverified.
   public func dayKey(in calendar: Calendar) -> Date? {
     let local = Self.gregorian(in: calendar.timeZone)
     guard let noon = local.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) else {
@@ -107,7 +129,7 @@ public struct CalendarDate: Hashable, Comparable, Sendable {
 }
 
 /// An amount in one currency, exact (ADR-0067): a count of the currency's minor
-/// units, how many decimal places those units have, and the ISO 4217 code.
+/// units, how many decimal places those units have, and the currency's code.
 ///
 /// Never a `Double`, and not a stored `Decimal` either: SwiftData keeps a
 /// `Decimal` as a double (Phase 0, item 3). Minor units reach iCloud as a
@@ -125,6 +147,11 @@ public struct MoneyAmount: Hashable, Sendable {
   /// A positive amount with a scale ISO 4217 can have and a three-letter code,
   /// stored upper-case; anything else is nil. Spending records money that left
   /// the reader's pocket, so there is no zero and no negative amount.
+  ///
+  /// The code's form is checked, not whether this OS lists it: like the
+  /// scale, a stored amount must never depend on the currency table of the OS
+  /// reading it, and a currency added to ISO 4217 after this OS shipped is
+  /// still three letters.
   public init?(minorUnits: Int64, scale: Int, currencyCode: String) {
     guard minorUnits > 0, (0...Self.maximumScale).contains(scale),
       let code = Self.normalizedCode(currencyCode)
@@ -147,15 +174,26 @@ public struct MoneyAmount: Hashable, Sendable {
   }
 }
 
-/// How many decimal places a currency's minor unit has, as Foundation knows
-/// ISO 4217: 2 for the dollar, 0 for the yen, 3 for the Kuwaiti dinar. Read in
-/// the POSIX locale, so the answer is the currency's, not the reader's.
+/// How many decimal places a new amount in a currency takes: the fraction
+/// digits Foundation's currency formatting shows it with, read in the POSIX
+/// locale so the answer is the currency's, not the reader's. 2 for the dollar,
+/// 0 for the yen, 3 for the Kuwaiti dinar.
+///
+/// This is Apple's data, not ISO 4217's. For some currencies ISO lists a minor
+/// unit nobody uses in practice and Apple shows none: on macOS 26, HUF, IDR,
+/// COP and PKR take 0 here where ISO 4217 says 2. Following the formatter keeps
+/// the field and the display in agreement, so the field never takes a digit the
+/// amount would be shown without. A stored amount keeps its own scale, so a
+/// later change to this data moves only new entries (ADR-0067).
 public enum CurrencyDigits {
-  public static func digits(for currencyCode: String) -> Int {
+  /// nil when the code is not three ASCII letters. A three-letter code
+  /// Foundation does not know takes its default, 2.
+  public static func digits(for currencyCode: String) -> Int? {
+    guard let code = MoneyAmount.normalizedCode(currencyCode) else { return nil }
     let formatter = NumberFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.numberStyle = .currency
-    formatter.currencyCode = MoneyAmount.normalizedCode(currencyCode) ?? "XXX"
+    formatter.currencyCode = code
     return min(max(formatter.maximumFractionDigits, 0), MoneyAmount.maximumScale)
   }
 }
@@ -218,14 +256,19 @@ public struct SpendingFold: Hashable, Sendable {
   public let totals: [SpendingTotal]
   /// The window's records, kept for the bars.
   let records: [SpendingRecord]
+  /// The calendar the window was cut in. The bars are read in it too, so they
+  /// cannot be keyed in one zone over a window cut in another.
+  let calendar: Calendar
 
   public var isEmpty: Bool { totals.isEmpty }
 
   /// One currency's bars at `grain` (the range's own by default): one per bar
   /// the range draws (`TrendSummary.bucketStarts`), each its total, nil where
   /// nothing was recorded. The bars keep the range, as the drink chart's do
-  /// (ADR-0058); only the label says "since".
-  public func bars(currencyCode: String, grain: TrendGrain? = nil, calendar: Calendar = .current) -> [SpendingBar] {
+  /// (ADR-0058); only the label says "since". Only the window's records are
+  /// in them, so neither an entry before the range in its first week nor one
+  /// dated after today in its last can reach a bar.
+  public func bars(currencyCode: String, grain: TrendGrain? = nil) -> [SpendingBar] {
     guard let code = MoneyAmount.normalizedCode(currencyCode) else { return [] }
     let unit = (grain ?? window.range.defaultGrain).component
     var sums: [Date: Decimal] = [:]
@@ -298,7 +341,8 @@ public enum SpendingSummary {
     let inWindow = records.filter { record in
       record.date.dayKey(in: calendar).map(keys.contains) ?? false
     }
-    return SpendingFold(window: window, endDate: endDate, totals: totals(of: inWindow), records: inWindow)
+    return SpendingFold(
+      window: window, endDate: endDate, totals: totals(of: inWindow), records: inWindow, calendar: calendar)
   }
 }
 

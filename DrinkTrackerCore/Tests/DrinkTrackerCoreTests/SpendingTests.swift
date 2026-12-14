@@ -64,6 +64,13 @@ struct SpendingTests {
     #expect(CalendarDate(year: 2026, month: 0, day: 1) == nil)
     #expect(CalendarDate(year: 2026, month: 4, day: 31) == nil)
     #expect(CalendarDate(year: 0, month: 1, day: 1) == nil)
+    // From the Gregorian calendar's first whole year to the last four-digit one.
+    #expect(CalendarDate(year: 1583, month: 1, day: 1) != nil)
+    #expect(CalendarDate(year: 1582, month: 12, day: 31) == nil)
+    #expect(CalendarDate(year: 1582, month: 10, day: 10) == nil)
+    #expect(CalendarDate(year: 1500, month: 2, day: 29) == nil)
+    #expect(CalendarDate(year: 9999, month: 12, day: 31) != nil)
+    #expect(CalendarDate(year: 10000, month: 1, day: 1) == nil)
   }
 
   @Test("The ISO form round-trips, and the parse is strict")
@@ -71,11 +78,14 @@ struct SpendingTests {
     let date = day(2026, 12, 13)
     #expect(date.isoString == "2026-12-13")
     #expect(CalendarDate(isoString: "2026-12-13") == date)
-    #expect(day(987, 1, 2).isoString == "0987-01-02")
-    #expect(CalendarDate(isoString: "0987-01-02") == day(987, 1, 2))
+    #expect(day(1600, 1, 2).isoString == "1600-01-02")
+    #expect(CalendarDate(isoString: "1600-01-02") == day(1600, 1, 2))
+    // Before 1583 there is no date to name, padded or not.
+    #expect(CalendarDate(isoString: "0987-01-02") == nil)
     for bad in [
       "2026-1-13", "2026-12-3", "26-12-13", "2026/12/13", "2026-12-13T00:00", " 2026-12-13",
       "+2026-12-13", "2026-02-30", "２０２６-12-13", "2026-١٢-13", "", "2026-12-", "2026--12-13",
+      "+026-12-13", "10000-01-01", "1582-10-10", "1500-02-29", "2026-+1-13", "2026-12-+3",
     ] {
       #expect(CalendarDate(isoString: bad) == nil, "\(bad)")
     }
@@ -87,6 +97,15 @@ struct SpendingTests {
     let lateEvening = at(2026, 12, 13, 23, 30, in: losAngeles)
     #expect(CalendarDate(containing: lateEvening, calendar: losAngeles) == day(2026, 12, 13))
     #expect(CalendarDate(containing: lateEvening, calendar: utc) == day(2026, 12, 14))
+    // An instant outside the years a date may name has no date, rather than
+    // one the other initializers would refuse.
+    // Foundation counts years before the common era upward, so 2026 BC comes
+    // through as year 2026 unless its era is read.
+    let longAgo = utc.date(from: DateComponents(era: 0, year: 2026, month: 3, day: 15, hour: 12))!
+    #expect(CalendarDate(containing: longAgo, calendar: utc) == nil)
+    let farFuture = utc.date(from: DateComponents(year: 12026, month: 1, day: 1, hour: 12))!
+    #expect(CalendarDate(containing: farFuture, calendar: utc) == nil)
+    #expect(CalendarDate(containing: at(1583, 1, 1, in: utc), calendar: utc) == day(1583, 1, 1))
   }
 
   @Test("A date is named in ISO terms whatever calendar the reader uses")
@@ -95,7 +114,7 @@ struct SpendingTests {
       var cal = Calendar(identifier: identifier)
       cal.timeZone = TimeZone(secondsFromGMT: 0)!
       let noon = at(2026, 12, 13, 12, in: utc)
-      let date = CalendarDate(containing: noon, calendar: cal)
+      let date = try #require(CalendarDate(containing: noon, calendar: cal))
       #expect(date == day(2026, 12, 13), "\(identifier)")
       let key = try #require(date.dayKey(in: cal))
       #expect(key == cal.startOfDay(for: noon), "\(identifier)")
@@ -105,8 +124,8 @@ struct SpendingTests {
   @Test("A date's key is the day walk's key, on a day whose midnight does not exist too")
   func dayKeyMatchesTheWalk() throws {
     // Santiago, 2026-09-06: the clocks skip from 00:00 to 01:00, so the day's
-    // start is 01:00. A key built from the date's midnight would land on the
-    // day before.
+    // start is 01:00. The key is built from noon, which no zone skips, so it
+    // does not depend on how a skipped midnight is resolved.
     let santiago = zoned("America/Santiago")
     let keys = TrendSummary.dayKeys(
       from: at(2026, 9, 4, in: santiago), through: at(2026, 9, 8, in: santiago), calendar: santiago)
@@ -117,7 +136,36 @@ struct SpendingTests {
     #expect(santiago.component(.day, from: transition) == 6)
     // And the date an instant on the transition day names files back onto it.
     let earlyMorning = at(2026, 9, 6, 1, 30, in: santiago)
-    #expect(CalendarDate(containing: earlyMorning, calendar: santiago).dayKey(in: santiago) == transition)
+    #expect(CalendarDate(containing: earlyMorning, calendar: santiago)?.dayKey(in: santiago) == transition)
+  }
+
+  @Test("A date's key is the walk's key in every zone, from twelve hours behind UTC to fourteen ahead")
+  func dayKeyInEveryZone() throws {
+    let zones = [
+      "Etc/GMT+12", "Pacific/Pago_Pago", "Pacific/Honolulu", "America/Santiago", "America/Havana",
+      "America/New_York", "UTC", "Africa/Cairo", "Asia/Beirut", "Asia/Kolkata", "Asia/Kathmandu",
+      "Australia/Lord_Howe", "Pacific/Auckland", "Pacific/Chatham", "Pacific/Apia", "Pacific/Kiritimati",
+    ]
+    // Ordinary days and the year's clock changes in the zones above.
+    let dates = [
+      day(2026, 1, 15), day(2026, 3, 8), day(2026, 4, 5), day(2026, 9, 6), day(2026, 9, 27),
+      day(2026, 10, 4), day(2026, 11, 1), day(2026, 12, 13),
+    ]
+    for identifier in zones {
+      let cal = zoned(identifier)
+      for date in dates {
+        let noon = at(date.year, date.month, date.day, 12, in: cal)
+        let walk = TrendSummary.dayKeys(
+          from: noon.addingTimeInterval(-2 * 86_400), through: noon.addingTimeInterval(2 * 86_400), calendar: cal)
+        let expected = walk.first { key in
+          let parts = cal.dateComponents([.year, .month, .day], from: key)
+          return parts.year == date.year && parts.month == date.month && parts.day == date.day
+        }
+        let key = try #require(date.dayKey(in: cal), "\(identifier) \(date.isoString)")
+        #expect(key == expected, "\(identifier) \(date.isoString)")
+        #expect(CalendarDate(containing: key, calendar: cal) == date, "\(identifier) \(date.isoString)")
+      }
+    }
   }
 
   @Test("A date stays on its day when the reader changes zone")
@@ -170,7 +218,7 @@ struct SpendingTests {
     #expect(money(12_345, "KWD", scale: 3).value == fils)
   }
 
-  @Test("A currency's minor unit is ISO 4217's, whatever the reader's locale")
+  @Test("A new amount takes the digits its currency is shown with, whatever the reader's locale")
   func currencyDigits() {
     #expect(CurrencyDigits.digits(for: "USD") == 2)
     #expect(CurrencyDigits.digits(for: "EUR") == 2)
@@ -180,6 +228,10 @@ struct SpendingTests {
     #expect(CurrencyDigits.digits(for: "ISK") == 0)
     #expect(CurrencyDigits.digits(for: "KWD") == 3)
     #expect(CurrencyDigits.digits(for: "jpy") == 0)
+    // A code that is not three letters has no digits rather than a guess.
+    #expect(CurrencyDigits.digits(for: "US") == nil)
+    #expect(CurrencyDigits.digits(for: "") == nil)
+    #expect(CurrencyDigits.digits(for: "U$D") == nil)
   }
 
   // MARK: - Totals
@@ -208,7 +260,8 @@ struct SpendingTests {
     let usd: Decimal = dec("42.00")
     let eur: Decimal = dec("10.00")
     let jpy: Decimal = dec("1500")
-    #expect(totals.map(\.total) == [eur, jpy, usd])
+    let byCode: [Decimal] = [eur, jpy, usd]
+    #expect(totals.map(\.total) == byCode)
     #expect(totals.map(\.entryCount) == [1, 1, 2])
   }
 
@@ -338,7 +391,7 @@ struct SpendingTests {
       range: .week, endingOn: end, calendar: santiago)
     let total: Decimal = dec("2000")
     #expect(fold.totals.map(\.total) == [total])
-    let bars = fold.bars(currencyCode: "CLP", calendar: santiago)
+    let bars = fold.bars(currencyCode: "CLP")
     #expect(bars.count == 7)
     let transition = try #require(day(2026, 9, 6).dayKey(in: santiago))
     let twelveHundred: Decimal = dec("1200")
@@ -354,7 +407,7 @@ struct SpendingTests {
       record(day(2026, 6, 2), 1000, code: "GBP"),
     ]
     let fold = SpendingSummary.fold(records, range: .year, endingOn: today, calendar: utc)
-    let bars = fold.bars(currencyCode: "USD", calendar: utc)
+    let bars = fold.bars(currencyCode: "USD")
     #expect(bars.count == 12)
     #expect(bars.map(\.start) == TrendSummary.bucketStarts(range: .year, endingOn: today, calendar: utc))
     let march: Decimal = dec("56.00")
@@ -362,25 +415,69 @@ struct SpendingTests {
     let december: Decimal = dec("6.20")
     #expect(bars.map(\.total) == [nil, nil, march, nil, nil, june, nil, nil, nil, nil, nil, december])
     // The pound's month is the pound's alone.
-    let pounds = fold.bars(currencyCode: "GBP", calendar: utc)
+    let pounds = fold.bars(currencyCode: "GBP")
     let tenPounds: Decimal = dec("10.00")
     #expect(pounds.compactMap(\.total) == [tenPounds])
-    #expect(fold.bars(currencyCode: "EUR", calendar: utc).allSatisfy { $0.total == nil })
-    #expect(fold.bars(currencyCode: "nope", calendar: utc).isEmpty)
+    #expect(fold.bars(currencyCode: "EUR").allSatisfy { $0.total == nil })
+    #expect(fold.bars(currencyCode: "nope").isEmpty)
+    #expect(fold.bars(currencyCode: "usd") == bars)
+  }
+
+  @Test("A bar holds only the window's entries: not one before the range in its first week, nor one after today")
+  func barsHoldOnlyTheWindow() throws {
+    // Year runs from Thursday 1 January 2026, so its first weekly bar is the
+    // week of Sunday 28 December 2025, and an entry on the 29th shares it.
+    let records = [
+      record(day(2026, 1, 1), 300), record(day(2025, 12, 29), 5000),
+      record(day(2026, 12, 12), 100), record(day(2026, 12, 20), 6900),
+    ]
+    let fold = SpendingSummary.fold(records, range: .year, endingOn: today, calendar: utc)
+    let total: Decimal = dec("4.00")
+    #expect(fold.totals.map(\.total) == [total])
+    let firstWeek = try #require(fold.bars(currencyCode: "USD", grain: .week).first)
+    #expect(firstWeek.start == at(2025, 12, 28, 0, in: utc))
+    let three: Decimal = dec("3.00")
+    #expect(firstWeek.total == three)
+    let december: Decimal = dec("1.00")
+    #expect(fold.bars(currencyCode: "USD").last?.total == december)
+  }
+
+  @Test("A fold far from UTC cuts its window, keys its bars and counts its days in its own zone")
+  func farZones() throws {
+    for identifier in ["Pacific/Pago_Pago", "Pacific/Kiritimati", "Pacific/Auckland"] {
+      let cal = zoned(identifier)
+      let end = at(2026, 12, 13, 18, in: cal)
+      let fold = SpendingSummary.fold(
+        [record(day(2026, 11, 3), 2400), record(day(2026, 12, 13), 600)],
+        range: .quarter, endingOn: end, calendar: cal)
+      #expect(fold.window.isClipped, "\(identifier)")
+      let first = try #require(fold.window.firstDay)
+      #expect(CalendarDate(containing: first, calendar: cal) == day(2026, 11, 3), "\(identifier)")
+      let last = try #require(fold.window.days.last)
+      #expect(CalendarDate(containing: last, calendar: cal) == day(2026, 12, 13), "\(identifier)")
+      let thirty: Decimal = dec("30.00")
+      #expect(fold.totals.map(\.total) == [thirty], "\(identifier)")
+      let todayKey = try #require(day(2026, 12, 13).dayKey(in: cal))
+      let six: Decimal = dec("6.00")
+      let daily = fold.bars(currencyCode: "USD", grain: .day)
+      #expect(daily.first { $0.start == todayKey }?.total == six, "\(identifier)")
+      let onToday = SpendingSummary.totals(of: [record(day(2026, 12, 13), 600)], on: [todayKey], calendar: cal)
+      #expect(onToday.map(\.total) == [six], "\(identifier)")
+    }
   }
 
   @Test("The bars follow the grain the reader picks, as the drink chart's do")
   func barsFollowTheGrain() {
     let records = [record(day(2026, 12, 1), 1000), record(day(2026, 12, 2), 500), record(day(2026, 12, 9), 700)]
     let fold = SpendingSummary.fold(records, range: .year, endingOn: today, calendar: utc)
-    let weekly = fold.bars(currencyCode: "USD", grain: .week, calendar: utc)
+    let weekly = fold.bars(currencyCode: "USD", grain: .week)
     #expect(weekly.map(\.start) == TrendSummary.bucketStarts(range: .year, grain: .week, endingOn: today, calendar: utc))
     // 1 and 2 December share the week of Sunday 29 November; 9 December is
     // the next week's.
     let firstWeek: Decimal = dec("15.00")
     let secondWeek: Decimal = dec("7.00")
     #expect(weekly.compactMap(\.total) == [firstWeek, secondWeek])
-    let daily = fold.bars(currencyCode: "USD", grain: .day, calendar: utc)
+    let daily = fold.bars(currencyCode: "USD", grain: .day)
     #expect(daily.count == TrendSummary.bucketStarts(range: .year, grain: .day, endingOn: today, calendar: utc).count)
     #expect(daily.compactMap(\.total).count == 3)
   }
@@ -399,13 +496,16 @@ struct SpendingTests {
     #expect(AmountParser.minorUnits(from: "1500", decimalSeparator: ".", scale: 0) == 1500)
     #expect(AmountParser.minorUnits(from: "12.345", decimalSeparator: ".", scale: 3) == 12_345)
     #expect(AmountParser.minorUnits(from: "0", decimalSeparator: ".", scale: 2) == 0)
+    #expect(AmountParser.minorUnits(from: "12.50\n", decimalSeparator: ".", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "\t12.50", decimalSeparator: ".", scale: 2) == 1250)
   }
 
   @Test("The other separator, grouping, signs, symbols and extra digits are refused, never guessed")
   func parseRefuses() {
     for bad in [
       "12,50", "1,250.00", "12.505", "12.5.0", "-12", "+12", "$12", "12 50", "", ".", "12e2",
-      "½", "1²", "12\u{2009}50", "∞",
+      "½", "1²", "12\u{2009}50", "∞", "12\u{FF0E}50", "12.500", "1\u{00A0}250", "1\u{202F}250", "1'250",
+      "\u{0661}\u{066C}\u{0662}\u{0665}\u{0660}\u{066B}\u{0660}\u{0660}",
     ] {
       #expect(AmountParser.minorUnits(from: bad, decimalSeparator: ".", scale: 2) == nil, "\(bad)")
     }
@@ -419,6 +519,7 @@ struct SpendingTests {
     #expect(AmountParser.minorUnits(from: "1500\u{066B}0", decimalSeparator: ".", scale: 0) == nil)
     #expect(AmountParser.minorUnits(from: "12.3456", decimalSeparator: ".", scale: 3) == nil)
     #expect(AmountParser.minorUnits(from: "12", decimalSeparator: ".", scale: 5) == nil)
+    #expect(AmountParser.minorUnits(from: "12", decimalSeparator: ".", scale: -1) == nil)
   }
 
   @Test("Digits of any script are read, and the Arabic decimal separator beside the locale's own")
