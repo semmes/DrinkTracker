@@ -6962,7 +6962,12 @@ Open items for v1.2:
     off, pixel-identical to Phase 2's build** on the same store (Today, History, Trends;
     the calendar within 2 levels). Rendering found and fixed six faults, listed in the
     plan's Phase 3 note.
+  - **Phase 4's release text is drafted on its own draft PR**, stacked on Phase 3's,
+    because merging publishes the website's policy and support page: the policy's three
+    copies dated December 14, the support page's question, What's New (1.8), the
+    reviewer notes (1.8), the 1.8 spec's claims table, and the listing's "For 1.8
+    specifically" (CloudKit deploy first). `check_published_build.py` counts 23 questions.
   - **Open, the owner's:** another currency for a purchase abroad, and quick amounts for a
-    currency like yen; Phase 4's release text; the CloudKit deploy (the bullet before).
+    currency like yen; the release text; the CloudKit deploy (the bullet before).
   - **Not verified:** a failed spending read on screen, the share sheet, VoiceOver,
     hardware.

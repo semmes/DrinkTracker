@@ -3174,3 +3174,25 @@ with another period or another person, no exclamation mark and no em dash in a s
   no line claims more than was written down. Pass.
 - **The calendar:** the Month and Year cards' "Spending recorded" line, one per currency,
   and "Spending couldn't be read." when that read fails. Never on a share image. Pass.
+
+## 2026-12-13 — Spending's release text (the plan's Phase 4), a draft for the owner
+
+- **The privacy policy**, both in-repo copies dated December 14, 2026 (the mirror publishes
+  the third on merge): "What Tallyist stores" gains "Spending you record, if you turn on
+  Track spending: each amount, its currency, the day it belongs to, Out or Home if you
+  choose one, and when you entered it." Every stored fact is named, `recordedAt` included,
+  so the claim can be checked against the model. "Export and sharing" now says the export
+  is CSV files, one for drinks and no-alcohol days and a second for spending. No em dash
+  in the new sentences; the older ones around them keep theirs. Pass.
+- **The support page:** "How do I record what I spend on drinks?", answered "From version
+  1.8, …" until 1.8 is live, with "The Android app does not record spending." behind the
+  website's Android switch. It names where each add is, says currencies are never added
+  or converted, and that off keeps what was recorded. No advice about spending less. Pass.
+- **What's New (1.8)**, two lines for the owner to paste or rewrite: "Track what you
+  spend on drinks, if you want to: turn it on in Settings, then add an amount from Today,
+  History or the calendar." and "Trends and the calendar show what you recorded, month by
+  month and year by year." "If you want to" says it is optional; nothing promises to help
+  anyone spend less. Pass.
+- **Reviewer notes (1.8)**: for App Review, never shown in the app. Says what spending is
+  not (a budget, money saved, a cost per drink) and that currencies are never converted,
+  so no network is needed. Pass.

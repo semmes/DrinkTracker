@@ -668,8 +668,16 @@ the amount exactly as stored, never localized, oldest first (four tier-1 tests);
 `LogExportFile` takes a kind, since one share takes items of one type, and each kind
 stages in its own folder; Settings shares both while any spending exists, switch on or off,
 and its footnote says so. Checked through the real `Transferable` path on the simulator:
-both files written, both staging folders still there after both exports. The rest of this
-phase is the release text below.
+both files written, both staging folders still there after both exports.
+
+**The release text is drafted (2026-12-13, overnight), on its own draft PR for the owner's
+review**, since merging publishes the website's policy and support page at once: the
+policy's three copies (December 14, 2026: a line in "What Tallyist stores" naming every
+stored fact, and the export's second file), the support page's question (with "From
+version 1.8" until it is live, and Android's no), What's New (1.8), the reviewer notes
+(1.8), the 1.8 spec's claims table and App Privacy reasoning (still Data Not Collected),
+and the listing's "For 1.8 specifically", CloudKit deploy first. Left: the owner's
+review, the deploy, and the TestFlight pass on Production.
 
 The second CSV file and its footnote, the privacy policy's three copies ("What Tallyist
 stores" gains a line, which names the tag; the date in all three), the support page,

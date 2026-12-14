@@ -28,7 +28,10 @@ struct PrivacyPolicyView: View {
           """
           The drinks you log — type, size, strength, when, and the region you \
           logged each one under. Days recorded as alcohol-free — by you, or by \
-          another app that recorded zero drinks in Apple Health. Your settings, \
+          another app that recorded zero drinks in Apple Health. Spending you \
+          record, if you turn on Track spending: each amount, its currency, the \
+          day it belongs to, Out or Home if you choose one, and when you entered \
+          it. Your settings, \
           such as which region's standard-drink definition your totals use. A short \
           diagnostic record, such as when your log last synced, when a widget last \
           logged a drink, and when the app last read from Apple Health. It holds \
@@ -89,11 +92,12 @@ struct PrivacyPolicyView: View {
           can add one to your log; removing a drink needs it unlocked.
 
           Export and sharing: Settings → Export log turns your whole record \
-          into a CSV file, and the calendar can render a month or a year as \
-          an image. Both are created on your device, only when you ask, and \
-          go only where you send them through the system share sheet. The \
-          app keeps no copy, adds no identifier, and does not record whether \
-          or where you shared anything.
+          into CSV files: one for your drinks and no-alcohol days, and a \
+          second for any spending you recorded. The calendar can render a \
+          month or a year as an image. All of them are created on your \
+          device, only when you ask, and go only where you send them through \
+          the system share sheet. The app keeps no copy, adds no identifier, \
+          and does not record whether or where you shared anything.
           """
         )
 
@@ -158,7 +162,7 @@ struct PrivacyPolicyView: View {
         VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
           Link("Read this policy online", destination: Self.hostedURL)
             .font(.body)
-          Text("Last updated December 10, 2026.")
+          Text("Last updated December 14, 2026.")
             .font(.caption)
             .foregroundStyle(.secondaryInk)
         }

@@ -65,6 +65,20 @@ where nothing was recorded.
 
 ## App Review consistency
 
-The 1.7 spec's claims hold until spending's surfaces land. Phase 4 adds the claims table:
-the privacy policy's new line, App Privacy (still Data Not Collected), the reviewer notes
-and What's New.
+The 1.7 spec's claims hold, with spending's added. Drafted 2026-12-13 with Phase 4's text,
+for the owner's review; each claim, where it is said, and where it is true:
+
+| Claim | Said in | True because |
+|---|---|---|
+| Spending is off by default, and off the app is exactly as before | Reviewer notes; the policy ("if you turn on Track spending") | `AppSettings.tracksSpending` defaults to false; with it off, Phase 3's renders are pixel-identical to Phase 2's build (the plan's Phase 3 note) |
+| An entry is an amount, its currency, the day, Out or Home if chosen, and when it was entered | The policy's "What Tallyist stores" | `SpendingEntry`'s seven stored properties (`Shared/DrinkEntry.swift`), pinned by `SchemaMigrationTests` |
+| No note, no location, no receipt photo | Reviewer notes | The model has no such field; Out and Home are the reader's word, never inferred (ADR-0068) |
+| Never a budget, money saved, or a cost per drink; no colour or comparison on an amount | Reviewer notes | ADR-0066; no figure is computed against a target or another period; the bars take `secondaryInk` |
+| Currencies are never converted or added together, so no network | Reviewer notes; the support page | `SpendingSummary.totals` is per currency (ADR-0067); the app has no networking code of its own |
+| Stored on the device and in the reader's own private iCloud, like the drink log | Reviewer notes; the policy | Spending entries live in the same store, mirrored by the same container |
+| The export carries spending as a second CSV file | The policy; the support page; Settings' footnote | `SpendingExport` and `LogExportFile`'s spending kind (`Settings/LogExportFile.swift`) |
+
+**App Privacy stays Data Not Collected.** Spending is user content kept on the device and
+in the reader's own private iCloud database. The developer receives nothing: there is no
+server, no analytics and no network request of the app's own, so nothing about it is
+"collected" in Apple's sense, any more than the drink log is.

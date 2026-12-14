@@ -141,6 +141,11 @@ For the Android app, give your phone model and Android version instead.{% endif 
 <p>{% if state < 2 %}From version 1.5, {% endif %}Trends can show four figures from Apple Health beside your log: resting heart rate, sleep, heart rate variability, and wrist temperature, each as your own average on nights you logged drinks and on nights you recorded as no alcohol. They are off until you turn them on in Settings → Apple Health on Trends, or from a card on Trends that asks once. An Apple Watch records them, so without one Health may have none and Trends shows nothing. Tallyist reads them on your device when Trends shows them and never stores them. Turn a switch off any time, or remove access in the Health app under Sharing → Apps → Tallyist.</p>
 </details>
 
+<details>
+<summary>How do I record what I spend on drinks?</summary>
+<p>From version 1.8, turn on Settings → Spending → Track spending. Add spending on Today, in History's plus, or on a day in the Calendar records an amount in your phone's currency, the day it belongs to, and, if you want, Out or Home. Trends shows what you recorded over the range you pick, and the calendar's month and year cards show their totals. Amounts in different currencies are never added together or converted. Turning the switch off hides spending again and keeps what you recorded, and Export log includes it as a second file.{% if android %} The Android app does not record spending.{% endif %}</p>
+</details>
+
 ## Documents
 
 - [Privacy Policy]({{ site.baseurl }}/privacy/)
