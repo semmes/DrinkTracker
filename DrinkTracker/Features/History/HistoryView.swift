@@ -13,13 +13,54 @@ struct HistoryView: View {
   @Environment(\.modelContext) private var context
 
   @Query(sort: \DrinkEntry.loggedAt, order: .reverse) private var entries: [DrinkEntry]
+  /// Every spending entry, newest day first and newest recorded first within
+  /// it (ADR-0066), shown among each day's drinks while Track spending is on.
+  @Query(sort: [
+    SortDescriptor(\SpendingEntry.date, order: .reverse),
+    SortDescriptor(\SpendingEntry.recordedAt, order: .reverse),
+  ])
+  private var spendingEntries: [SpendingEntry]
 
   @State private var draft: DrinkDraft?
   @State private var adopting: LoggedDrink?
   @State private var deletion = DeletionCoordinator()
+  @State private var spendingRequest: SpendingSheetRequest?
+  @State private var spendingRemoval = SpendingRemoval()
 
   private var groups: [DayGroup] {
     TrendSummary.groupedByDay(entries.loggedDrinks)
+  }
+
+  /// One day of History: its drinks, if it has any, then its spending (the
+  /// design's History, rows among the drinks, picked 2026-12-13). A day with
+  /// spending and no drinks is a day too; its heading prints no drink figure,
+  /// since no drinks logged is not none drunk.
+  private struct HistoryDay: Identifiable {
+    let day: Date
+    let drinks: DayGroup?
+    let spending: [SpendingRecord]
+    var id: Date { day }
+  }
+
+  private var days: [HistoryDay] {
+    let drinkGroups = groups
+    guard settings.tracksSpending else {
+      return drinkGroups.map { HistoryDay(day: $0.day, drinks: $0, spending: []) }
+    }
+    let calendar = Calendar.current
+    var spendingByDay: [Date: [SpendingRecord]] = [:]
+    for record in spendingEntries.compactMap(\.record) {
+      guard let key = record.date.dayKey(in: calendar) else { continue }
+      spendingByDay[key, default: []].append(record)
+    }
+    var byDay: [Date: HistoryDay] = [:]
+    for group in drinkGroups {
+      byDay[group.day] = HistoryDay(day: group.day, drinks: group, spending: spendingByDay[group.day] ?? [])
+    }
+    for (day, records) in spendingByDay where byDay[day] == nil {
+      byDay[day] = HistoryDay(day: day, drinks: nil, spending: records)
+    }
+    return byDay.values.sorted { $0.day > $1.day }
   }
 
   /// Whether the log's last read failed. A failed first fetch hands back no
@@ -28,7 +69,11 @@ struct HistoryView: View {
   /// first, then `fetchError` (`TodayView.isTodayUnreadable` has why).
   private var isLogUnreadable: Bool {
     _ = entries
+    _ = spendingEntries
+    // Spending's read counts only while its rows are shown: off, nothing on
+    // this screen draws from it.
     return _entries.fetchError != nil
+      || (settings.tracksSpending && _spendingEntries.fetchError != nil)
   }
 
   var body: some View {
@@ -37,7 +82,7 @@ struct HistoryView: View {
     Group {
       if isUnreadable {
         UnreadableLogView()
-      } else if groups.isEmpty {
+      } else if days.isEmpty {
         emptyState
       } else {
         list
@@ -50,25 +95,68 @@ struct HistoryView: View {
       // that writes to it then, as Today does not.
       if !isUnreadable {
         ToolbarItem(placement: .topBarTrailing) {
-          Button {
-            // Opens at the current time; the sheet's time control moves it back.
-            draft = DrinkDraft(type: .beer)
-          } label: {
-            Image(systemName: "plus")
+          if settings.tracksSpending {
+            // ＋ becomes a menu of the two adds while Track spending is on
+            // (the design's History, 2026-12-13).
+            Menu {
+              Button {
+                draft = DrinkDraft(type: .beer)
+              } label: {
+                Label("Add a drink", image: DrinkType.Symbol.beer)
+              }
+              Button {
+                if let today = CalendarDate(containing: Date(), calendar: .current) {
+                  spendingRequest = .new(today)
+                }
+              } label: {
+                Label("Add spending", image: SpendingGlyph.spending)
+              }
+            } label: {
+              Image(systemName: "plus")
+            }
+            .accessibilityLabel("Add")
+          } else {
+            Button {
+              // Opens at the current time; the sheet's time control moves it back.
+              draft = DrinkDraft(type: .beer)
+            } label: {
+              Image(systemName: "plus")
+            }
+            .accessibilityLabel("Add a drink")
           }
-          .accessibilityLabel("Add a drink")
         }
       }
     }
     .safeAreaInset(edge: .bottom) {
-      if let drink = deletion.recentlyDeleted, !isUnreadable {
-        UndoDeleteBar(drink: drink) {
-          Task { await deletion.undo(using: store) }
+      if !isUnreadable {
+        VStack(spacing: GlassTokens.Spacing.tight) {
+          if let removed = spendingRemoval.recentlyRemoved {
+            UndoSpendingBar(removed: removed) {
+              spendingRemoval.undo(using: DrinkRepository(context: context))
+            }
+            .screenMargin()
+          }
+          if let drink = deletion.recentlyDeleted {
+            UndoDeleteBar(drink: drink) {
+              Task { await deletion.undo(using: store) }
+            }
+          }
         }
         .padding(.bottom, GlassTokens.Spacing.tight)
       }
     }
     .animation(.smooth(duration: 0.25), value: deletion.recentlyDeleted)
+    .animation(.smooth(duration: 0.25), value: spendingRemoval.recentlyRemoved)
+    .sheet(item: $spendingRequest) { request in
+      switch request {
+      case .new(let date):
+        SpendingSheet(newOn: date)
+      case .edit(let record):
+        SpendingSheet(editing: record, onRemove: { removed in
+          spendingRemoval.remove(removed.id, using: DrinkRepository(context: context))
+        })
+      }
+    }
     .sheet(item: $draft) { current in
       DrinkDetailSheet(draft: current, showsTimeControl: true) { _ in
         draft = nil
@@ -93,9 +181,9 @@ struct HistoryView: View {
 
   private var list: some View {
     List {
-      ForEach(groups) { group in
+      ForEach(days) { day in
         Section {
-          ForEach(group.drinks) { drink in
+          ForEach(day.drinks?.drinks ?? []) { drink in
             // Imported Health entries are read-only mirrors: no edit (there is
             // no size or strength to correct) and no remove (delete it in the
             // app that logged it, and the mirror follows) — ADR-0014. The one
@@ -143,24 +231,49 @@ struct HistoryView: View {
                 }
             }
           }
+          // The day's spending, after its drinks, newest recorded first.
+          ForEach(day.spending) { record in
+            SpendingRow(record: record, style: .history)
+              .contentShape(.rect)
+              .onTapGesture { spendingRequest = .edit(record) }
+              .swipeActions(edge: .trailing) {
+                Button(role: .destructive) {
+                  spendingRemoval.remove(record.id, using: DrinkRepository(context: context))
+                } label: {
+                  Label("Remove", systemImage: "trash")
+                }
+              }
+              .swipeActions(edge: .leading) {
+                Button {
+                  spendingRequest = .edit(record)
+                } label: {
+                  Label("Edit", systemImage: "pencil")
+                }
+                .tint(.accentColor)
+              }
+          }
         } header: {
-          header(for: group)
+          header(for: day)
         }
       }
     }
     .listStyle(.insetGrouped)
     // Rebuilt from the data after a removal that wrote nothing, whose swipe
     // had already animated its row away (`DeletionCoordinator.failedRemovals`).
-    .id(deletion.failedRemovals)
+    .id(deletion.failedRemovals + spendingRemoval.failedRemovals)
     .scrollContentBackground(.hidden)
   }
 
-  private func header(for group: DayGroup) -> some View {
+  private func header(for day: HistoryDay) -> some View {
     HStack {
-      Text(group.day.formatted(.dateTime.weekday(.wide).month().day()))
+      Text(day.day.formatted(.dateTime.weekday(.wide).month().day()))
       Spacer()
-      Text(StandardDrink.formatted(group.total(in: settings.effectiveRegion)))
-        .monospacedDigit()
+      // The day's drink figure, only where it has drinks: a day with only
+      // spending prints none, never a 0.
+      if let group = day.drinks {
+        Text(StandardDrink.formatted(group.total(in: settings.effectiveRegion)))
+          .monospacedDigit()
+      }
     }
     .font(.caption)
     .foregroundStyle(.secondaryInk)

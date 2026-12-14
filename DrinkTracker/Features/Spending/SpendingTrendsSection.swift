@@ -1,0 +1,272 @@
+import Charts
+import ComponentsKit
+import DrinkTrackerCore
+import SwiftData
+import SwiftUI
+
+/// Spending on Trends (ADR-0066, the design's Trends with bars by month,
+/// picked 2026-12-13): one card for the range picked, over ADR-0058's window
+/// cut at spending's own first entry, so a reader who started mid-quarter
+/// reads "Since Nov 3".
+///
+/// For each currency, the reader's own first: its total and how many entries
+/// made it, bars at the chart's grain, and the split by place with untagged
+/// money its own line. Never a sum across currencies (ADR-0067), never a $0
+/// where nothing was recorded (a bar with nothing is not drawn, a place with
+/// nothing has no line), and no colour: the bars are a neutral ink.
+///
+/// Its own query, so the drink figures' snapshot does not change; drawn only
+/// while Track spending is on (the caller decides that).
+struct SpendingTrendsSection: View {
+  let range: TrendRange
+  let grain: TrendGrain
+  let today: Date
+  let calendar: Calendar
+  /// The drink chart's own x-axis dates at Month and Year, so both charts name
+  /// the same days.
+  let monthAxisDates: [Date]
+  let yearAxisDates: [Date]
+
+  @Query private var entries: [SpendingEntry]
+
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+  init(
+    range: TrendRange,
+    grain: TrendGrain,
+    today: Date,
+    calendar: Calendar,
+    monthAxisDates: [Date],
+    yearAxisDates: [Date]
+  ) {
+    self.range = range
+    self.grain = grain
+    self.today = today
+    self.calendar = calendar
+    self.monthAxisDates = monthAxisDates
+    self.yearAxisDates = yearAxisDates
+  }
+
+  var body: some View {
+    // Value first, then the error (`TodayView.isTodayUnreadable` has why).
+    let rows = entries
+    let isUnreadable = _entries.fetchError != nil
+    let records = rows.compactMap(\.record)
+    let fold = SpendingSummary.fold(records, range: range, endingOn: today, calendar: calendar)
+
+    VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
+      SectionLabel("Spending")
+      SUCard(model: .glass) {
+        VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
+          titleRow(fold.window)
+          if isUnreadable {
+            Text("Spending couldn't be read.")
+              .font(.subheadline)
+              .foregroundStyle(.secondaryInk)
+              .fixedSize(horizontal: false, vertical: true)
+          } else if fold.isEmpty {
+            Text(records.isEmpty ? "No spending recorded yet." : noSpending(in: fold.window))
+              .font(.subheadline)
+              .foregroundStyle(.secondaryInk)
+              .fixedSize(horizontal: false, vertical: true)
+          } else {
+            let totals = SpendingMoney.ordered(fold.totals)
+            ForEach(Array(totals.enumerated()), id: \.element.currencyCode) { index, total in
+              if index > 0 { Divider() }
+              currencyBlock(total, fold: fold)
+            }
+            if totals.count > 1 {
+              Text("Each currency has its own total. Amounts are never converted.")
+                .font(.caption)
+                .foregroundStyle(.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The range changed, not the money: the figures crossfade, never roll
+        // (design-system §5).
+        .animation(.smooth(duration: 0.25), value: fold.totals)
+      }
+    }
+  }
+
+  // MARK: - Pieces
+
+  private func titleRow(_ window: TrendWindow) -> some View {
+    HStack(alignment: .firstTextBaseline) {
+      CardTitle("Spending recorded")
+      Spacer(minLength: GlassTokens.Spacing.regular)
+      PopulationReferenceCopy.spanTitle(window)
+        .font(.caption)
+        .foregroundStyle(.secondaryInk)
+    }
+  }
+
+  private func currencyBlock(_ total: SpendingTotal, fold: SpendingFold) -> some View {
+    VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
+      HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
+        Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode))
+          .font(GlassTokens.Typography.cardValue)
+          .monospacedDigit()
+          .foregroundStyle(.primary)
+          .contentTransition(.opacity)
+        Text(total.entryCount == 1 ? "1 entry" : "\(total.entryCount) entries")
+          .font(.subheadline)
+          .foregroundStyle(.secondaryInk)
+      }
+      .accessibilityElement(children: .combine)
+
+      let bars = fold.bars(currencyCode: total.currencyCode, grain: grain)
+      chart(bars, currencyCode: total.currencyCode)
+      if bars.contains(where: { $0.total == nil }) {
+        Text(noBarCaption)
+          .font(.caption)
+          .foregroundStyle(.secondaryInk)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+
+      VStack(spacing: 0) {
+        let lines = placeLines(total)
+        ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+          if index > 0 { Divider().opacity(0.7) }
+          HStack(alignment: .firstTextBaseline) {
+            Text(line.title)
+              .font(.subheadline)
+              .foregroundStyle(.primary)
+            Spacer(minLength: GlassTokens.Spacing.tight)
+            Text(verbatim: SpendingMoney.text(line.amount, currencyCode: total.currencyCode))
+              .font(GlassTokens.Typography.rowFigure)
+              .monospacedDigit()
+              .foregroundStyle(.primary)
+          }
+          .padding(.vertical, GlassTokens.Spacing.tight)
+          .accessibilityElement(children: .combine)
+        }
+      }
+    }
+  }
+
+  /// The split by place, untagged money its own line, and no line for a
+  /// place with nothing recorded (ADR-0068).
+  private func placeLines(_ total: SpendingTotal) -> [(title: LocalizedStringKey, amount: Decimal)] {
+    var lines: [(title: LocalizedStringKey, amount: Decimal)] = []
+    if let out = total.out { lines.append(("Out", out)) }
+    if let home = total.home { lines.append(("Home", home)) }
+    if let untagged = total.untagged { lines.append(("Not tagged", untagged)) }
+    return lines
+  }
+
+  private func chart(_ bars: [SpendingBar], currencyCode: String) -> some View {
+    let axisInk = Color.chartAxisInk(colorScheme, contrast: colorSchemeContrast)
+    let drawn = bars.compactMap { bar in bar.total.map { (start: bar.start, value: Self.double($0)) } }
+    return Chart {
+      ForEach(drawn, id: \.start) { bar in
+        BarMark(
+          x: .value("Period", bar.start, unit: grain.component),
+          y: .value("Spent", bar.value)
+        )
+        // A neutral ink: money never gets a colour (ADR-0066).
+        .foregroundStyle(Color.secondaryInk)
+        .cornerRadius(3)
+      }
+    }
+    .chartXScale(domain: domain(bars))
+    .chartYAxis {
+      AxisMarks(position: .trailing) { value in
+        AxisValueLabel {
+          if let amount = value.as(Double.self) {
+            Text(verbatim: Decimal(amount).formatted(
+              .currency(code: currencyCode).precision(.fractionLength(0))))
+          }
+        }
+        .foregroundStyle(axisInk)
+        if let raw = value.as(Double.self), raw == 0 { AxisGridLine() }
+      }
+    }
+    .chartXAxis {
+      switch range {
+      case .week:
+        AxisMarks(values: .stride(by: .day, count: 1)) { _ in
+          AxisValueLabel(format: .dateTime.weekday(.narrow), collisionResolution: .greedy)
+            .foregroundStyle(axisInk)
+        }
+      case .month:
+        AxisMarks(values: monthAxisDates) { _ in
+          AxisValueLabel(format: .dateTime.month(.abbreviated).day(), collisionResolution: .greedy)
+            .foregroundStyle(axisInk)
+        }
+      case .quarter:
+        AxisMarks(values: .stride(by: .month, count: 1)) { _ in
+          AxisValueLabel(format: .dateTime.month(.abbreviated), collisionResolution: .greedy)
+            .foregroundStyle(axisInk)
+        }
+      case .year:
+        AxisMarks(values: yearAxisDates) { _ in
+          AxisValueLabel(format: .dateTime.month(.abbreviated), collisionResolution: .greedy)
+            .foregroundStyle(axisInk)
+        }
+      }
+    }
+    .frame(height: 140)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(chartTitle)
+    .accessibilityValue(Text(verbatim: spokenBars(bars, currencyCode: currencyCode)))
+  }
+
+  /// The whole range, empty bars included: a bar with nothing recorded is not
+  /// drawn, but its place on the axis stays, as the drink chart's does.
+  private func domain(_ bars: [SpendingBar]) -> ClosedRange<Date> {
+    guard let first = bars.first?.start, let last = bars.last?.start,
+      let end = calendar.date(byAdding: grain.component, value: 1, to: last)
+    else { return today...today }
+    return first...end
+  }
+
+  private var chartTitle: Text {
+    switch grain {
+    case .day: Text("Spending by day")
+    case .week: Text("Spending by week")
+    case .month: Text("Spending by month")
+    }
+  }
+
+  private var noBarCaption: LocalizedStringKey {
+    switch grain {
+    case .day: "No bar: nothing recorded that day."
+    case .week: "No bar: nothing recorded that week."
+    case .month: "No bar: nothing recorded that month."
+    }
+  }
+
+  /// Every drawn bar, its period and its sum; the empty ones go unsaid.
+  private func spokenBars(_ bars: [SpendingBar], currencyCode: String) -> String {
+    let format: Date.FormatStyle = switch grain {
+    case .day: .dateTime.month(.abbreviated).day()
+    case .week: .dateTime.month(.abbreviated).day()
+    case .month: .dateTime.month(.wide)
+    }
+    return bars.compactMap { bar in
+      bar.total.map { "\(bar.start.formatted(format)), \(SpendingMoney.text($0, currencyCode: currencyCode))" }
+    }
+    .joined(separator: "; ")
+  }
+
+  /// The range's absence of spending, over its own span.
+  private func noSpending(in window: TrendWindow) -> LocalizedStringKey {
+    if let since = window.sinceText {
+      return "No spending recorded since \(since)."
+    }
+    switch window.range {
+    case .week: return "No spending recorded in the last 7 days."
+    case .month: return "No spending recorded in the last 30 days."
+    case .quarter: return "No spending recorded in the last 13 weeks."
+    case .year: return "No spending recorded in the last 12 months."
+    }
+  }
+
+  private static func double(_ value: Decimal) -> Double {
+    NSDecimalNumber(decimal: value).doubleValue
+  }
+}

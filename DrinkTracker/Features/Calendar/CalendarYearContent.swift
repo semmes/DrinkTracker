@@ -22,6 +22,8 @@ struct CalendarYearContent: View {
   let year: Int
   let grids: [MonthGrid]
   let summary: RecentSummary
+  /// The year's spending for its card's line (`RecentSummaryCard.spending`).
+  let spending: [SpendingTotal]?
   let today: Date
   let isCurrentYear: Bool
   let onPreviousYear: () -> Void
@@ -72,7 +74,8 @@ struct CalendarYearContent: View {
           RecentSummaryCard(
             summary: summary,
             region: settings.effectiveRegion,
-            heading: .year(year, isClipped: summary.dayCount < yearDayCount)
+            heading: .year(year, isClipped: summary.dayCount < yearDayCount),
+            spending: spending
           )
           shareControl
         }

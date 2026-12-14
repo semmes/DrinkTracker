@@ -26,6 +26,10 @@ struct TodayView: View {
   /// `todaysEntries` cuts it down to the current calendar day.
   @Query private var recentEntries: [DrinkEntry]
   @Query private var alcoholFreeDays: [AlcoholFreeDay]
+  /// Spending dated on or after the day this view was built (ADR-0066), cut
+  /// to today by `todaysSpending` the way `todaysEntries` cuts the drinks.
+  /// Drawn only while Track spending is on.
+  @Query private var recentSpending: [SpendingEntry]
 
   /// Bumped when the calendar day changes, so `todaysEntries` re-evaluates.
   @State private var dayChanged = Date()
@@ -72,6 +76,10 @@ struct TodayView: View {
   /// the screen still shows it.
   @State private var lastLogged: LoggedDrink?
   @State private var deletion = DeletionCoordinator()
+  /// A spending entry to add from Today's "Add spending".
+  @State private var spendingRequest: SpendingSheetRequest?
+  /// The day sheet for today, which "Spent today" opens.
+  @State private var showsTodaySheet = false
 
   /// The tail of the counter's ± operations. Each new one awaits the previous,
   /// so mutations run strictly in order and each resolves its target from the
@@ -91,6 +99,23 @@ struct TodayView: View {
   init() {
     let startOfDay = Calendar.current.startOfDay(for: Date())
     _recentEntries = Query(FetchDescriptor<DrinkEntry>.since(startOfDay))
+    // The stored date is `YYYY-MM-DD`, so a string comparison is a date
+    // comparison (`DrinkRepository.spendingOrThrow(from:through:)`).
+    let since = CalendarDate(containing: Date(), calendar: .current)?.isoString ?? ""
+    _recentSpending = Query(filter: #Predicate<SpendingEntry> { $0.date >= since })
+  }
+
+  /// Today's spending, by the calendar day now, like `todaysEntries`. Empty
+  /// when the read failed: the Spent line then says nothing rather than a
+  /// figure from a read that did not answer.
+  private var todaysSpending: [SpendingRecord] {
+    _ = dayChanged
+    let entries = recentSpending
+    guard _recentSpending.fetchError == nil,
+      let today = CalendarDate(containing: Date(), calendar: .current)
+    else { return [] }
+    let key = today.isoString
+    return entries.filter { $0.date == key }.compactMap(\.record)
   }
 
   var body: some View {
@@ -133,6 +158,21 @@ struct TodayView: View {
       } onCancel: {
         adopting = nil
       }
+    }
+    .sheet(item: $spendingRequest) { request in
+      switch request {
+      case .new(let date):
+        SpendingSheet(newOn: date)
+      case .edit(let record):
+        // Today opens no entry to edit; the day sheet does. Kept so the
+        // request type stays one.
+        SpendingSheet(editing: record, onRemove: { removed in
+          _ = try? store.repository.deleteSpendingOrThrow(id: removed.id)
+        })
+      }
+    }
+    .sheet(isPresented: $showsTodaySheet) {
+      todaySheet
     }
     .task {
       runForegroundSweep()
@@ -325,13 +365,71 @@ struct TodayView: View {
 
           // The typed path has to exist on an empty day too — it is the day
           // with the least to go on. The Logged-today heading that normally
-          // carries it does not render until there is a row.
-          addDrinkTypeButton
+          // carries it does not render until there is a row. While Track
+          // spending is on it is the first of the two adds instead.
+          if settings.tracksSpending {
+            spendingAdds
+          } else {
+            addDrinkTypeButton
+          }
         }
         .padding(.top, GlassTokens.Spacing.regular)
+      } else if settings.tracksSpending {
+        spendingAdds
+          .padding(.top, GlassTokens.Spacing.tight)
       }
     }
     .frame(maxWidth: .infinity)
+  }
+
+  /// The two adds under the counter while Track spending is on, the design's
+  /// option B (approved 2026-12-13), and the quiet "Spent today" line under
+  /// them once today has an entry.
+  private var spendingAdds: some View {
+    let spent = todaysSpending
+    return VStack(spacing: 0) {
+      SpendingAddsPair(
+        onAddDrinkType: { draft = DrinkDraft.standardDrink(region: settings.effectiveRegion) },
+        onAddSpending: {
+          if let today = CalendarDate(containing: Date(), calendar: .current) {
+            spendingRequest = .new(today)
+          }
+        }
+      )
+      if !spent.isEmpty {
+        SpentTodayLine(totals: SpendingSummary.totals(of: spent)) {
+          showsTodaySheet = true
+        }
+      }
+    }
+  }
+
+  /// The day sheet for today, as the calendar opens it for any day (the
+  /// owner's answer of 2026-12-13: "Spent today" opens the day sheet). Its
+  /// counter is Today's own: the same ＋, − and Undo, so the two cannot
+  /// disagree.
+  private var todaySheet: some View {
+    DayLogSheet(
+      day: Date(),
+      existingDrinks: todaysEntries.loggedDrinks.sorted { $0.loggedAt > $1.loggedAt },
+      isMarkedAlcoholFree: isTodayMarkedAlcoholFree,
+      markerIsFromHealth: isTodayMarkedFromHealth,
+      // What ＋ would log, from the write path's own rule, as the calendar's
+      // `seedDrink(for:)` describes it for any day.
+      seed: try? store.repository.nextQuickDrink(
+        seed: settings.counterSeed, region: settings.effectiveRegion),
+      deletion: deletion,
+      onAddDrink: addOneDrink,
+      onAddStandardDrink: recordStandardDrink,
+      onRemoveMostRecent: removeMostRecent,
+      onUndoDelete: { Task { await deletion.undo(using: store) } },
+      onMarkAlcoholFree: { store.markAlcoholFree(Date()) },
+      onClearAlcoholFree: { store.unmarkAlcoholFree(Date()) },
+      onEditDrink: { drink in
+        showsTodaySheet = false
+        draft = DrinkDraft(editing: drink)
+      }
+    )
   }
 
   /// The counter when today could not be read (ADR-0004's 2026-09-16
@@ -708,8 +806,11 @@ struct TodayView: View {
       // sheet opens on an untyped standard drink, so it asks "what was it?"
       // first and only then offers size and strength — and with no time
       // control, because this is a new entry, not a retroactive one
-      // (invariant 2).
-      addDrinkTypeButton
+      // (invariant 2). While Track spending is on, it is the first of the two
+      // adds under the counter instead, so it is not here twice.
+      if !settings.tracksSpending {
+        addDrinkTypeButton
+      }
     }
   }
 

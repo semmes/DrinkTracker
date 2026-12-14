@@ -21,6 +21,9 @@ struct CalendarView: View {
 
   @Query(sort: \DrinkEntry.loggedAt, order: .reverse) private var allEntries: [DrinkEntry]
   @Query private var alcoholFreeDays: [AlcoholFreeDay]
+  /// Every spending entry, for the Month and Year cards' "Spending recorded"
+  /// line while Track spending is on (ADR-0066).
+  @Query private var spendingEntries: [SpendingEntry]
 
   /// The month shown, and in Year the month whose year is shown: one anchor,
   /// so paging a year and switching back lands on that month in the year just
@@ -239,6 +242,16 @@ struct CalendarView: View {
   /// are Trends' Month range.
   private var monthSummary: RecentSummary {
     TrendSummary.monthSummary(grid, through: today, calendar: calendar)
+  }
+
+  /// The spending over a card's own days, for its "Spending recorded" line:
+  /// empty while Track spending is off, nil when spending could not be read.
+  private func spending(on days: [CalendarDay]) -> [SpendingTotal]? {
+    guard settings.tracksSpending else { return [] }
+    let entries = spendingEntries
+    guard _spendingEntries.fetchError == nil else { return nil }
+    return SpendingSummary.totals(
+      of: entries.compactMap(\.record), on: Set(days.map(\.date)), calendar: calendar)
   }
 
   /// The year Year shows: the anchor month's.
@@ -673,7 +686,8 @@ struct CalendarView: View {
         region: settings.effectiveRegion,
         // "Clipped" is read off the data, not off the calendar: on the last
         // day of a month nothing was cut short and the plain name shows.
-        heading: .month(grid.month, isClipped: summary.dayCount < grid.days.count)
+        heading: .month(grid.month, isClipped: summary.dayCount < grid.days.count),
+        spending: spending(on: grid.days(through: today, calendar: calendar))
       )
       monthShareLink
     }
@@ -708,6 +722,7 @@ struct CalendarView: View {
   private struct YearPageData {
     let grids: [MonthGrid]
     let summary: RecentSummary
+    let spending: [SpendingTotal]?
   }
 
   private var yearPageData: YearPageData {
@@ -719,7 +734,8 @@ struct CalendarView: View {
     )
     return YearPageData(
       grids: grids,
-      summary: TrendSummary.yearSummary(grids, through: today, calendar: calendar)
+      summary: TrendSummary.yearSummary(grids, through: today, calendar: calendar),
+      spending: spending(on: grids.flatMap { $0.days(through: today, calendar: calendar) })
     )
   }
 
@@ -730,6 +746,7 @@ struct CalendarView: View {
       year: shownYear,
       grids: data.grids,
       summary: data.summary,
+      spending: data.spending,
       today: today,
       isCurrentYear: CalendarNavigation.isCurrentYear(visibleMonth, today: today, calendar: calendar),
       onPreviousYear: { shiftYear(by: -1) },
