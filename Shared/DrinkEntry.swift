@@ -108,3 +108,91 @@ final class AlcoholFreeDay {
   /// Tallyist-side removal could never propagate (ADR-0014's rule, inherited).
   var isImportedFromHealth: Bool { healthKitSampleID != nil }
 }
+
+// MARK: - Spending
+
+/// Money spent on alcohol: an amount in one currency, on a date the reader
+/// picked, with an optional place (ADR-0066, ADR-0067, ADR-0068). Schema
+/// version 3.
+///
+/// A record of its own, never part of a drink: a round, a tab, a case bought
+/// for the week and a purchase on a day recorded as no alcohol are each one
+/// entry, and saving one never clears that day's no-alcohol marker.
+///
+/// It lives in this file, beside the other two models, so that every target
+/// that opens the store compiles it: the app, the widget, the watch app, the
+/// complication and the tests. Any of them may be the first to open an
+/// upgraded store and run the migration (`SchemaVersions.swift`, step 3).
+///
+/// Shaped for CloudKit like `DrinkEntry`: a default value on every stored
+/// property and nothing `@Attribute(.unique)`. The defaults make no entry:
+/// an amount of 0 in no currency on no date reads as nothing, never as money.
+///
+/// **The stored names are the probe's.** Phase 0's item 2 sent two entries
+/// from a probe build to CloudKit Development, which created
+/// `CD_SpendingEntry` with a field for each property, and a field keeps its
+/// type once created. So every name here that the probe used keeps the
+/// probe's type: `entryID`, `recordedAt`, `amountMinorUnits`,
+/// `minorUnitScale`, `currencyCode` and `tagRawValue`. The probe stored the
+/// day as a `Date` named `spentOn`. ADR-0066 stores the date's ISO form, a
+/// string, so `date` is a new field and `spentOn` is one no build writes.
+@Model
+final class SpendingEntry {
+  var entryID: UUID = UUID()
+  /// The date the reader picked, `YYYY-MM-DD` (`CalendarDate.isoString`):
+  /// never an instant, so the entry never moves to another day when the zone
+  /// changes. Every year from 1583 to 9999 has four digits, so these strings
+  /// sort in date order.
+  var date: String = ""
+  /// When the entry was first written. It orders a day's entries and is
+  /// never shown or summed (ADR-0066); an edit keeps it.
+  var recordedAt: Date = Date()
+  /// The amount as a count of its currency's minor units, exact in iCloud
+  /// as a 64-bit integer field (ADR-0067; Phase 0, items 2 and 3).
+  var amountMinorUnits: Int64 = 0
+  /// How many decimal places those units have, as recorded: never looked up
+  /// when the amount is read (ADR-0067).
+  var minorUnitScale: Int = 0
+  var currencyCode: String = ""
+  /// The place, `SpendingPlace`'s raw value, or nil for none (ADR-0068, whose
+  /// "tag" is this field's name). Never defaulted and never inferred.
+  var tagRawValue: String?
+
+  init(_ record: SpendingRecord, recordedAt: Date = Date()) {
+    self.entryID = record.id
+    self.recordedAt = recordedAt
+    self.date = record.date.isoString
+    self.amountMinorUnits = record.amount.minorUnits
+    self.minorUnitScale = record.amount.scale
+    self.currencyCode = record.amount.currencyCode
+    self.tagRawValue = record.place?.rawValue
+  }
+
+  /// The stored facts as the domain value, or nil when they make no entry:
+  /// a date that does not exist, or an amount that is not positive, has no
+  /// scale from 0 to 4 or no three-letter code. Such a row was written by
+  /// nothing in this app; it is left out of every figure, never guessed at.
+  ///
+  /// A place this build does not know, written by a later version, reads as
+  /// none, so the amount still counts in its currency's total. ADR-0068 has
+  /// no "Other" to file it under.
+  var record: SpendingRecord? {
+    guard let day = CalendarDate(isoString: date),
+      let amount = MoneyAmount(
+        minorUnits: amountMinorUnits, scale: minorUnitScale, currencyCode: currencyCode)
+    else { return nil }
+    return SpendingRecord(
+      id: entryID, date: day, amount: amount,
+      place: tagRawValue.flatMap(SpendingPlace.init(rawValue:)))
+  }
+
+  /// Overwrites this row in place with an edited record, keeping its id and
+  /// when it was first recorded.
+  func apply(_ record: SpendingRecord) {
+    date = record.date.isoString
+    amountMinorUnits = record.amount.minorUnits
+    minorUnitScale = record.amount.scale
+    currencyCode = record.amount.currencyCode
+    tagRawValue = record.place?.rawValue
+  }
+}
