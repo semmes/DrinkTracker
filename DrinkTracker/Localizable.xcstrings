@@ -1120,6 +1120,9 @@
     "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described." : {
 
     },
+    "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described. Spending you recorded comes as a second file." : {
+
+    },
     "Saving to Health" : {
 
     },
@@ -1339,7 +1342,7 @@
     "The optional tip jar is processed entirely by Apple through your App Store account, exactly like any App Store purchase: Tallyist never sees your payment details, and Apple tells the app only that a purchase completed and, for a recurring tip, when it renews or ends, which stays on your device. Tips unlock nothing, and nothing about tipping — or not — appears in or affects your drink log. Recurring tips can be cancelled any time in your App Store subscription settings, and the app offers a local reminder a week before each renewal so you can cancel before being charged." : {
       "shouldTranslate" : false
     },
-    "The switch is for this device only. Off hides spending everywhere, Today's Add spending included. What you recorded is kept and syncs with the rest of your log." : {
+    "The switch is for this device only. Off hides spending everywhere, Today's Add spending included. What you recorded is kept, syncs with the rest of your log and is in the export." : {
 
     },
     "This day's spending couldn't be read." : {

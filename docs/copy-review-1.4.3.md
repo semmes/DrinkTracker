@@ -3136,10 +3136,14 @@ with another period or another person, no exclamation mark and no em dash in a s
 
 - **Settings:** the section "Spending", the switch "Track spending" over "What you spend on
   drinks, by day", and the footnote "The switch is for this device only. Off hides
-  spending everywhere, Today's Add spending included. What you recorded is kept and syncs
-  with the rest of your log." It says what off does and does not do, so turning it off
-  never reads as deleting. "Is in the export" from the design's draft is left out until
-  the export carries spending (Phase 4). Pass.
+  spending everywhere, Today's Add spending included. What you recorded is kept, syncs
+  with the rest of your log and is in the export." It says what off does and does not do,
+  so turning it off never reads as deleting, and the export does carry spending (its
+  second file, below). Pass.
+- **Export:** while any spending exists, Export's footnote adds "Spending you recorded
+  comes as a second file." after its three sentences, so a reader who has recorded none
+  never reads about a file they will not get. The file's header is machine-readable and
+  never localized, like the log's. Pass.
 - **Today:** "Add drink type" and "Add spending" under the counter's glyphs (option B),
   and "Spent today:" over the day's sum, one figure per currency ("$24, £10"), never
   added together. VoiceOver: "Spent today, $24", with the hint "Opens today's drinks and
