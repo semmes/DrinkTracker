@@ -28,16 +28,19 @@ import Testing
 /// ids and UTC dates.
 ///
 /// `Fixtures/v2-cloudkit-requested.sqlite` and `Fixtures/v2-no-cloudkit.sqlite`
-/// were written by `main` at c75b1a9, the last V2 commit, through V2's two
-/// rungs (`SharedModelContainer.open()`): the plan with `.automatic`, which in
-/// a process with no iCloud entitlement opens without mirroring as the
-/// extensions do, and the plan with `.none`. Each holds a beer, a wine with
+/// were written by `main` at c75b1a9, the last V2 commit, through the
+/// configurations of V2's two rungs (`SharedModelContainer.open()`): the plan
+/// with `.automatic`, which in a process with no iCloud entitlement opens
+/// without mirroring as the extensions do, and the plan with `.none`, each
+/// with `ModelContainer(for:migrationPlan:configurations:)` on a file URL
+/// rather than the App Group. Each holds a beer, a wine with
 /// its own Health sample and the UK region, a Health import counting two, a
 /// day recorded as no alcohol here and one from Health (V2's own field), with
 /// fixed ids and UTC dates, checkpointed so the file stands alone. A store a
 /// mirroring app wrote also holds the 18 tables mirroring keeps, which no
-/// test can write; spending's Phase 0 (item 5) saw those survive the V3
-/// migration on a simulator.
+/// test can write; spending's Phase 0 (item 5) saw those survive a V3
+/// migration on a simulator, with the probe's `SpendingEntry` rather than this
+/// one (adding a model migrates the same way whatever its fields).
 ///
 /// They are files rather than stores the test builds from the frozen classes
 /// because SwiftData keeps one process-wide notion of what "AlcoholFreeDay"
@@ -393,6 +396,43 @@ struct SchemaMigrationTests {
     )
     let alcoholFreeDay = try #require(entities["AlcoholFreeDay"])
     #expect(Set(alcoholFreeDay.attributes.map(\.name)) == ["day", "recordedAt"])
+  }
+
+  /// Names and optionality are pinned above; types are not, and a frozen copy
+  /// with one attribute's type changed would no longer be the shape a shipped
+  /// store holds. A model's checksum covers every attribute's name, type and
+  /// optionality, so each frozen version's must equal the one its fixtures
+  /// were stamped with by the build that wrote them, the stamp Core Data
+  /// matches a store against (the Phase 2 review, which found the fixtures,
+  /// not the pins, were what guarded the frozen types).
+  @Test("Each frozen version's model checksum is the one its fixtures were stamped with")
+  func frozenChecksumsMatchTheirFixtures() throws {
+    let cases: [(schema: any VersionedSchema.Type, fixtures: [String])] = [
+      (DrinkTrackerSchemaV1.self, ["v1-unversioned", "v1-stamped"]),
+      (DrinkTrackerSchemaV2.self, ["v2-cloudkit-requested", "v2-no-cloudkit"]),
+    ]
+    for item in cases {
+      let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: item.schema.models))
+      for name in item.fixtures {
+        let url = try copyOfFixture(name)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        // The key has no public constant; this is the name Core Data writes.
+        let stamped = metadata["NSStoreModelVersionChecksumKey"] as? String
+        #expect(stamped == model.versionChecksum, "\(name) was stamped \(stamped ?? "nothing")")
+      }
+    }
+  }
+
+  /// V3 has no fixture yet, so its checksum is pinned outright: a change to
+  /// any stored property's name, type or optionality lands here, and with it
+  /// the reminder that the six names spending's Phase 0 probe already gave
+  /// CloudKit Development keep their types (`SpendingEntry`'s comment).
+  @Test("V3's model checksum is pinned")
+  func versionThreeChecksumIsPinned() throws {
+    let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: DrinkTrackerSchemaV3.models))
+    let pinned = "GzO9JmKOPFf8ZATqr5ciCuvADQy04XNHc+H2Uw4RXJ4="
+    #expect(model.versionChecksum == pinned)
   }
 
   /// V2 is history now too, for the same reason: every store 1.2 to 1.7

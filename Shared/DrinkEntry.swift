@@ -158,14 +158,16 @@ final class SpendingEntry {
   /// "tag" is this field's name). Never defaulted and never inferred.
   var tagRawValue: String?
 
-  init(_ record: SpendingRecord, recordedAt: Date = Date()) {
+  /// `unknownPlace` puts back a place this build does not know, as removal
+  /// found it (`RemovedSpending.unknownPlace`), when the record has none.
+  init(_ record: SpendingRecord, recordedAt: Date = Date(), unknownPlace: String? = nil) {
     self.entryID = record.id
     self.recordedAt = recordedAt
     self.date = record.date.isoString
     self.amountMinorUnits = record.amount.minorUnits
     self.minorUnitScale = record.amount.scale
     self.currencyCode = record.amount.currencyCode
-    self.tagRawValue = record.place?.rawValue
+    self.tagRawValue = record.place?.rawValue ?? unknownPlace
   }
 
   /// The stored facts as the domain value, or nil when they make no entry:
@@ -186,13 +188,28 @@ final class SpendingEntry {
       place: tagRawValue.flatMap(SpendingPlace.init(rawValue:)))
   }
 
+  /// The stored place when this build does not know it, written by a later
+  /// version; nil for none and for Out or Home.
+  var unknownPlace: String? {
+    tagRawValue.flatMap { SpendingPlace(rawValue: $0) == nil ? $0 : nil }
+  }
+
   /// Overwrites this row in place with an edited record, keeping its id and
   /// when it was first recorded.
+  ///
+  /// A place this build does not know is kept when the record has none: the
+  /// sheet showed it as none, so the reader could not have cleared it, and
+  /// writing nil would erase it on every device, for good. Only Out or Home
+  /// is cleared by an edit (ADR-0068's note).
   func apply(_ record: SpendingRecord) {
     date = record.date.isoString
     amountMinorUnits = record.amount.minorUnits
     minorUnitScale = record.amount.scale
     currencyCode = record.amount.currencyCode
-    tagRawValue = record.place?.rawValue
+    if let place = record.place {
+      tagRawValue = place.rawValue
+    } else if unknownPlace == nil {
+      tagRawValue = nil
+    }
   }
 }

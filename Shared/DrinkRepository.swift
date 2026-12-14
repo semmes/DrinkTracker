@@ -634,6 +634,9 @@ struct DrinkRepository {
 struct RemovedSpending: Equatable, Sendable {
   let record: SpendingRecord
   let recordedAt: Date
+  /// A place this build does not know, written by a later version, which the
+  /// record cannot carry; Undo puts it back with the entry.
+  var unknownPlace: String? = nil
 }
 
 extension DrinkRepository {
@@ -641,17 +644,21 @@ extension DrinkRepository {
   ///
   /// An edit keeps the entry's id and when it was first recorded, so it keeps
   /// its place in the day's order; `recordedAt` is used only for a new entry.
-  /// Undo passes the removed entry's own.
+  /// Undo passes the removed entry's own, and the place a later version wrote
+  /// if it had one (`unknownPlace`). An edit keeps such a place by itself
+  /// (`SpendingEntry.apply`).
   ///
   /// **Touches nothing else.** Money spent on a day recorded as no alcohol is
   /// a fact beside the marker, not evidence against it (ADR-0066), so unlike
   /// a drink's save this clears no marker; and it moves no drink. Reads
   /// before it changes anything, and throws having changed nothing.
-  func saveSpendingOrThrow(_ record: SpendingRecord, recordedAt: Date = Date()) throws {
+  func saveSpendingOrThrow(
+    _ record: SpendingRecord, recordedAt: Date = Date(), unknownPlace: String? = nil
+  ) throws {
     if let existing = try spendingEntryOrThrow(with: record.id) {
       existing.apply(record)
     } else {
-      context.insert(SpendingEntry(record, recordedAt: recordedAt))
+      context.insert(SpendingEntry(record, recordedAt: recordedAt, unknownPlace: unknownPlace))
     }
     try commit()
   }
@@ -663,7 +670,9 @@ extension DrinkRepository {
   @discardableResult
   func deleteSpendingOrThrow(id: UUID) throws -> RemovedSpending? {
     guard let existing = try spendingEntryOrThrow(with: id) else { return nil }
-    let removed = existing.record.map { RemovedSpending(record: $0, recordedAt: existing.recordedAt) }
+    let removed = existing.record.map {
+      RemovedSpending(record: $0, recordedAt: existing.recordedAt, unknownPlace: existing.unknownPlace)
+    }
     context.delete(existing)
     try commit()
     return removed

@@ -10,6 +10,12 @@ the bullet "1.7 is submitted for review…"). `MARKETING_VERSION` is 1.8 on main
 PR's first commit. A fix that must ship in 1.7 is cut from 92ba3e4, not from `main`, and
 says so.
 
+**Going back from 1.8 is not clean** (the Phase 2 review): a 1.7 build cannot open a store
+that a 1.8 build has migrated, and falls to its in-memory rung until it is updated again.
+So test a 1.7 fix on a device or simulator that has never run a 1.8 build, or delete the
+app first, and tell a TestFlight tester not to go back to the App Store build over a 1.8
+beta.
+
 **The archive rule** (learned from 1.6): 1.8's build comes from a checkout up to date with
 `origin/main`, at or after the bump, made with Xcode 27.1 or later (ADR-0065), or from
 Xcode Cloud's build of `main` once its workflow uses that Xcode.

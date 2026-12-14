@@ -64,3 +64,8 @@ that entry as having no place: the amount still counts in its currency's total a
 the "Not tagged" line, since there is no Other to put it under. Leaving the entry out
 would make the total wrong, which is worse than a line that is briefly too broad.
 
+An edit or an Undo on such a build keeps the place it cannot read (the review before
+Phase 2 merged found the first version erased it): the sheet shows the entry as having no
+place, so the reader could not have cleared it, and writing nil would erase it on every
+device for good. Out or Home is replaced or cleared as the reader asks.
+
