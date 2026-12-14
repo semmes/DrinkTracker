@@ -31,6 +31,7 @@ struct SpendingSheet: View {
 
   @Environment(\.modelContext) private var context
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   private let currencyCode: String
   private let scale: Int
@@ -177,9 +178,11 @@ struct SpendingSheet: View {
   }
 
   private var amountChips: some View {
+    // Four across, the design's grid; two at accessibility sizes, where four
+    // cut every amount to "$…" (rendered at the largest size, 2026-12-13).
     let columns = Array(
       repeating: GridItem(.flexible(), spacing: GlassTokens.Spacing.tight),
-      count: 4
+      count: dynamicTypeSize.isAccessibilitySize ? 2 : 4
     )
     return LazyVGrid(columns: columns, spacing: GlassTokens.Spacing.tight) {
       ForEach(SpendingDefaults.quickAmounts, id: \.self) { whole in
@@ -245,12 +248,26 @@ struct SpendingSheet: View {
   private var daySection: some View {
     VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
       SectionLabel("Day")
-      DatePicker(selection: dayBinding, in: ...Date(), displayedComponents: .date) {
-        Text(relativeDay)
-          .font(.body)
+      Group {
+        if dynamicTypeSize.isAccessibilitySize {
+          // The words over the date at accessibility sizes, where the two do
+          // not share a row.
+          VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
+            Text(relativeDay)
+              .font(.body)
+            DatePicker("Day", selection: dayBinding, in: ...Date(), displayedComponents: .date)
+              .labelsHidden()
+          }
+          .padding(.vertical, GlassTokens.Spacing.tight)
+        } else {
+          DatePicker(selection: dayBinding, in: ...Date(), displayedComponents: .date) {
+            Text(relativeDay)
+              .font(.body)
+          }
+        }
       }
       .padding(.horizontal, GlassTokens.Spacing.cardPadding)
-      .frame(minHeight: GlassTokens.Layout.minimumTouchTarget + 6)
+      .frame(maxWidth: .infinity, minHeight: GlassTokens.Layout.minimumTouchTarget + 6, alignment: .leading)
       .glassSurface(cornerRadius: GlassTokens.Radius.control)
     }
   }

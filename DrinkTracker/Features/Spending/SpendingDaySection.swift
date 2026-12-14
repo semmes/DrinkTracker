@@ -15,6 +15,7 @@ struct SpendingDaySection: View {
   @Query private var entries: [SpendingEntry]
 
   @Environment(\.modelContext) private var context
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var request: SpendingSheetRequest?
   @State private var removal = SpendingRemoval()
 
@@ -44,14 +45,21 @@ struct SpendingDaySection: View {
     let records = records
 
     VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
-      HStack(alignment: .firstTextBaseline) {
+      // The heading and the day's sum on one row; stacked at accessibility
+      // sizes, where the row hyphenated "SPEND-ING" (rendered 2026-12-13).
+      let heading = dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+        : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+      heading {
         SectionLabel("Spending")
-        Spacer(minLength: GlassTokens.Spacing.tight)
+        if !dynamicTypeSize.isAccessibilitySize {
+          Spacer(minLength: GlassTokens.Spacing.tight)
+        }
         if !isUnreadable, !records.isEmpty {
           Text("\(SpendingMoney.list(SpendingSummary.totals(of: records))) recorded")
             .font(.footnote)
             .foregroundStyle(.secondaryInk)
-            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
 

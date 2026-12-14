@@ -31,6 +31,7 @@ struct SpendingTrendsSection: View {
 
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(
     range: TrendRange,
@@ -94,14 +95,27 @@ struct SpendingTrendsSection: View {
 
   // MARK: - Pieces
 
+  /// The card's title and its span, on one row or stacked where they do not
+  /// fit, as the calendar's summary card does.
   private func titleRow(_ window: TrendWindow) -> some View {
-    HStack(alignment: .firstTextBaseline) {
-      CardTitle("Spending recorded")
-      Spacer(minLength: GlassTokens.Spacing.regular)
-      PopulationReferenceCopy.spanTitle(window)
-        .font(.caption)
-        .foregroundStyle(.secondaryInk)
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline) {
+        CardTitle("Spending recorded")
+        Spacer(minLength: GlassTokens.Spacing.regular)
+        span(window)
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        CardTitle("Spending recorded")
+        span(window)
+      }
     }
+  }
+
+  private func span(_ window: TrendWindow) -> some View {
+    PopulationReferenceCopy.spanTitle(window)
+      .font(.caption)
+      .foregroundStyle(.secondaryInk)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   private func currencyBlock(_ total: SpendingTotal, fold: SpendingFold) -> some View {
@@ -111,15 +125,13 @@ struct SpendingTrendsSection: View {
     let digits = SpendingMoney.fractionDigits(
       [total.total] + lines.map(\.amount), currencyCode: total.currencyCode)
     return VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
-      HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
-        Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode, fractionDigits: digits))
-          .font(GlassTokens.Typography.cardValue)
-          .monospacedDigit()
-          .foregroundStyle(.primary)
-          .contentTransition(.opacity)
-        Text(total.entryCount == 1 ? "1 entry" : "\(total.entryCount) entries")
-          .font(.subheadline)
-          .foregroundStyle(.secondaryInk)
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
+          figure(total, digits: digits)
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          figure(total, digits: digits)
+        }
       }
       .accessibilityElement(children: .combine)
 
@@ -152,6 +164,19 @@ struct SpendingTrendsSection: View {
     }
   }
 
+  /// A currency's sum and how many entries made it.
+  @ViewBuilder
+  private func figure(_ total: SpendingTotal, digits: Int) -> some View {
+    Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode, fractionDigits: digits))
+      .font(GlassTokens.Typography.cardValue)
+      .monospacedDigit()
+      .foregroundStyle(.primary)
+      .contentTransition(.opacity)
+    Text(total.entryCount == 1 ? "1 entry" : "\(total.entryCount) entries")
+      .font(.subheadline)
+      .foregroundStyle(.secondaryInk)
+  }
+
   /// The split by place, untagged money its own line, and no line for a
   /// place with nothing recorded (ADR-0068).
   private func placeLines(_ total: SpendingTotal) -> [(title: LocalizedStringKey, amount: Decimal)] {
@@ -178,7 +203,12 @@ struct SpendingTrendsSection: View {
     }
     .chartXScale(domain: domain(bars))
     .chartYAxis {
-      AxisMarks(position: .trailing) { value in
+      // Fewer labels at accessibility sizes, where four piled into one another
+      // (rendered 2026-12-13).
+      AxisMarks(
+        position: .trailing,
+        values: .automatic(desiredCount: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
+      ) { value in
         AxisValueLabel {
           if let amount = value.as(Double.self) {
             Text(verbatim: Decimal(amount).formatted(
