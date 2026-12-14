@@ -5,10 +5,9 @@ shape as the 1.7 spec: the project constraints and the App Review claims are har
 each feature states what it adds and what it must not become, and a claims table, added at
 release, is the record of what was said to Apple and why it stays true.
 
-**1.7 is in review** (submitted 2026-12-13, build 1.7 (1), archived from 92ba3e4; CLAUDE.md,
-the bullet "1.7 is submitted for review…"). `MARKETING_VERSION` is 1.8 on main from this
-PR's first commit. A fix that must ship in 1.7 is cut from 92ba3e4, not from `main`, and
-says so.
+**1.7 is live** (2026-12-14, build 1.7 (1), archived from 92ba3e4; CLAUDE.md, the bullet
+"1.7 is approved and live…"). `MARKETING_VERSION` is 1.8 on main from this PR's first
+commit. A fix that must ship as a 1.7.1 is cut from 92ba3e4, not from `main`, and says so.
 
 **Going back from 1.8 is not clean** (the Phase 2 review): a 1.7 build cannot open a store
 that a 1.8 build has migrated, and falls to its in-memory rung until it is updated again.

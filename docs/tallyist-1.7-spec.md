@@ -16,6 +16,10 @@ removed; spending moves to 1.8; What's New (1.7) and the reviewer notes are draf
 the first time (ADR-0065's note). What is left is the owner's: archive from an up-to-date
 checkout, then paste and submit.
 
+**Live since 2026-12-14** (14:43 UTC, the store's version history; CLAUDE.md, the bullet
+"1.7 is approved and live…"). Its What's New is the owner's own, recorded in
+`docs/app-store-listing.md`.
+
 **Submitted for review (2026-12-13).** Build 1.7 (1), archived from the main checkout at
 92ba3e4, #198's merge and `main` at the time, with Xcode 27.2 (CLAUDE.md, the bullet "1.7
 is submitted for review…"). The uploaded build carries the side-by-side layout, the in-app
