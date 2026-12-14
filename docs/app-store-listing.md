@@ -1248,7 +1248,7 @@ Trends and the calendar show what you recorded, month by month and year by year.
 
 ## Reviewer notes (1.8) — paste into App Review notes
 
-Drafted 2026-12-13, overnight. 1,208 bytes, all ASCII; count with `wc -c` after any
+Drafted 2026-12-13, overnight; the currency sentence 2026-12-14. 1,244 bytes, all ASCII; count with `wc -c` after any
 change, since the field holds 4,000 bytes. It names the one new kind of record and says
 what it is not, since an alcohol app recording money is the change a reviewer will ask
 about.
@@ -1262,8 +1262,9 @@ no accounts; no external services.
 - Settings > Spending > Track spending turns it on. Off, the app is exactly
   as before.
 - With it on, Today, History and the calendar's day sheet offer "Add
-  spending": an amount in the device's currency, the day it belongs to, and
-  optionally Out or Home. No note field, no location, no receipt photo.
+  spending": an amount, in the device's currency or another picked for that
+  entry, the day it belongs to, and optionally Out or Home. No note field, no
+  location, no receipt photo.
 - Trends and the calendar's Month and Year cards show what was recorded: a
   total per currency, entry counts, and a split by Out, Home and not tagged.
 - It is a record, never a budget: no limits, no targets, no "money saved",

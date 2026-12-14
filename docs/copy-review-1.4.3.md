@@ -3213,6 +3213,10 @@ with another period or another person, no exclamation mark and no em dash in a s
   1.8, …" until 1.8 is live, with "The Android app does not record spending." behind the
   website's Android switch. It names where each add is, says currencies are never added
   or converted, and that off keeps what was recorded. No advice about spending less. Pass.
+  *(2026-12-14, after the currency list: "An amount is in your phone's currency unless
+  you pick another for it." replaces "in your phone's currency" in the answer, and the
+  reviewer notes say the same. Factual, and true of the build: a pick is the entry's
+  alone. Pass.)*
 - **What's New (1.8)**, two lines for the owner to paste or rewrite: "Track what you
   spend on drinks, if you want to: turn it on in Settings, then add an amount from Today,
   History or the calendar." and "Trends and the calendar show what you recorded, month by
