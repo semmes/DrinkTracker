@@ -12,8 +12,10 @@ no build run and no simulator touched. Everything here was read from this reposi
 Apple's documentation was not read for this plan; every platform claim it depends on is a
 Phase 0 item, and "What I could not verify" lists them.
 
-**Status:** not accepted, and nothing is built. This plan exists to decide *whether* to
-build the feature as much as how. The owner answered all twelve decisions below on
+**Status:** accepted on 2026-12-13, when the owner decided to build it (decision 0, the
+dated block under "Decisions this plan needs"), and Phase 1 is built: the domain, ADR-0066
+to ADR-0068 and the contract's draft (the done-note under Phase 1). Phases 2 to 4 are
+next. This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of
@@ -31,8 +33,8 @@ amount field must be plain text that the app parses itself, because SwiftUI's ow
 field saved 12.50 as 1,250 in three regions, in Egypt from the system keypad's own keys.
 Item 2 ran that night on the owner's iPhone and watch, after simulators could not sign in
 to iCloud: today's watch app kept syncing both ways when spending records arrived, and the
-amount reaches iCloud as an exact 64-bit integer. Every Phase 0 item now has an answer; the
-owner's look for the same request elsewhere, and then decision 0, are next.
+amount reaches iCloud as an exact 64-bit integer. Every Phase 0 item then had an answer,
+and the owner took decision 0 the same day: build it.
 
 ---
 
@@ -289,6 +291,15 @@ surfaces spending never touches. The calendar's summary card is now two, the Mon
 and the Year page's, and its "Last 30 days | Month shown" picker is gone (ADR-0064). The
 contract is at 3.0.0.
 
+### Decision 0 (2026-12-13)
+
+**Build it.** Asked after Phase 0's last item, the owner said: *"Let's go ahead and build
+spending."* Their look for the same request in support email, App Store reviews and Android
+feedback, the second half of item 1, had not been reported, and it does not gate the
+build. The train is not part of this answer: by decision 11 it is 1.7 or later, and Phase 2
+is where it matters, since its schema change on `main` reaches every build archived after
+it.
+
 ---
 
 ## Rules that survive
@@ -430,7 +441,7 @@ not sign in to iCloud): a phone build with spending exported two entries dated 2
 watch's app without a spending model received them in the same sync as a test drink and
 kept syncing in both directions, and the amount arrived in iCloud as a 64-bit integer,
 exact. Phase 0 is complete but for the owner's look for the same request elsewhere, and
-decision 0 is the owner's.*
+decision 0 followed the same day: build it.*
 
 **No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
 `project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds
@@ -479,6 +490,46 @@ Write the answers to `docs/spending-phase-0-findings.md` in the register of
 forces. Then the owner decides decision 0.
 
 ### Phase 1: the domain, the ADRs and the contract
+
+*Done 2026-12-13.* `DrinkTrackerCore/Sources/DrinkTrackerCore/Spending.swift` holds:
+
+- `CalendarDate`: an entry's date, named in ISO terms and filed by the day key of its local
+  noon;
+- `MoneyAmount`: int64 minor units, their scale and the ISO code;
+- `CurrencyDigits`, `SpendingPlace` and `SpendingRecord`;
+- `SpendingSummary.totals` and `.fold`, and `SpendingFold.bars`;
+- `AmountParser`, the strict parse.
+
+Its tier-1 tests are `SpendingTests`: 31, and the domain suite passes all 495 under both
+SwiftPM build systems. The records are ADR-0066 (the model and what it never is), ADR-0067
+(the amount and its currency) and ADR-0068 (Out, Home or nothing).
+
+**Reviewed before the PR**, independently. The review found no wrong result for realistic
+input. It did find test gaps: no test used a zone past UTC+9 or UTC−10, and no test put an
+entry outside the window into a bar. It also found claims the code did not bear out. Both
+are fixed:
+- dates start in 1583, since Foundation's calendar is Julian before that;
+- the scale is the formatter's, not ISO 4217's;
+- the fold keeps its calendar.
+
+Of 26 mutations of the code, all but one now fail the suite. The one left, building the
+key from midnight, gives the same keys on this OS. ADR-0066's "The review before the PR"
+has the details.
+
+Two questions this plan left open are settled there. An entry's day is a calendar date, not
+an instant, so it never moves when the zone changes. And sums are `Decimal`, not `Int64`, so
+two scales add by value and nothing overflows.
+
+The contract's draft is semmes/tallyist-product#13 (3.1.0 proposed), with 96 vectors worked
+by hand; its reference implementation and this package each agree on every one. Its copy
+deck follows Phase 3's review.
+
+**For Phase 2:** the store keeps the date as its ISO string, `recordedAt` for order, and
+`amountMinorUnits`, `minorUnitScale`, `currencyCode` and an optional `place`.
+
+**Still open for Phase 3, from the design:** how the sheet picks a currency other than the
+device's; the Spent line's size (13pt, or the boards' first 15); and whether "Add drink
+type" gains a VoiceOver hint.
 
 The value type and the fold in `DrinkTrackerCore` with their tier-1 tests; no store, no UI.
 Three ADRs at the next free numbers (0066 on, since ADR-0065 went to iPhone Duo on

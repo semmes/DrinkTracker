@@ -64,10 +64,12 @@ live (`docs/app-store-listing.md`, "For 1.7 specifically").
 The whole of it is `docs/tallyist-spending-plan.md`: twelve decisions answered on
 2026-12-10, and Phase 0's findings in `docs/spending-phase-0-findings.md` (item 1, the
 local parts of items 3 and 4, and item 6, the design, on 2026-12-13: the owner's picks and
-concept B for Today's two adds). Nothing is built. It changes the schema, so it
-brings its own TestFlight pass and CloudKit deploy (the plan's decision 11), and it reaches
-1.7 only if Phase 0's findings and the owner's decision say so; otherwise 1.7 ships
-without it.
+concept B for Today's two adds). The owner decided on 2026-12-13 to build it, and Phase 1
+is built: the domain, ADR-0066 to ADR-0068 and the contract's draft. Nothing a reader can
+see exists yet. It changes the schema, so it brings its own TestFlight pass and CloudKit
+deploy (the plan's decision 11). **Which train it ships on is open.** 1.7 can be archived
+before Phase 2 puts the schema change on `main`, or wait for spending's last phase; every
+build archived after Phase 2 merges carries the new schema.
 
 ## App Review consistency
 

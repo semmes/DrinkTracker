@@ -506,6 +506,10 @@ bullet "Spending, Phase 0's item 4 on the simulator…").**
 to iCloud: today's watch app kept syncing both ways when spending records arrived, and the
 amount reaches iCloud as an exact 64-bit integer. Every Phase 0 item has an answer; the
 owner's decision 0 is next (the bullet "Spending, Phase 0's item 2…").**
+**The same night the owner decided to build spending, and its Phase 1 landed: the domain in
+`Spending.swift`, ADR-0066 to ADR-0068, and the contract's draft, semmes/tallyist-product#13.
+Which train spending ships on is the owner's call before Phase 2's schema change merges
+(the bullet "Spending's Phase 1…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6560,3 +6564,65 @@ Open items for v1.2:
       Documents/<file>`.
     - The watch refused this Mac ("rejected the Bluetooth connection attempt"), so its side
       was read from its screen.
+
+- **Spending's Phase 1: the domain, three decisions and the contract's draft (2026-12-13;
+  ADR-0066, ADR-0067, ADR-0068).** After Phase 0's last item the owner said *"Let's go ahead
+  and build spending"*: decision 0, taken before their look for the same request elsewhere,
+  which is still unreported.
+  - **What shipped is in the core package only** (`Spending.swift`): `CalendarDate`,
+    `MoneyAmount`, `CurrencyDigits`, `SpendingPlace`, `SpendingRecord`,
+    `SpendingSummary.totals` and `.fold`, `SpendingFold.bars` and `AmountParser`. No store,
+    UI, string or schema change.
+  - **Settled in the ADRs:**
+    - An entry's day is a calendar date: `startOfDay` of its local noon, years 1583 to
+      9999. Phase 2 stores it as its ISO string. Unlike drinks and markers, it never moves
+      when the zone changes.
+    - Sums are `Decimal`, which replaces the findings' "sums stay in `Int64`".
+    - A new entry's scale is the number of fraction digits Apple's currency formatter
+      shows. That is not ISO 4217: HUF, IDR, COP and PKR take 0 where ISO says 2.
+    - A code's form is checked, not whether the OS lists it.
+    - Amounts are positive, with no note and no time of day.
+    - There are two places and no "Other", since leaving an entry untagged already means
+      neither.
+  - **Reviewed before the PR** by an independent agent given the code and the records, not the
+    session's conclusions. It found no wrong result for realistic input. What it did find:
+    - No test used a zone past UTC+9 or UTC−10. A key built at UTC's noon passed everything,
+      and two faults that use the machine's zone passed only on a UTC machine, which is
+      what CI runs on.
+    - No test put an out-of-window entry into a bar.
+    - Foundation's calendar is Julian before 1583.
+    - Wording the code did not bear out.
+
+    All of it is fixed, and ADR-0066's "The review before the PR" lists it. Of 26
+    mutations, all but one now fail the suite; the survivor, building the key from midnight,
+    gives the same keys on this OS. The six zone-dependent ones also fail under `TZ=UTC`.
+  - **Verified:**
+    - 31 tier-1 tests, and 495 in the domain suite under both SwiftPM build systems, with
+      no slow expression at 20ms in the new files;
+    - the iOS build in CI's form;
+    - the contract's 96 vectors, worked by hand. Its Python reference and this package each
+      agree on all of them, and each fails on mutated expectations.
+  - **Not done:**
+    - The iOS suite does not read the vectors, because `main` must not pin an unmerged
+      contract commit. The pointer and a vector test wait for the contract's merge.
+    - The draft's copy deck follows Phase 3's review.
+    - The Vikram calendar, new in macOS 26, files the noon of 9 July 2024 on the 10th in
+      Kolkata. The drink log's day walk has the same fault. Whether iOS does too, and
+      whether a reader can choose that calendar, is unverified.
+  - **Next:**
+    - The owner decides the train, since every build archived after Phase 2's schema change
+      carries it. 1.7 is open, with the counter's height still on trial.
+    - Then Phase 2.
+    - Still open for Phase 3: picking another currency, the Spent line's size, and a
+      VoiceOver hint on "Add drink type".
+  - **Tooling:**
+    - The contract's checker reads its files relative to the contract folder, so a copy for
+      negative controls needs `domain/` beside `vectors/` and `tools/`.
+    - A scratch Swift test can read a file from a path given in an environment variable,
+      which `swift test` passes through (`SPENDING_VECTORS=… swift test`).
+    - A mutation harness that applies one exact-anchor edit at a time to a scratch copy and
+      runs the suite (`mutate2.py` in the session's scratchpad) is how the test gaps were
+      found and then shown closed. Run the zone-dependent mutations with `TZ=UTC` as well,
+      since CI's runners are in UTC.
+    - This bash 3.2 refuses some long heredocs outright. Write a generator with the Write
+      tool and run it instead.
