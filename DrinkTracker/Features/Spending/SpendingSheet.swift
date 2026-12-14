@@ -14,12 +14,19 @@ import SwiftUI
 /// the amount as it will be stored, formatted back from the minor units: the
 /// defence against a misplaced digit, and the only feedback the field needs.
 ///
+/// The chips are offered only in a currency where they are the right money
+/// (`QuickAmounts`); in any other, the field alone is the amount (ADR-0067's
+/// amendment of 2026-12-14).
+///
 /// Nothing else to answer: no note and no time (the owner's answers of
 /// 2026-12-13), and no place until one is tapped. The day is a date, not an
 /// instant, so a tab paid after midnight can go on the evening it belongs to.
 ///
-/// A new entry is in the device's currency, at the scale its formatter shows
-/// (ADR-0067). An edit keeps the entry's own currency and scale.
+/// A new entry starts in the device's currency, at the scale its formatter
+/// shows (ADR-0067). The code under the amount opens the currency list, and a
+/// pick is this entry's alone, so the next new entry starts in the device's
+/// currency again (the owner's answer of 2026-12-14). An edit starts in the
+/// entry's own currency and keeps its scale while that currency stays.
 struct SpendingSheet: View {
   /// The entry being edited, or nil for a new one.
   let editing: SpendingRecord?
@@ -33,8 +40,8 @@ struct SpendingSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  private let currencyCode: String
-  private let scale: Int
+  @State private var currencyCode: String
+  @State private var currencyChoices: CurrencyChoices?
   @State private var choice: AmountChoice?
   @State private var otherText: String
   @State private var place: SpendingPlace?
@@ -48,9 +55,9 @@ struct SpendingSheet: View {
     self.onSaved = onSaved
     self.onRemove = nil
     let code = SpendingDefaults.newEntryCurrencyCode
-    self.currencyCode = code
-    self.scale = SpendingDefaults.scale(for: code)
-    _choice = State(initialValue: nil)
+    _currencyCode = State(initialValue: code)
+    // Where the chips would be the wrong money, the field is the amount.
+    _choice = State(initialValue: QuickAmounts.areOffered(in: code) ? nil : .other)
     _otherText = State(initialValue: "")
     _place = State(initialValue: nil)
     _date = State(initialValue: date)
@@ -65,11 +72,12 @@ struct SpendingSheet: View {
     self.editing = record
     self.onSaved = onSaved
     self.onRemove = onRemove
-    self.currencyCode = record.amount.currencyCode
-    self.scale = record.amount.scale
-    let quick = SpendingDefaults.quickAmounts.first {
-      SpendingDefaults.quickAmount($0, currencyCode: record.amount.currencyCode) == record.amount
-    }
+    let code = record.amount.currencyCode
+    _currencyCode = State(initialValue: code)
+    let quick =
+      QuickAmounts.areOffered(in: code)
+      ? QuickAmounts.wholeUnits.first { QuickAmounts.amount($0, in: code) == record.amount }
+      : nil
     if let quick {
       _choice = State(initialValue: .quick(quick))
       _otherText = State(initialValue: "")
@@ -86,7 +94,9 @@ struct SpendingSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: GlassTokens.Spacing.section) {
           amountHeader
-          amountChips
+          if offersQuickAmounts {
+            amountChips
+          }
           if choice == .other {
             otherField
           }
@@ -99,6 +109,16 @@ struct SpendingSheet: View {
       .scrollDismissesKeyboard(.interactively)
       .safeAreaInset(edge: .bottom) {
         actions
+      }
+      .navigationDestination(item: $currencyChoices) { choices in
+        CurrencyPicker(selection: $currencyCode, choices: choices)
+      }
+      .onChange(of: currencyCode) { _, code in
+        // A chip in a currency without them would be the wrong money: the
+        // field takes over, keeping anything already typed in it.
+        if !QuickAmounts.areOffered(in: code) {
+          choice = .other
+        }
       }
       .navigationTitle(editing == nil ? "Add spending" : "Edit spending")
       .navigationBarTitleDisplayMode(.inline)
@@ -120,11 +140,26 @@ struct SpendingSheet: View {
     case other
   }
 
+  /// Whether the chips are offered in the entry's currency (`QuickAmounts`).
+  private var offersQuickAmounts: Bool {
+    QuickAmounts.areOffered(in: currencyCode)
+  }
+
+  /// The scale an amount in the chosen currency takes: the entry's own while
+  /// an edit keeps its currency (ADR-0067), the formatter's for any other.
+  private var scale: Int {
+    if let editing, editing.amount.currencyCode == currencyCode {
+      return editing.amount.scale
+    }
+    return SpendingDefaults.scale(for: currencyCode)
+  }
+
   /// The amount as it will be stored, or nil while there is none to save.
   private var amount: MoneyAmount? {
     switch choice {
     case .quick(let whole):
-      return SpendingDefaults.quickAmount(whole, currencyCode: currencyCode)
+      guard offersQuickAmounts else { return nil }
+      return QuickAmounts.amount(whole, in: currencyCode)
     case .other:
       guard
         let minorUnits = AmountParser.minorUnits(
@@ -140,7 +175,7 @@ struct SpendingSheet: View {
   }
 
   private var amountHeader: some View {
-    VStack(spacing: 2) {
+    VStack(spacing: 0) {
       Group {
         if let amount {
           Text(verbatim: SpendingMoney.text(amount))
@@ -159,15 +194,40 @@ struct SpendingSheet: View {
       .minimumScaleFactor(0.5)
       .contentTransition(.numericText())
       .animation(.snappy(duration: 0.2), value: amount)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(amountLabel)
 
-      Text(verbatim: currencyCode)
-        .font(.subheadline)
-        .foregroundStyle(.secondaryInk)
+      currencyButton
     }
     .frame(maxWidth: .infinity)
     .padding(.top, GlassTokens.Spacing.tight)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(amountLabel)
+  }
+
+  /// The entry's currency under the amount, the design's "USD ▾", in the
+  /// accent: it opens the currency list.
+  private var currencyButton: some View {
+    Button(action: openCurrencyPicker) {
+      HStack(spacing: 5) {
+        Text(verbatim: currencyCode)
+        Image(systemName: "chevron.down")
+          .font(.caption.weight(.semibold))
+      }
+      .font(.subheadline.weight(.medium))
+      .foregroundStyle(Color.accentColor)
+      .padding(.horizontal, GlassTokens.Spacing.regular)
+      .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Currency")
+    .accessibilityValue(Text(verbatim: SpendingDefaults.currencyName(currencyCode)))
+  }
+
+  /// Opens the currency list, built as it opens with the log's currencies.
+  private func openCurrencyPicker() {
+    otherFieldFocused = false
+    let used = (try? DrinkRepository(context: context).spendingCurrencyCodesOrThrow()) ?? []
+    currencyChoices = SpendingDefaults.currencyChoices(selected: currencyCode, used: used)
   }
 
   private var amountLabel: Text {
@@ -185,8 +245,8 @@ struct SpendingSheet: View {
       count: dynamicTypeSize.isAccessibilitySize ? 2 : 4
     )
     return LazyVGrid(columns: columns, spacing: GlassTokens.Spacing.tight) {
-      ForEach(SpendingDefaults.quickAmounts, id: \.self) { whole in
-        if let quick = SpendingDefaults.quickAmount(whole, currencyCode: currencyCode) {
+      ForEach(QuickAmounts.wholeUnits, id: \.self) { whole in
+        if let quick = QuickAmounts.amount(whole, in: currencyCode) {
           SpendingChip(
             title: Text(verbatim: SpendingMoney.text(quick)),
             isSelected: choice == .quick(whole)

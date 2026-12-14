@@ -3135,6 +3135,22 @@ No new string: the inline line now uses words this review passed earlier the sam
 - **"Spent"**, the bars' value name in the spending chart, missing from the entry below.
   The chart's own accessibility may speak it. One word, no judgment. Pass.
 
+## 2026-12-14 — Spending's currency list (ADR-0067's amendment)
+
+The owner's answer to Phase 3's two currency questions: a list per entry, and the quick
+amounts only where they are the right money.
+
+- **"Currency"**, the list's title, and the VoiceOver name of the code under the sheet's
+  amount, whose value is the currency's name ("Currency, US Dollar"). Pass.
+- **"New entries start in this currency."** under the device's currency. It says what the
+  next entry does, so a pick made abroad is not taken for a setting. No instruction. Pass.
+- **"Used before"** and **"All currencies"**, the list's two headings. "Used before" says
+  where the currencies come from, the reader's own log, and nothing about how much. Pass.
+- **Not ours:** "Search" and "No Results for …" are the system's search field and its
+  empty state, and the currency names are Foundation's, in the reader's language.
+- **Where there are no chips** the sheet shows the field reviewed on 2026-12-13, "Amount",
+  and no new words.
+
 ## 2026-12-13 — Spending's surfaces (the plan's Phase 3; ADR-0066 to ADR-0068)
 
 Every string the spending surfaces put on screen or in VoiceOver, all behind "Track

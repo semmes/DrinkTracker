@@ -315,6 +315,9 @@
     "All adults" : {
 
     },
+    "All currencies" : {
+
+    },
     "Among US adults, %lld of every 100 Friday-to-Sunday days include a drink, and %lld of every 100 other days." : {
       "localizations" : {
         "en" : {
@@ -389,6 +392,9 @@
 
     },
     "Comparisons" : {
+
+    },
+    "Currency" : {
 
     },
     "Daily" : {
@@ -722,6 +728,9 @@
 
     },
     "NIAAA, NESARC-III, 2012–13" : {
+
+    },
+    "New entries start in this currency." : {
 
     },
     "Next month" : {
@@ -1437,6 +1446,9 @@
 
     },
     "Unless it's been cancelled, your recurring tip renews in about a week. You can cancel any time in the App Store, and the app stays the same either way." : {
+
+    },
+    "Used before" : {
 
     },
     "Week" : {

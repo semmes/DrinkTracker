@@ -96,7 +96,14 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **558 keys across six catalogs**, 401 app, 40 widget, 28 core, 4 shortcuts, 50
+Current: **612 keys across six catalogs**, 455 app, 40 widget, 28 core, 4 shortcuts, 50
+watch app, 35 complication, re-counted 2026-12-14 after spending's currency list, ADR-0067's
+amendment: "Currency", "Used before", "All currencies" and "New entries start in this
+currency." into the app catalog, none out, none changed; synced from a full generic build's
+x86_64 strings data into a scratch copy and diffed. The count before that was 608, 451 app,
+after spending's Phase 3 (2026-12-13 and 14), which put 50 keys into the app catalog and
+took none out, and which this file did not record at the time. The count before that was
+558, 401 app, 40 widget, 28 core, 4 shortcuts, 50
 watch app, 35 complication, re-counted 2026-12-10 after the Lock Screen's inline line took
 the card's "No alcohol today", ADR-0061's second amendment of that day: "Recorded as no
 alcohol", the inline line's old words, out of the widget catalog, none in, none changed;
