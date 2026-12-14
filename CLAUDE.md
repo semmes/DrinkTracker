@@ -502,6 +502,10 @@ it as the app's own upgrade would (the bullet "Spending, Phase 0's item 5…").*
 field saved 12.50 as 1,250 with no error in three of them, in Egypt from the system
 keypad's own keys, so the amount field is plain text with the app's own strict parser (the
 bullet "Spending, Phase 0's item 4 on the simulator…").**
+**That night item 2 ran on the owner's iPhone and watch, after simulators failed to sign in
+to iCloud: today's watch app kept syncing both ways when spending records arrived, and the
+amount reaches iCloud as an exact 64-bit integer. Every Phase 0 item has an answer; the
+owner's decision 0 is next (the bullet "Spending, Phase 0's item 2…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -6526,3 +6530,33 @@ Open items for v1.2:
       is still starting up"); wait and retry.
     - A probe that writes its state as JSON into its own Documents folder is read with
       `simctl get_app_container … data`, which beats reading the screen.
+- **Spending, Phase 0's item 2, on the owner's devices (2026-12-13; records only;
+  `docs/spending-phase-0-findings.md`, item 2).**
+  - **Why real devices:** signing an iOS 27.2 simulator in to iCloud failed three times with
+    an HTTP 503 page from `gsa.apple.com`, and the log showed the attempts. Other tools
+    report Apple's sign-in server answering some clients that way since 20 November 2026.
+    The owner chose their iPhone 18 Pro and Series 12, both on Xcode builds (CloudKit
+    Development).
+  - **The phone's test build** was a scratch copy of `main` at 43342aa with V3 on iOS only
+    (`#if os(iOS)`, so the embedded watch app stayed V2), its own store file
+    (`ModelConfiguration("spending-probe", …)`), and Health reads and writes switched off,
+    because Today's foreground sweep would otherwise write test drinks into Health and move
+    the normal build's Health anchor. A launch-argument hook drove it through `devicectl
+    device process launch … -- -probe…` and wrote a JSON report to its Documents.
+  - **Result:** two spending entries dated 2001 exported. A test cocktail reached the
+    watch's V2 app in the same sync, and the owner's − on the watch reached the phone. The
+    spending records read straight from the zone show the amount and scale as 64-bit
+    integers, with ¥9,007,199,254,740,993 exact. Cleanup emptied the zone of spending
+    records, and the owner's normal build went back on the phone over the untouched store.
+  - **Not verified:** the watch's own store and log (this Mac could not reach the watch),
+    Production, item 5's zone import on a real device, and a downgrade.
+  - **Tooling:**
+    - `devicectl device process launch` fails while the phone is locked ("could not be
+      unlocked"); retry in a loop, and ask the owner to set Auto-Lock to Never during a
+      test.
+    - Pass app arguments after `--`.
+    - A report written to the app's Documents is read with `devicectl device copy from
+      --domain-type appDataContainer --domain-identifier <bundle id> --source
+      Documents/<file>`.
+    - The watch refused this Mac ("rejected the Bluetooth connection attempt"), so its side
+      was read from its screen.

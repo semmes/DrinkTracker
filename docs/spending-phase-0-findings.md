@@ -5,8 +5,10 @@ written to produce any of this.
 
 **Item 1 is answered (2026-12-13), items 3 and 4 in their local parts the same day, item
 6, the design, is drawn and decided (the owner's picks, and concept B for Today's icon
-buttons), and items 5 and 4's simulator part ran the same evening. Item 2 has not run.**
-Each answer says what is true, how it is known, and what it forces. Where a thing could
+buttons), and items 5, 4's simulator part and 2 (with the rest of 3) ran the same evening.
+Every item has an answer; what is left is the owner's look for the same request elsewhere
+(item 1) and decision 0.** Each answer says what is true, how it is known, and what it
+forces. Where a thing could
 not be verified it says **unverified**, in those words, as
 `docs/health-pairing-phase-0-findings.md` does. The local probes ran on macOS 26.6.2 with
 Xcode 27.2 (Swift 6.4.2), as scratch programs outside the repository; no product code.
@@ -369,16 +371,70 @@ named as the live ones.
 
 **Not verified:**
 - **With an iCloud account:** that the zone import the flag asks for runs, and that
-  nothing resets. This is item 2's set-up.
+  nothing resets. Item 2 ran on real devices but gave its test build a store of its own,
+  so this stays open for the release's TestFlight pass.
 - **The watch complication opening first:** the same code, but not run on a watch
   simulator.
 - **A V2 build opening a V3 store**, a downgrade: not run.
 
-## Item 2: not run, and the rest of item 3
+## Item 2: an older build meets spending records, and the rest of item 3 (2026-12-13)
 
-Who each needs, for the session that runs them:
+**Run on the owner's iPhone 18 Pro and Apple Watch Series 12**, both on Xcode builds, so
+both synced to CloudKit's Development environment. Simulators could not stand in: signing a
+simulator in to iCloud failed three times with an HTTP 503 page from Apple's sign-in server
+(`gsa.apple.com`), on iOS 27.2. Other tools report Apple's sign-in server answering some
+clients that way since 20 November 2026.
 
-| Item | Needs |
-|---|---|
-| 2, what a build already in users' hands does with the new records | Two devices on one iCloud account, 1.6 on one and a scratch V3 build on the other: the owner's devices, or simulators signed in to an iCloud account, which only the owner can sign in. The same set-up can confirm item 5's zone import after an upgrade |
-| 3, the rest | The CloudKit record field types for the `Int64` amount, its scale and the code, read in CloudKit Development once item 2's scratch build has exported an entry |
+**The set-up.** The phone got a scratch build of `main` at 43342aa with these changes,
+never in this tree:
+- V3 with a probe `SpendingEntry`, on iOS only, so the watch app inside the same build
+  stayed V2.
+- Its own store file (`spending-probe`), so the owner's real store was left untouched for
+  the owner's normal build.
+- Apple Health reads and writes switched off, so no test drink could reach Health and the
+  normal build's place in the Health import did not move.
+- A hook read from launch arguments, which added spending entries dated 1 January 2001,
+  added or removed a test drink, and wrote a report.
+
+The watch kept the watch app it had, an Xcode build of today's app (V2, no spending
+model; its debug line confirmed a Debug build). Its store and log could not be read: this
+Mac could not reach the watch.
+
+**What happened:**
+- **The phone's new store imported the account's Development data** (262 drinks and 202
+  no-alcohol days) and synced with no failure.
+- **Two spending entries exported:** $24.00 tagged Out, and ¥9,007,199,254,740,993 untagged.
+  Read straight back from the zone, they are `CD_SpendingEntry` records.
+  `CD_amountMinorUnits` and `CD_minorUnitScale` arrived as 64-bit integers (NSNumber "q"),
+  and the yen amount came back exact. The currency and tag are strings, and the untagged
+  entry has no tag field at all.
+- **The watch received them and kept syncing.** A test cocktail added to today on the
+  phone reached the watch in the same sync as the two spending records, and the watch
+  showed 1 drink today. The owner pressed − on the watch, and the phone lost the cocktail
+  on its next sync, with that sync successful and no failure recorded.
+- **Cleanup** deleted both entries, after which the zone held no spending records. The
+  owner's normal build (`main` at 43342aa) was then reinstalled on the phone, and it opens
+  the original store.
+
+**What it answers:**
+- **An older build with no spending model keeps syncing in both directions** when spending
+  records arrive, and shows nothing of them. Apple's guide to Core Data with CloudKit says
+  new record types may be added after an app ships, but not what an older app does when
+  one arrives. This was seen on a real device.
+- **The amount's CloudKit type is a 64-bit integer field** and round-trips exactly, which
+  settles the rest of item 3. Development learned the record type from the debug build's
+  export. Production learns it only when the owner deploys the schema, before the first
+  TestFlight build that carries spending (CLAUDE.md, "A schema change is also a CloudKit
+  step").
+
+**Not verified:**
+- **The watch's own store and log.** The evidence is what the watch showed and what
+  reached the phone, not whether it kept anything of the spending records internally.
+- **Production**, which TestFlight and the App Store use: the same mirroring in a
+  different environment. The release's TestFlight pass covers it.
+- **Item 5's zone import after an upgrade on a real device.** The phone's test build used
+  its own store, so nothing was upgraded in place.
+- **A downgrade.**
+
+**Left on the phone:** the test build's unused `spending-probe` store files in the App
+Group container. Nothing reads them, and deleting the app removes them.
