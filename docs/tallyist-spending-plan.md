@@ -654,11 +654,40 @@ the widgets, the Lock Screen and the watch unchanged.
 - **With the switch off, pixel-identical to Phase 2's build** on the same store: Today,
   History and Trends at Week and Year to the pixel, the calendar's two pages within 2
   levels (the glass's noise).
-- **Not rendered:** a failed spending read (the code follows each screen's unreadable
-  pattern), the share sheet itself, VoiceOver, an iPad, a 375pt phone.
+- **Not rendered:** a failed spending read from a real failure (Today's line, below, was
+  rendered from a launch setting), the share sheet itself, VoiceOver. An iPhone SE and an
+  iPad Air in portrait were rendered the next morning, and both look right.
+- **Reviewed the next morning (2026-12-14)** by an independent agent given the code, not
+  these notes: nothing blocking, seven to fix and fourteen notes. Fixed, on the same PR:
+  - Today drew no line when today's spending could not be read, which read as nothing
+    spent. It now says "Today's spending couldn't be read." in the line's place, as every
+    other spending surface says so in its own.
+  - History's bottom inset kept 8pt of padding with nothing to undo, switch off included.
+    History's empty page is now pixel-identical to Phase 2's build; the first build
+    differed there by 51,404 pixels.
+  - Today's day sheet read the whole drink log on every render of Today while it was open,
+    and on a failed read its caption described a drink ＋ would not log. It now takes
+    `counterSeed` under the standard-drink seed and reads the usual-drink seed once, when
+    it opens, with no caption if that read fails. It also closes when today's read fails,
+    as the calendar's does.
+  - A failed read in Settings dropped spending's file from the export in silence. The file
+    is offered then, so a failure shows when it is made.
+  - The chart's amount axis labelled ticks at 0, 0.5, 1 and 1.5 as "$0, $0, $1, $2". A tick
+    between whole amounts now takes the currency's digits (`SpendingAxis.label`, tier 1):
+    "$0, $0.50, $1, $1.50", rendered.
+  - Also: History reads spending only while its rows show and folds its days once a pass;
+    Today's unused edit branch can no longer remove an entry without Undo; the Spent
+    line's VoiceOver label sits on its button.
+  - Left as notes: an edit can move an entry to the formatter's current scale (the value
+    is the same); spending's Undo closes with the day sheet where a drink's outlives it;
+    the export writes a later version's place as blank; the chart's VoiceOver value lists
+    every drawn bar, hundreds at Year by day; and "Spent today" is the design's wording
+    where ADR-0066 says labels say "recorded".
 - **Open, the owner's:** whether and how to offer another currency for a purchase abroad
   (ADR-0067 left it to this phase; the sheet uses the device's), and the quick amounts for
-  a currency like yen, where $5 to $100 is the wrong scale.
+  a currency like yen, where $5 to $100 is the wrong scale. **The merge waits for the
+  CloudKit deploy:** Xcode Cloud archives every merge to `main` for TestFlight, and this is
+  the first build that can save an entry, so Production needs the record type first.
 
 ### Phase 4: export and release
 

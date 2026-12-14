@@ -6964,5 +6964,15 @@ Open items for v1.2:
     plan's Phase 3 note.
   - **Open, the owner's:** another currency for a purchase abroad, and quick amounts for a
     currency like yen; Phase 4's release text; the CloudKit deploy (the bullet before).
-  - **Not verified:** a failed spending read on screen, the share sheet, VoiceOver,
-    hardware.
+  - **Not verified:** a failed spending read from a real failure, the share sheet,
+    VoiceOver, hardware.
+  - **Reviewed the next morning (2026-12-14)** by an independent agent: nothing blocking,
+    seven to fix. The fixes went onto the same PR from a second worktree, because the owner
+    was building the first one for their phone. They cover Today's line when spending
+    cannot be read, History's 8pt inset, Today's day sheet (a whole-log read on every
+    render, a caption for a drink ＋ would not log, and staying open over a failed read),
+    the export after a failed read, and the chart's axis. The plan's Phase 3 note lists
+    them. Rendered: the new line, the axis before and after, and History's empty page,
+    pixel-identical to Phase 2's build where the first build differed.
+  - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
+    to `main` for TestFlight, and this is the first build that can save an entry.

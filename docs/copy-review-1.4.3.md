@@ -3126,6 +3126,15 @@ No new string: the inline line now uses words this review passed earlier the sam
   inline line's words, which need none ("For 1.7 specifically"), and anything about
   spending, which has no screen in 1.7.
 
+## 2026-12-14 — Spending's Phase 3, after its review
+
+- **"Today's spending couldn't be read."** Today's line in place of "Spent today" when
+  today's spending cannot be read. Before, nothing was drawn, which read as nothing spent.
+  Worded as Today's drinks' "Today's drinks couldn't be read." and the day sheet's "This
+  day's spending couldn't be read.". Factual, no apology. Pass.
+- **"Spent"**, the bars' value name in the spending chart, missing from the entry below.
+  The chart's own accessibility may speak it. One word, no judgment. Pass.
+
 ## 2026-12-13 — Spending's surfaces (the plan's Phase 3; ADR-0066 to ADR-0068)
 
 Every string the spending surfaces put on screen or in VoiceOver, all behind "Track
