@@ -3135,6 +3135,28 @@ No new string: the inline line now uses words this review passed earlier the sam
 - **"Spent"**, the bars' value name in the spending chart, missing from the entry below.
   The chart's own accessibility may speak it. One word, no judgment. Pass.
 
+## 2026-12-14 — Spending after the owner's phone test
+
+The owner's four asks from using the spending build: the amount at the top types, the add
+says when the day already has spending, "Not tagged" opens its entries, and the chart reads
+a bar under the finger.
+
+- **"Add more spending"** in place of "Add spending" on Today and in the day sheet once
+  the day has an entry, the owner's words ("so it's recognizable that you've already
+  logged something"). "More" counts entries, never money: it sits beside "Spent today:
+  $24" or the day's list, which say what was recorded, and nothing anywhere suggests
+  spending more or less. Pass.
+- **"Opens the amount field"**, the VoiceOver hint on the amount at the top of the sheet,
+  which a tap now opens for typing. Pass.
+- **"Nothing recorded"**, the chart's readout for a period with no entries, beside the
+  period's name. Never "$0": the rule that a period with nothing recorded is not a zero.
+  Pass.
+- **The "Not tagged" list:** the title reuses "Not tagged"; "Tap an entry to choose Out
+  or Home." under the entries; "Every entry in this range has a place." once none is
+  left; the line's hint "Shows these entries, to choose Out or Home" and each entry's
+  "Opens this entry to edit it". The place stays the reader's choice, offered and never
+  made for them (ADR-0068). Pass.
+
 ## 2026-12-14 — Spending's currency list (ADR-0067's amendment)
 
 The owner's answer to Phase 3's two currency questions: a list per entry, and the quick

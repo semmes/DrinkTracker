@@ -7001,5 +7001,23 @@ Open items for v1.2:
       - a phone set to Japan (`AppleLocale` in the simulator's `.GlobalPreferences.plist`,
         set while it is shut down), dark mode, the largest size and an iPad Air.
     - Not verified: a tap in the list on a device, and VoiceOver.
+    - Its review: nothing that saves a wrong amount, and eight fixes the same day
+      (ADR-0067's amendment, "The review"), among them withdrawn currencies out of the
+      list (a search for "Netherlands" found only the old guilder) and the sheet's money
+      rules moved into `SpendingAmountDraft` with tier-1 tests.
+  - **The owner's phone test of that build (2026-12-14):** four asks built the same day:
+    tapping the amount to type it, "Add more spending" once a day has some, "Not tagged" on
+    Trends opening its entries to give each a place (ADR-0068's note), and press and drag on
+    the spending chart (the sum or "Nothing recorded", and the period). Two more, other
+    chart forms and drinks with spending together, are options on the design canvas (rows
+    5 and 6, the memory note "spending-design-canvas"), waiting for the owner's pick.
+    529 domain tests, 160 integration tests; seven app keys (462). Rendered with no taps,
+    through new hooks: `SCRATCH_TAP_HEADER`, `SCRATCH_SELECT_SPENDING` (a day pressed on
+    the dollars chart) and `SCRATCH_OPEN_UNTAGGED`.
+  - **CloudKit Development, the same evening:** the probe's unused `CD_spentOn` deleted at
+    the owner's request (the console allowed it; after a reload `CD_SpendingEntry` has the
+    eight fields the app writes, `CD_date` among them). The deploy review then listed only
+    spending: create the record type, its 21 indexes, and three security roles updated.
+    Production is not deployed; that waits for the owner's word.
   - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
     to `main` for TestFlight, and this is the first build that can save an entry.

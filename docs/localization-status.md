@@ -96,8 +96,14 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **612 keys across six catalogs**, 455 app, 40 widget, 28 core, 4 shortcuts, 50
-watch app, 35 complication, re-counted 2026-12-14 after spending's currency list, ADR-0067's
+Current: **619 keys across six catalogs**, 462 app, 40 widget, 28 core, 4 shortcuts, 50
+watch app, 35 complication, re-counted 2026-12-14 after the owner's phone test of spending:
+"Add more spending", "Opens the amount field", "Nothing recorded", "Tap an entry to choose
+Out or Home.", "Every entry in this range has a place.", "Shows these entries, to choose
+Out or Home" and "Opens this entry to edit it" into the app catalog, none out, none
+changed; synced from a full generic build's x86_64 strings data into a scratch copy and
+diffed. The count before that was 612, 455 app, re-counted the same day after spending's
+currency list, ADR-0067's
 amendment: "Currency", "Used before", "All currencies" and "New entries start in this
 currency." into the app catalog, none out, none changed; synced from a full generic build's
 x86_64 strings data into a scratch copy and diffed. The count before that was 608, 451 app,
