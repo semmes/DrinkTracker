@@ -26,6 +26,7 @@ struct SettingsView: View {
         counterSeedSection
         sessionPaceSection
         comparisonsSection
+        spendingSection
         healthPairingSection
         regionSection
         iCloudSection
@@ -262,6 +263,27 @@ struct SettingsView: View {
   private func pairingSwitchTurnedOn(_ metric: PairedMetric) {
     settings.hasAnsweredHealthPairingOffer = true
     Task { await health.requestPairingAuthorization(for: [metric]) }
+  }
+
+  // MARK: - Spending
+
+  /// "Track spending" (ADR-0066), off by default and per device: the
+  /// design's Settings board (2026-12-13), between Comparisons and Apple
+  /// Health on Trends. The switch's caption is its own; the footnote says
+  /// what off does and does not do, since turning it off keeps what was
+  /// recorded.
+  private var spendingSection: some View {
+    SettingsSection(
+      title: "Spending",
+      footnote: "The switch is for this device only. Off hides spending everywhere, Today's Add spending included. What you recorded is kept and syncs with the rest of your log."
+    ) {
+      @Bindable var settings = settings
+      ComparisonToggle(
+        title: "Track spending",
+        source: "What you spend on drinks, by day",
+        isOn: $settings.tracksSpending
+      )
+    }
   }
 
   /// One footnote for the section, in two forms: with the column picker on

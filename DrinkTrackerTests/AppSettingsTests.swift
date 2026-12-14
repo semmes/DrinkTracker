@@ -162,6 +162,23 @@ struct AppSettingsTests {
     #expect(AppSettings(defaults: defaults).hasCompletedOnboarding)
   }
 
+  // MARK: - Spending (ADR-0066)
+
+  /// Off by default (the plan's decision 7): a device that never touched the
+  /// switch shows no spending anywhere, Today's "Add spending" included.
+  @Test("Track spending starts off and round-trips, on this device's defaults")
+  func trackSpendingStartsOff() {
+    let settings = AppSettings(defaults: defaults)
+    #expect(settings.tracksSpending == false)
+
+    settings.tracksSpending = true
+    #expect(defaults.object(forKey: "tracksSpending") as? Bool == true)
+    #expect(AppSettings(defaults: defaults).tracksSpending)
+
+    settings.tracksSpending = false
+    #expect(AppSettings(defaults: defaults).tracksSpending == false)
+  }
+
   // MARK: - Apple Health on Trends (ADR-0050, ADR-0051)
 
   @Test("The pairing switches start off and the offer starts unanswered")

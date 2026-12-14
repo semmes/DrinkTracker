@@ -1,0 +1,114 @@
+import DrinkTrackerCore
+import SwiftData
+import SwiftUI
+
+/// The day sheet's spending: what was recorded on the day, each entry opening
+/// to edit or remove, and the way to add one (the design's day sheet,
+/// 2026-12-13). Its own query and its own sheet, so the day sheet passes only
+/// the day, and its own Undo, shown under the list.
+///
+/// Newest first, after the day's drinks, as History lists both (ADR-0066's
+/// "ordered by when they were recorded"). Drawn only while Track spending is
+/// on; the caller decides that.
+struct SpendingDaySection: View {
+  private let date: CalendarDate?
+  @Query private var entries: [SpendingEntry]
+
+  @Environment(\.modelContext) private var context
+  @State private var request: SpendingSheetRequest?
+  @State private var removal = SpendingRemoval()
+
+  init(day: Date, calendar: Calendar = .current) {
+    let date = CalendarDate(containing: day, calendar: calendar)
+    self.date = date
+    let key = date?.isoString ?? ""
+    _entries = Query(
+      filter: #Predicate<SpendingEntry> { $0.date == key },
+      sort: [SortDescriptor(\SpendingEntry.recordedAt, order: .reverse)]
+    )
+  }
+
+  /// Whether the day's last read failed (`TodayView.isTodayUnreadable` has
+  /// why the values come first).
+  private var isUnreadable: Bool {
+    _ = entries
+    return _entries.fetchError != nil
+  }
+
+  private var records: [SpendingRecord] {
+    entries.compactMap(\.record)
+  }
+
+  var body: some View {
+    let isUnreadable = isUnreadable
+    let records = records
+
+    VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
+      HStack(alignment: .firstTextBaseline) {
+        SectionLabel("Spending")
+        Spacer(minLength: GlassTokens.Spacing.tight)
+        if !isUnreadable, !records.isEmpty {
+          Text("\(SpendingMoney.list(SpendingSummary.totals(of: records))) recorded")
+            .font(.footnote)
+            .foregroundStyle(.secondaryInk)
+            .multilineTextAlignment(.trailing)
+        }
+      }
+
+      if isUnreadable || date == nil {
+        // Nothing that writes to a day this sheet could not read.
+        Text("This day's spending couldn't be read.")
+          .font(.subheadline)
+          .foregroundStyle(.secondaryInk)
+          .fixedSize(horizontal: false, vertical: true)
+      } else {
+        VStack(spacing: GlassTokens.Spacing.tight) {
+          ForEach(records) { record in
+            Button {
+              request = .edit(record)
+            } label: {
+              SpendingRow(record: record)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+          }
+        }
+        .id(removal.failedRemovals)
+
+        if let date {
+          Button {
+            request = .new(date)
+          } label: {
+            Text("Add spending")
+              .font(.body)
+              .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .foregroundStyle(Color.accentColor)
+        }
+
+        if let removed = removal.recentlyRemoved {
+          UndoSpendingBar(removed: removed) {
+            removal.undo(using: repository)
+          }
+        }
+      }
+    }
+    .animation(.smooth(duration: 0.25), value: removal.recentlyRemoved)
+    .sheet(item: $request) { request in
+      switch request {
+      case .new(let date):
+        SpendingSheet(newOn: date)
+      case .edit(let record):
+        SpendingSheet(editing: record, onRemove: { removed in
+          removal.remove(removed.id, using: repository)
+        })
+      }
+    }
+  }
+
+  private var repository: DrinkRepository {
+    DrinkRepository(context: context)
+  }
+}

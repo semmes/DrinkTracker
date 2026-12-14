@@ -183,6 +183,15 @@ final class AppSettings {
     didSet { defaults.set(hasAnsweredHealthPairingOffer, forKey: Keys.healthPairingOffer) }
   }
 
+  /// "Track spending" (ADR-0066, the plan's decision 7): off by default, per
+  /// device, never synced. Off hides every spending surface and every way in,
+  /// Today's "Add spending" included; entries already recorded are kept and
+  /// sync with the rest of the log. `bool(forKey:)`'s false is the default
+  /// wanted, so no `storedFlag`.
+  var tracksSpending: Bool {
+    didSet { defaults.set(tracksSpending, forKey: Keys.tracksSpending) }
+  }
+
   private let defaults: UserDefaults
 
   init(defaults: UserDefaults = AppGroup.defaults) {
@@ -214,6 +223,7 @@ final class AppSettings {
       Keys.wristTemperaturePairing, defaults: defaults,
       from: restingHeartRatePairing || sleepPairing || heartRateVariabilityPairing)
     self.hasAnsweredHealthPairingOffer = defaults.bool(forKey: Keys.healthPairingOffer)
+    self.tracksSpending = defaults.bool(forKey: Keys.tracksSpending)
   }
 
   /// A Bool whose default is not false: the stored value if a Bool was ever
@@ -312,5 +322,6 @@ final class AppSettings {
     static let heartRateVariabilityPairing = "showsHeartRateVariabilityPairing"
     static let wristTemperaturePairing = "showsWristTemperaturePairing"
     static let healthPairingOffer = "hasAnsweredHealthPairingOffer"
+    static let tracksSpending = "tracksSpending"
   }
 }

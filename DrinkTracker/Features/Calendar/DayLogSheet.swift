@@ -60,6 +60,11 @@ struct DayLogSheet: View {
           } else {
             loggedSection
           }
+          // The day's spending, after its drinks (the design's day sheet,
+          // 2026-12-13), only while Track spending is on.
+          if settings.tracksSpending {
+            SpendingDaySection(day: day)
+          }
         }
         .screenMargin()
         .padding(.vertical, GlassTokens.Spacing.section)

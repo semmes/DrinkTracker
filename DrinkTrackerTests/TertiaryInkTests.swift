@@ -31,6 +31,10 @@ struct TertiaryInkTests {
     // "Tap a drink to change what it was."; on the day sheet the chevron is
     // the visible cue for a described drink, as it is in Settings.
     "TodayDrinkRow.swift": 1,
+    // The same chevron on a spending row in the day sheet, beside those drink
+    // rows and for the same reason; History's spending rows draw none, as
+    // History's drink rows draw none.
+    "SpendingParts.swift": 1,
     // The Health offer's "– –" where a figure would be: hidden from
     // VoiceOver, and the offer's own sentence says what the figures will be.
     "HealthPairingSection.swift": 1,
