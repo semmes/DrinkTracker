@@ -431,3 +431,125 @@ public enum AmountParser {
     return total
   }
 }
+
+/// The spending sheet's quick amounts (ADR-0067's amendment of 2026-12-14):
+/// the design's chips, 5 to 100 whole units of the entry's currency, offered
+/// only where those amounts are what a drink, a round or a night out costs.
+/// That is a currency whose unit is worth from half a US dollar to one and a
+/// half: the seven the owner's answer named (USD, EUR, GBP, CAD, AUD, NZD and
+/// CHF), the Singapore dollar among them, and the currencies pegged inside
+/// that range. Elsewhere a chip would be the wrong money (¥5, ₩100), so the
+/// sheet offers the amount field alone.
+///
+/// The list was drawn once, from 2025's exchange rates, and does not follow
+/// them: nothing here converts an amount or holds a rate (ADR-0067).
+public enum QuickAmounts {
+  /// The chips before Other, in whole units of the entry's currency: the
+  /// design's grid of eight, less Other (the owner's pick, 2026-12-13).
+  public static let wholeUnits: [Int64] = [5, 10, 20, 40, 60, 80, 100]
+
+  /// The currencies the chips are offered in.
+  public static let currencies: Set<String> = [
+    // The seven the owner's answer named, and the Singapore dollar.
+    "USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SGD",
+    // Pegged at par to one of those.
+    "BSD", "BMD", "PAB", "GIP", "FKP", "SHP", "BND",
+    // Pegged inside the range: the Cayman dollar at $1.20, the Jordanian
+    // dinar at about $1.41, the manat at about $0.59, the Caribbean guilder
+    // and the florin at about $0.56, the Belize and Barbados dollars at $0.50.
+    "KYD", "JOD", "AZN", "XCG", "AWG", "BZD", "BBD",
+  ]
+
+  /// Whether the sheet offers chips for an amount in `currencyCode`.
+  public static func areOffered(in currencyCode: String) -> Bool {
+    MoneyAmount.normalizedCode(currencyCode).map(currencies.contains) ?? false
+  }
+
+  /// The chips in `currencyCode`, each at the scale a new amount in it takes;
+  /// none where they are not offered.
+  public static func amounts(in currencyCode: String) -> [MoneyAmount] {
+    guard areOffered(in: currencyCode) else { return [] }
+    return wholeUnits.compactMap { amount($0, in: currencyCode) }
+  }
+
+  /// `whole` units of `currencyCode` as an exact amount, at the scale a new
+  /// amount in it takes (`CurrencyDigits`); nil for a code that is not three
+  /// letters, or a count too large for 64 bits.
+  public static func amount(_ whole: Int64, in currencyCode: String) -> MoneyAmount? {
+    guard let scale = CurrencyDigits.digits(for: currencyCode) else { return nil }
+    var minorUnits = whole
+    for _ in 0..<scale {
+      let (product, overflow) = minorUnits.multipliedReportingOverflow(by: 10)
+      guard !overflow else { return nil }
+      minorUnits = product
+    }
+    return MoneyAmount(minorUnits: minorUnits, scale: scale, currencyCode: currencyCode)
+  }
+}
+
+/// The currencies the spending sheet offers for one entry (ADR-0067's
+/// amendment of 2026-12-14), each once: the device's first, which is the one a
+/// new entry starts in; then those already in the log, the most recently
+/// recorded first; then every other one, by name. A pick is the entry's alone,
+/// so nothing here remembers one.
+public struct CurrencyChoices: Hashable, Sendable {
+  /// The device's currency.
+  public let device: String
+  /// The log's other currencies, the most recently recorded first, and the
+  /// entry's own last when no other list holds it.
+  public let used: [String]
+  /// Every other currency, by name.
+  public let others: [String]
+  /// Each listed code's name; a code with no name is named by itself.
+  public let names: [String: String]
+
+  /// - Parameters:
+  ///   - device: the currency a new entry starts in.
+  ///   - used: the log's currencies, the most recently recorded first.
+  ///   - all: every currency to offer, in any order. The app passes
+  ///     Foundation's `Locale.commonISOCurrencyCodes`.
+  ///   - selected: the entry's currency, listed even when no list holds it.
+  ///   - name: a code's name for the reader, or "" for none.
+  ///
+  /// A code that is not three letters is left out; the rest are upper-cased.
+  public init(
+    device: String, used: [String], all: [String], selected: String, name: (String) -> String
+  ) {
+    let device = MoneyAmount.normalizedCode(device) ?? device
+    var seen: Set<String> = [device]
+    var used = used.compactMap(MoneyAmount.normalizedCode).filter { seen.insert($0).inserted }
+    let rest = all.compactMap(MoneyAmount.normalizedCode).filter { seen.insert($0).inserted }
+    if let picked = MoneyAmount.normalizedCode(selected), !seen.contains(picked) {
+      used.append(picked)
+    }
+    var names: [String: String] = [:]
+    for code in [device] + used + rest {
+      let named = name(code)
+      names[code] = named.isEmpty ? code : named
+    }
+    self.device = device
+    self.used = used
+    self.others = rest.sorted { lhs, rhs in
+      let order = (names[lhs] ?? lhs).localizedStandardCompare(names[rhs] ?? rhs)
+      return order == .orderedSame ? lhs < rhs : order == .orderedAscending
+    }
+    self.names = names
+  }
+
+  /// A listed code's name, or the code itself.
+  public func name(of code: String) -> String {
+    names[code] ?? code
+  }
+
+  /// The currencies whose name or code contains `query`, ignoring case and
+  /// accents, in the order the lists show them; all of them for a query of
+  /// nothing but spaces.
+  public func matching(_ query: String) -> [String] {
+    let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let listed = [device] + used + others
+    guard !needle.isEmpty else { return listed }
+    return listed.filter {
+      name(of: $0).localizedStandardContains(needle) || $0.localizedStandardContains(needle)
+    }
+  }
+}

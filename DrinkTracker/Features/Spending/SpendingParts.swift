@@ -78,7 +78,8 @@ enum SpendingMoney {
 }
 
 /// A new entry's currency and scale (ADR-0067): the device's currency, and the
-/// number of fraction digits Foundation shows it with.
+/// number of fraction digits Foundation shows it with. The quick amounts, and
+/// which currencies they are offered in, are the core's `QuickAmounts`.
 enum SpendingDefaults {
   /// The device's currency code, or nil where the locale has none (a region
   /// such as Antarctica), in which case a new entry falls back to US dollars.
@@ -92,20 +93,24 @@ enum SpendingDefaults {
     CurrencyDigits.digits(for: currencyCode) ?? 2
   }
 
-  /// The quick amounts the sheet offers, in whole units of the entry's
-  /// currency: the design's chips, $5 to $100 (the owner's pick, 2026-12-13).
-  static let quickAmounts: [Int64] = [5, 10, 20, 40, 60, 80, 100]
+  /// A currency's name in the reader's language, "Euro", or its code where
+  /// Foundation has none.
+  static func currencyName(_ currencyCode: String) -> String {
+    Locale.current.localizedString(forCurrencyCode: currencyCode) ?? currencyCode
+  }
 
-  /// A quick amount as an exact amount in `currencyCode`, at its scale.
-  static func quickAmount(_ whole: Int64, currencyCode: String) -> MoneyAmount? {
-    let scale = scale(for: currencyCode)
-    var minorUnits = whole
-    for _ in 0..<scale {
-      let (product, overflow) = minorUnits.multipliedReportingOverflow(by: 10)
-      guard !overflow else { return nil }
-      minorUnits = product
-    }
-    return MoneyAmount(minorUnits: minorUnits, scale: scale, currencyCode: currencyCode)
+  /// The currency list for an entry now in `selected` (ADR-0067's amendment
+  /// of 2026-12-14), built once as it opens. `used` is the log's currencies,
+  /// the most recently recorded first, or none when they could not be read:
+  /// that costs the reader a search, never a figure.
+  static func currencyChoices(selected: String, used: [String]) -> CurrencyChoices {
+    CurrencyChoices(
+      device: newEntryCurrencyCode,
+      used: used,
+      all: Locale.commonISOCurrencyCodes,
+      selected: selected,
+      name: { Locale.current.localizedString(forCurrencyCode: $0) ?? "" }
+    )
   }
 }
 
