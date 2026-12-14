@@ -455,9 +455,11 @@ public enum QuickAmounts {
     // Pegged at par to one of those.
     "BSD", "BMD", "PAB", "GIP", "FKP", "SHP", "BND",
     // Pegged inside the range: the Cayman dollar at $1.20, the Jordanian
-    // dinar at about $1.41, the manat at about $0.59, the Caribbean guilder
-    // and the florin at about $0.56, the Belize and Barbados dollars at $0.50.
-    "KYD", "JOD", "AZN", "XCG", "AWG", "BZD", "BBD",
+    // dinar at about $1.41, the manat at about $0.59, the Bosnian mark (to the
+    // euro) at about $0.59, the Caribbean guilder and the florin at about
+    // $0.56, the Belize and Barbados dollars at $0.50. The mark came with the
+    // review of 2026-12-14, which found it missing by the list's own rule.
+    "KYD", "JOD", "AZN", "BAM", "XCG", "AWG", "BZD", "BBD",
   ]
 
   /// Whether the sheet offers chips for an amount in `currencyCode`.
@@ -493,12 +495,21 @@ public enum QuickAmounts {
 /// recorded first; then every other one, by name. A pick is the entry's alone,
 /// so nothing here remembers one.
 public struct CurrencyChoices: Hashable, Sendable {
+  /// Currencies Foundation still lists that have been withdrawn. They are left
+  /// out of "All currencies", and stay reachable for an entry already in one,
+  /// through the log's list or the entry's own. The review of 2026-12-14 found
+  /// a search for "Netherlands" offering only the guilder Curaçao retired:
+  /// HRK (the euro, 2023), BGN (the euro, 2026), ANG (the Caribbean guilder,
+  /// 2025), CUC (2021), SLL (the new leone, 2022) and VEF (the sovereign
+  /// bolívar, 2018).
+  public static let withdrawn: Set<String> = ["HRK", "BGN", "ANG", "CUC", "SLL", "VEF"]
+
   /// The device's currency.
   public let device: String
   /// The log's other currencies, the most recently recorded first, and the
   /// entry's own last when no other list holds it.
   public let used: [String]
-  /// Every other currency, by name.
+  /// Every other currency, by name, the withdrawn ones left out.
   public let others: [String]
   /// Each listed code's name; a code with no name is named by itself.
   public let names: [String: String]
@@ -507,7 +518,8 @@ public struct CurrencyChoices: Hashable, Sendable {
   ///   - device: the currency a new entry starts in.
   ///   - used: the log's currencies, the most recently recorded first.
   ///   - all: every currency to offer, in any order. The app passes
-  ///     Foundation's `Locale.commonISOCurrencyCodes`.
+  ///     Foundation's `Locale.commonISOCurrencyCodes`; the withdrawn ones are
+  ///     left out of it here.
   ///   - selected: the entry's currency, listed even when no list holds it.
   ///   - name: a code's name for the reader, or "" for none.
   ///
@@ -518,7 +530,9 @@ public struct CurrencyChoices: Hashable, Sendable {
     let device = MoneyAmount.normalizedCode(device) ?? device
     var seen: Set<String> = [device]
     var used = used.compactMap(MoneyAmount.normalizedCode).filter { seen.insert($0).inserted }
-    let rest = all.compactMap(MoneyAmount.normalizedCode).filter { seen.insert($0).inserted }
+    let rest = all.compactMap(MoneyAmount.normalizedCode).filter {
+      !Self.withdrawn.contains($0) && seen.insert($0).inserted
+    }
     if let picked = MoneyAmount.normalizedCode(selected), !seen.contains(picked) {
       used.append(picked)
     }
@@ -551,5 +565,184 @@ public struct CurrencyChoices: Hashable, Sendable {
     return listed.filter {
       name(of: $0).localizedStandardContains(needle) || $0.localizedStandardContains(needle)
     }
+  }
+}
+
+/// The spending sheet's amount as the reader builds it: a quick amount, or
+/// text in the amount field, in a currency the reader can change (Phase 3,
+/// ADR-0067 and its amendment of 2026-12-14). A value with no view, so every
+/// rule the sheet follows is pinned at tier 1:
+/// - an edit keeps its stored scale while its currency stays;
+/// - a chip counts only where chips are offered;
+/// - the field takes over in a currency without them, keeping what was typed;
+/// - a chip set aside by such a change comes back if the reader changes back
+///   before typing anything;
+/// - a tap on the amount at the top opens the field holding the chosen amount.
+public struct SpendingAmountDraft: Hashable, Sendable {
+  public enum Choice: Hashable, Sendable {
+    /// A quick amount, in whole units of the currency.
+    case quick(Int64)
+    /// The amount field: Other's, or the only input where there are no chips.
+    case typed
+  }
+
+  public private(set) var currencyCode: String
+  public private(set) var choice: Choice?
+  /// The amount field's text, read with `AmountParser`.
+  public var typedText: String
+  /// The entry's stored amount when editing. Its scale holds while its
+  /// currency does (ADR-0067).
+  public let original: MoneyAmount?
+  /// The field's decimal separator, beside U+066B.
+  public let decimalSeparator: String
+  /// A chip chosen before a change to a currency without chips.
+  private var setAsideChip: Int64?
+
+  /// A new entry in `currencyCode`: nothing chosen where there are chips, and
+  /// the field where there are none.
+  public init(newIn currencyCode: String, decimalSeparator: String) {
+    let code = MoneyAmount.normalizedCode(currencyCode) ?? currencyCode
+    self.currencyCode = code
+    self.original = nil
+    self.typedText = ""
+    self.decimalSeparator = decimalSeparator
+    self.choice = QuickAmounts.areOffered(in: code) ? nil : .typed
+  }
+
+  /// An entry to edit: its chip where its amount is one, the field holding it
+  /// otherwise.
+  public init(editing amount: MoneyAmount, decimalSeparator: String) {
+    self.currencyCode = amount.currencyCode
+    self.original = amount
+    self.decimalSeparator = decimalSeparator
+    let code = amount.currencyCode
+    if QuickAmounts.areOffered(in: code),
+      let whole = QuickAmounts.wholeUnits.first(where: { QuickAmounts.amount($0, in: code) == amount }) {
+      self.choice = .quick(whole)
+      self.typedText = ""
+    } else {
+      self.choice = .typed
+      self.typedText = Self.fieldText(for: amount, decimalSeparator: decimalSeparator)
+    }
+  }
+
+  /// Whether the chips are offered in the current currency.
+  public var offersQuickAmounts: Bool { QuickAmounts.areOffered(in: currencyCode) }
+
+  /// Whether the amount field shows.
+  public var showsField: Bool { choice == .typed }
+
+  /// The scale an amount takes: the entry's own while an edit keeps its
+  /// currency, the formatter's otherwise, as a new entry's.
+  public var scale: Int {
+    if let original, original.currencyCode == currencyCode { return original.scale }
+    return CurrencyDigits.digits(for: currencyCode) ?? 2
+  }
+
+  /// The amount as it would be saved, or nil while there is none.
+  public var amount: MoneyAmount? {
+    switch choice {
+    case .quick(let whole):
+      guard offersQuickAmounts else { return nil }
+      return QuickAmounts.amount(whole, in: currencyCode)
+    case .typed:
+      guard
+        let units = AmountParser.minorUnits(
+          from: typedText, decimalSeparator: decimalSeparator, scale: scale)
+      else { return nil }
+      return MoneyAmount(minorUnits: units, scale: scale, currencyCode: currencyCode)
+    case nil:
+      return nil
+    }
+  }
+
+  /// A chip, where chips are offered.
+  public mutating func chooseQuick(_ whole: Int64) {
+    guard offersQuickAmounts else { return }
+    choice = .quick(whole)
+    setAsideChip = nil
+  }
+
+  /// Other: the field, keeping anything already typed in it.
+  public mutating func chooseTyped() {
+    choice = .typed
+    setAsideChip = nil
+  }
+
+  /// A tap on the amount at the top (the owner's phone test, 2026-12-14): the
+  /// field opens holding the chosen chip's amount, ready to change, or empty
+  /// when nothing was chosen.
+  public mutating func typeFromHeader() {
+    if case .quick = choice, let amount {
+      typedText = Self.fieldText(for: amount, decimalSeparator: decimalSeparator)
+    }
+    choice = .typed
+    setAsideChip = nil
+  }
+
+  /// A currency picked from the list. A chip carries over where the new
+  /// currency has them, so $20 becomes €20. Where it has none the field takes
+  /// over, keeping anything typed, so $20 never becomes ¥20, and the chip is
+  /// set aside: it comes back on a change to a currency with chips while the
+  /// field is still empty. A code that is not three letters changes nothing.
+  public mutating func changeCurrency(to code: String) {
+    guard let code = MoneyAmount.normalizedCode(code) else { return }
+    currencyCode = code
+    if QuickAmounts.areOffered(in: code) {
+      if choice == .typed, let chip = setAsideChip,
+        typedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        choice = .quick(chip)
+      }
+      setAsideChip = nil
+    } else {
+      if case .quick(let whole) = choice { setAsideChip = whole }
+      choice = .typed
+    }
+  }
+
+  /// An amount as the field shows it: digits and the separator, with no
+  /// grouping and no symbol, so the field reads it back; a whole amount with
+  /// no fraction, "20" rather than "20.00".
+  public static func fieldText(for amount: MoneyAmount, decimalSeparator: String) -> String {
+    let digits = String(amount.minorUnits)
+    guard amount.scale > 0 else { return digits }
+    let padded = String(repeating: "0", count: max(0, amount.scale + 1 - digits.count)) + digits
+    let whole = padded.dropLast(amount.scale)
+    let fraction = padded.suffix(amount.scale)
+    if fraction.allSatisfy({ $0 == "0" }) { return String(whole) }
+    return "\(whole)\(decimalSeparator)\(fraction)"
+  }
+}
+
+extension SpendingBar {
+  /// The bar a press on the chart lands on: the last bar starting at or
+  /// before `date`, as the chart's own domain reads the bars; nil before the
+  /// first. Bars come in time order (`SpendingFold.bars`).
+  public static func bar(containing date: Date, in bars: [SpendingBar]) -> SpendingBar? {
+    bars.last { $0.start <= date }
+  }
+}
+
+extension SpendingSummary {
+  /// The entries in `currencyCode` with no place, dated `first` through
+  /// `last`, the newest date first: what Trends' "Not tagged" line opens, to
+  /// choose Out or Home (the owner's phone test, 2026-12-14). Entries on one
+  /// date keep the order given.
+  public static func untagged(
+    _ records: [SpendingRecord],
+    currencyCode: String,
+    from first: CalendarDate,
+    through last: CalendarDate
+  ) -> [SpendingRecord] {
+    guard let code = MoneyAmount.normalizedCode(currencyCode) else { return [] }
+    let matching = records.enumerated().filter { _, record in
+      record.place == nil && record.amount.currencyCode == code
+        && record.date >= first && record.date <= last
+    }
+    return matching
+      .sorted { lhs, rhs in
+        lhs.element.date == rhs.element.date ? lhs.offset < rhs.offset : lhs.element.date > rhs.element.date
+      }
+      .map(\.element)
   }
 }
