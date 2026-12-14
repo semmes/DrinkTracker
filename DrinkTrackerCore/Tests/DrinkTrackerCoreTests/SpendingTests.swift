@@ -1,0 +1,443 @@
+import Foundation
+import Testing
+
+@testable import DrinkTrackerCore
+
+/// Spending (ADR-0066, ADR-0067, ADR-0068): money recorded on a day, summed
+/// exactly, one currency at a time, with untagged money its own line, and no
+/// figure where nothing was recorded.
+@Suite("Spending")
+struct SpendingTests {
+
+  // MARK: - Fixtures
+
+  private func zoned(_ identifier: String) -> Calendar {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: identifier)!
+    cal.firstWeekday = 1
+    return cal
+  }
+
+  private var utc: Calendar {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(secondsFromGMT: 0)!
+    cal.firstWeekday = 1
+    return cal
+  }
+
+  private func at(
+    _ year: Int, _ month: Int, _ day: Int, _ hour: Int = 12, _ minute: Int = 0,
+    in calendar: Calendar
+  ) -> Date {
+    calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+  }
+
+  private func day(_ year: Int, _ month: Int, _ day: Int) -> CalendarDate {
+    CalendarDate(year: year, month: month, day: day)!
+  }
+
+  private func money(_ minorUnits: Int64, _ code: String = "USD", scale: Int = 2) -> MoneyAmount {
+    MoneyAmount(minorUnits: minorUnits, scale: scale, currencyCode: code)!
+  }
+
+  private func record(
+    _ date: CalendarDate, _ minorUnits: Int64, _ place: SpendingPlace? = nil,
+    code: String = "USD", scale: Int = 2
+  ) -> SpendingRecord {
+    SpendingRecord(date: date, amount: money(minorUnits, code, scale: scale), place: place)
+  }
+
+  /// A decimal read in the POSIX locale, so "12.50" means twelve and a half
+  /// whatever the Mac running the tests is set to.
+  private func dec(_ text: String) -> Decimal {
+    Decimal(string: text, locale: Locale(identifier: "en_US_POSIX"))!
+  }
+
+  // MARK: - A date on the calendar
+
+  @Test("A calendar date exists or is nil: 30 February, 29 February in a common year and month 13 are refused")
+  func calendarDateValidity() {
+    #expect(CalendarDate(year: 2028, month: 2, day: 29) != nil)
+    #expect(CalendarDate(year: 2027, month: 2, day: 29) == nil)
+    #expect(CalendarDate(year: 2026, month: 2, day: 30) == nil)
+    #expect(CalendarDate(year: 2026, month: 13, day: 1) == nil)
+    #expect(CalendarDate(year: 2026, month: 0, day: 1) == nil)
+    #expect(CalendarDate(year: 2026, month: 4, day: 31) == nil)
+    #expect(CalendarDate(year: 0, month: 1, day: 1) == nil)
+  }
+
+  @Test("The ISO form round-trips, and the parse is strict")
+  func isoRoundTrip() {
+    let date = day(2026, 12, 13)
+    #expect(date.isoString == "2026-12-13")
+    #expect(CalendarDate(isoString: "2026-12-13") == date)
+    #expect(day(987, 1, 2).isoString == "0987-01-02")
+    #expect(CalendarDate(isoString: "0987-01-02") == day(987, 1, 2))
+    for bad in [
+      "2026-1-13", "2026-12-3", "26-12-13", "2026/12/13", "2026-12-13T00:00", " 2026-12-13",
+      "+2026-12-13", "2026-02-30", "２０２６-12-13", "2026-١٢-13", "", "2026-12-", "2026--12-13",
+    ] {
+      #expect(CalendarDate(isoString: bad) == nil, "\(bad)")
+    }
+  }
+
+  @Test("An instant names the date it falls on in the calendar's zone")
+  func containingAnInstant() {
+    let losAngeles = zoned("America/Los_Angeles")
+    let lateEvening = at(2026, 12, 13, 23, 30, in: losAngeles)
+    #expect(CalendarDate(containing: lateEvening, calendar: losAngeles) == day(2026, 12, 13))
+    #expect(CalendarDate(containing: lateEvening, calendar: utc) == day(2026, 12, 14))
+  }
+
+  @Test("A date is named in ISO terms whatever calendar the reader uses")
+  func nonGregorianCalendars() throws {
+    for identifier: Calendar.Identifier in [.buddhist, .hebrew, .islamicUmmAlQura, .japanese, .persian] {
+      var cal = Calendar(identifier: identifier)
+      cal.timeZone = TimeZone(secondsFromGMT: 0)!
+      let noon = at(2026, 12, 13, 12, in: utc)
+      let date = CalendarDate(containing: noon, calendar: cal)
+      #expect(date == day(2026, 12, 13), "\(identifier)")
+      let key = try #require(date.dayKey(in: cal))
+      #expect(key == cal.startOfDay(for: noon), "\(identifier)")
+    }
+  }
+
+  @Test("A date's key is the day walk's key, on a day whose midnight does not exist too")
+  func dayKeyMatchesTheWalk() throws {
+    // Santiago, 2026-09-06: the clocks skip from 00:00 to 01:00, so the day's
+    // start is 01:00. A key built from the date's midnight would land on the
+    // day before.
+    let santiago = zoned("America/Santiago")
+    let keys = TrendSummary.dayKeys(
+      from: at(2026, 9, 4, in: santiago), through: at(2026, 9, 8, in: santiago), calendar: santiago)
+    let dates = [day(2026, 9, 4), day(2026, 9, 5), day(2026, 9, 6), day(2026, 9, 7), day(2026, 9, 8)]
+    #expect(dates.compactMap { $0.dayKey(in: santiago) } == keys)
+    let transition = try #require(day(2026, 9, 6).dayKey(in: santiago))
+    #expect(santiago.component(.hour, from: transition) == 1)
+    #expect(santiago.component(.day, from: transition) == 6)
+    // And the date an instant on the transition day names files back onto it.
+    let earlyMorning = at(2026, 9, 6, 1, 30, in: santiago)
+    #expect(CalendarDate(containing: earlyMorning, calendar: santiago).dayKey(in: santiago) == transition)
+  }
+
+  @Test("A date stays on its day when the reader changes zone")
+  func dateTravels() throws {
+    let tokyo = zoned("Asia/Tokyo")
+    let honolulu = zoned("Pacific/Honolulu")
+    let date = day(2026, 12, 13)
+    let tokyoKey = try #require(date.dayKey(in: tokyo))
+    let honoluluKey = try #require(date.dayKey(in: honolulu))
+    #expect(CalendarDate(containing: tokyoKey, calendar: tokyo) == date)
+    #expect(CalendarDate(containing: honoluluKey, calendar: honolulu) == date)
+    #expect(tokyoKey != honoluluKey)
+  }
+
+  @Test("Dates order by year, then month, then day")
+  func dateOrder() {
+    #expect(day(2025, 12, 31) < day(2026, 1, 1))
+    #expect(day(2026, 1, 31) < day(2026, 2, 1))
+    #expect(day(2026, 2, 1) < day(2026, 2, 2))
+    #expect(!(day(2026, 2, 2) < day(2026, 2, 2)))
+  }
+
+  // MARK: - An amount
+
+  @Test("An amount is positive, in a scale ISO 4217 can have, with a three-letter code")
+  func amountValidity() {
+    #expect(MoneyAmount(minorUnits: 0, scale: 2, currencyCode: "USD") == nil)
+    #expect(MoneyAmount(minorUnits: -1250, scale: 2, currencyCode: "USD") == nil)
+    #expect(MoneyAmount(minorUnits: 1250, scale: -1, currencyCode: "USD") == nil)
+    #expect(MoneyAmount(minorUnits: 1250, scale: 5, currencyCode: "USD") == nil)
+    for bad in ["US", "USDX", "U$D", "123", "", "ÜSD", "U D"] {
+      #expect(MoneyAmount(minorUnits: 1250, scale: 2, currencyCode: bad) == nil, "\(bad)")
+    }
+    #expect(MoneyAmount(minorUnits: 1250, scale: 2, currencyCode: "usd")?.currencyCode == "USD")
+    #expect(MoneyAmount(minorUnits: 1250, scale: 4, currencyCode: "CLF") != nil)
+  }
+
+  @Test("An amount's value is exact, past what a double can hold")
+  func amountValueIsExact() {
+    let twelveFifty: Decimal = dec("12.50")
+    #expect(money(1250).value == twelveFifty)
+    let oneCent: Decimal = dec("0.01")
+    #expect(money(1).value == oneCent)
+    // 2^53 + 1 yen: the amount Phase 0 sent through iCloud and back.
+    let yen = money(9_007_199_254_740_993, "JPY", scale: 0)
+    #expect(yen.value.description == "9007199254740993")
+    let largest = money(Int64.max, "JPY", scale: 0)
+    #expect(largest.value.description == "9223372036854775807")
+    let fils: Decimal = dec("12.345")
+    #expect(money(12_345, "KWD", scale: 3).value == fils)
+  }
+
+  @Test("A currency's minor unit is ISO 4217's, whatever the reader's locale")
+  func currencyDigits() {
+    #expect(CurrencyDigits.digits(for: "USD") == 2)
+    #expect(CurrencyDigits.digits(for: "EUR") == 2)
+    #expect(CurrencyDigits.digits(for: "GBP") == 2)
+    #expect(CurrencyDigits.digits(for: "EGP") == 2)
+    #expect(CurrencyDigits.digits(for: "JPY") == 0)
+    #expect(CurrencyDigits.digits(for: "ISK") == 0)
+    #expect(CurrencyDigits.digits(for: "KWD") == 3)
+    #expect(CurrencyDigits.digits(for: "jpy") == 0)
+  }
+
+  // MARK: - Totals
+
+  @Test("A sum is exact to the minor unit: ten cents and twenty cents are thirty")
+  func sumsAreExact() throws {
+    let date = day(2026, 12, 13)
+    let totals = SpendingSummary.totals(of: [record(date, 10), record(date, 20)])
+    let thirty: Decimal = dec("0.30")
+    #expect(try #require(totals.first).total == thirty)
+    let pennies = (0..<1000).map { _ in record(date, 1) }
+    let ten: Decimal = dec("10.00")
+    let penniesTotal = try #require(SpendingSummary.totals(of: pennies).first)
+    #expect(penniesTotal.total == ten)
+    #expect(penniesTotal.entryCount == 1000)
+  }
+
+  @Test("Currencies are never summed together: one total per currency, ordered by code")
+  func currenciesStayApart() {
+    let date = day(2026, 12, 13)
+    let totals = SpendingSummary.totals(of: [
+      record(date, 2400, code: "USD"), record(date, 1000, code: "EUR"), record(date, 1800, code: "USD"),
+      record(date, 1500, code: "JPY", scale: 0),
+    ])
+    #expect(totals.map(\.currencyCode) == ["EUR", "JPY", "USD"])
+    let usd: Decimal = dec("42.00")
+    let eur: Decimal = dec("10.00")
+    let jpy: Decimal = dec("1500")
+    #expect(totals.map(\.total) == [eur, jpy, usd])
+    #expect(totals.map(\.entryCount) == [1, 1, 2])
+  }
+
+  @Test("Amounts in one currency at two scales add by value")
+  func scalesAddByValue() throws {
+    let date = day(2026, 12, 13)
+    let total = try #require(
+      SpendingSummary.totals(of: [record(date, 1250, code: "USD", scale: 2), record(date, 5, code: "USD", scale: 0)]).first)
+    let seventeenFifty: Decimal = dec("17.50")
+    #expect(total.total == seventeenFifty)
+  }
+
+  @Test("Each place's line sums with the untagged line to the total, and untagged money is never filed under a place")
+  func linesByPlace() throws {
+    let date = day(2026, 12, 13)
+    let total = try #require(
+      SpendingSummary.totals(of: [
+        record(date, 2400, .out), record(date, 1800, .home), record(date, 1000),
+        record(date, 600, .out), record(date, 250),
+      ]).first)
+    let out: Decimal = dec("30.00")
+    let home: Decimal = dec("18.00")
+    let untagged: Decimal = dec("12.50")
+    let all: Decimal = dec("60.50")
+    #expect(total.out == out)
+    #expect(total.home == home)
+    #expect(total.untagged == untagged)
+    #expect(total.total == all)
+    #expect(total.amount(for: .out) == out)
+    #expect(total.amount(for: .home) == home)
+    #expect(total.amount(for: nil) == untagged)
+    let zero = Decimal(0)
+    let lines: Decimal = (total.out ?? zero) + (total.home ?? zero) + (total.untagged ?? zero)
+    #expect(lines == total.total)
+  }
+
+  @Test("A place with nothing recorded has no line, never zero")
+  func absentLinesAreNil() throws {
+    let date = day(2026, 12, 13)
+    let onlyOut = try #require(SpendingSummary.totals(of: [record(date, 2400, .out)]).first)
+    #expect(onlyOut.home == nil)
+    #expect(onlyOut.untagged == nil)
+    let onlyUntagged = try #require(SpendingSummary.totals(of: [record(date, 2400)]).first)
+    #expect(onlyUntagged.out == nil)
+    #expect(onlyUntagged.home == nil)
+    let twentyFour: Decimal = dec("24.00")
+    #expect(onlyUntagged.untagged == twentyFour)
+  }
+
+  @Test("Nothing recorded is no figure, not zero")
+  func emptyIsNoFigure() {
+    #expect(SpendingSummary.totals(of: []).isEmpty)
+    let date = day(2026, 12, 13)
+    let otherDay: Set<Date> = Set([day(2026, 12, 12)].compactMap { $0.dayKey(in: utc) })
+    #expect(otherDay.count == 1)
+    #expect(SpendingSummary.totals(of: [record(date, 2400)], on: otherDay, calendar: utc).isEmpty)
+  }
+
+  @Test("Totals over a set of days count only the records dated on them")
+  func totalsOnDays() {
+    let keys: Set<Date> = Set([day(2026, 12, 1), day(2026, 12, 2)].compactMap { $0.dayKey(in: utc) })
+    #expect(keys.count == 2)
+    let totals = SpendingSummary.totals(
+      of: [record(day(2026, 12, 1), 1000), record(day(2026, 12, 2), 500), record(day(2026, 12, 3), 9900)],
+      on: keys, calendar: utc)
+    let fifteen: Decimal = dec("15.00")
+    #expect(totals.map(\.total) == [fifteen])
+    #expect(totals.map(\.entryCount) == [2])
+  }
+
+  // MARK: - A Trends range
+
+  /// Sunday 13 December 2026, UTC, Sunday-first.
+  private var today: Date { at(2026, 12, 13, 18, in: utc) }
+
+  @Test("While spending is younger than the range, the window starts at its first entry and says so")
+  func clipAtSpendingsFirstEntry() throws {
+    let records = [record(day(2026, 11, 3), 2400, .out), record(day(2026, 12, 12), 1800, .home)]
+    let fold = SpendingSummary.fold(records, range: .quarter, endingOn: today, calendar: utc)
+    #expect(fold.window.isClipped)
+    #expect(fold.window.firstDay == day(2026, 11, 3).dayKey(in: utc))
+    // 3 November through 13 December.
+    #expect(fold.window.dayCount == 41)
+    let total: Decimal = dec("42.00")
+    #expect(fold.totals.map(\.total) == [total])
+    #expect(!fold.isEmpty)
+  }
+
+  @Test("Spending older than the range leaves the range whole and stays out of its totals")
+  func olderSpendingIsOutside() {
+    let records = [record(day(2026, 1, 15), 9900), record(day(2026, 12, 10), 2400)]
+    let fold = SpendingSummary.fold(records, range: .month, endingOn: today, calendar: utc)
+    #expect(!fold.window.isClipped)
+    #expect(fold.window.dayCount == 30)
+    let total: Decimal = dec("24.00")
+    #expect(fold.totals.map(\.total) == [total])
+  }
+
+  @Test("A range with nothing recorded in it has no figure, and a future date is in no window")
+  func emptyRange() {
+    let older = SpendingSummary.fold([record(day(2026, 1, 15), 9900)], range: .week, endingOn: today, calendar: utc)
+    #expect(older.isEmpty)
+    #expect(older.totals.isEmpty)
+    let future = SpendingSummary.fold([record(day(2026, 12, 20), 9900)], range: .week, endingOn: today, calendar: utc)
+    #expect(future.isEmpty)
+    #expect(!future.window.isClipped)
+    let none = SpendingSummary.fold([], range: .year, endingOn: today, calendar: utc)
+    #expect(none.isEmpty)
+    #expect(!none.window.isClipped)
+  }
+
+  @Test("The drink log's first record does not clip spending's window; spending's own first entry does")
+  func spendingClipsOnItsOwn() {
+    // Spending first recorded today: the window is today alone, whatever the
+    // drink log holds.
+    let fold = SpendingSummary.fold([record(day(2026, 12, 13), 2400)], range: .year, endingOn: today, calendar: utc)
+    #expect(fold.window.isClipped)
+    #expect(fold.window.dayCount == 1)
+  }
+
+  @Test("On a day whose midnight does not exist, an entry lands in the window and on its own bar")
+  func midnightTransitionWindow() throws {
+    let santiago = zoned("America/Santiago")
+    let end = at(2026, 9, 8, 18, in: santiago)
+    let fold = SpendingSummary.fold(
+      [record(day(2026, 9, 6), 1200, code: "CLP", scale: 0), record(day(2026, 9, 2), 800, code: "CLP", scale: 0)],
+      range: .week, endingOn: end, calendar: santiago)
+    let total: Decimal = dec("2000")
+    #expect(fold.totals.map(\.total) == [total])
+    let bars = fold.bars(currencyCode: "CLP", calendar: santiago)
+    #expect(bars.count == 7)
+    let transition = try #require(day(2026, 9, 6).dayKey(in: santiago))
+    let twelveHundred: Decimal = dec("1200")
+    #expect(bars.first { $0.start == transition }?.total == twelveHundred)
+    #expect(bars.compactMap(\.total).count == 2)
+  }
+
+  @Test("Year's bars are its months: a month with nothing recorded has no bar, never zero")
+  func yearBarsByMonth() throws {
+    let records = [
+      record(day(2026, 3, 3), 4000, .out), record(day(2026, 3, 20), 1600, .home),
+      record(day(2026, 6, 1), 2100), record(day(2026, 12, 12), 620, .out),
+      record(day(2026, 6, 2), 1000, code: "GBP"),
+    ]
+    let fold = SpendingSummary.fold(records, range: .year, endingOn: today, calendar: utc)
+    let bars = fold.bars(currencyCode: "USD", calendar: utc)
+    #expect(bars.count == 12)
+    #expect(bars.map(\.start) == TrendSummary.bucketStarts(range: .year, endingOn: today, calendar: utc))
+    let march: Decimal = dec("56.00")
+    let june: Decimal = dec("21.00")
+    let december: Decimal = dec("6.20")
+    #expect(bars.map(\.total) == [nil, nil, march, nil, nil, june, nil, nil, nil, nil, nil, december])
+    // The pound's month is the pound's alone.
+    let pounds = fold.bars(currencyCode: "GBP", calendar: utc)
+    let tenPounds: Decimal = dec("10.00")
+    #expect(pounds.compactMap(\.total) == [tenPounds])
+    #expect(fold.bars(currencyCode: "EUR", calendar: utc).allSatisfy { $0.total == nil })
+    #expect(fold.bars(currencyCode: "nope", calendar: utc).isEmpty)
+  }
+
+  @Test("The bars follow the grain the reader picks, as the drink chart's do")
+  func barsFollowTheGrain() {
+    let records = [record(day(2026, 12, 1), 1000), record(day(2026, 12, 2), 500), record(day(2026, 12, 9), 700)]
+    let fold = SpendingSummary.fold(records, range: .year, endingOn: today, calendar: utc)
+    let weekly = fold.bars(currencyCode: "USD", grain: .week, calendar: utc)
+    #expect(weekly.map(\.start) == TrendSummary.bucketStarts(range: .year, grain: .week, endingOn: today, calendar: utc))
+    // 1 and 2 December share the week of Sunday 29 November; 9 December is
+    // the next week's.
+    let firstWeek: Decimal = dec("15.00")
+    let secondWeek: Decimal = dec("7.00")
+    #expect(weekly.compactMap(\.total) == [firstWeek, secondWeek])
+    let daily = fold.bars(currencyCode: "USD", grain: .day, calendar: utc)
+    #expect(daily.count == TrendSummary.bucketStarts(range: .year, grain: .day, endingOn: today, calendar: utc).count)
+    #expect(daily.compactMap(\.total).count == 3)
+  }
+
+  // MARK: - Reading a typed amount
+
+  @Test("A typed amount is read at the currency's scale")
+  func parseAtScale() {
+    #expect(AmountParser.minorUnits(from: "12.50", decimalSeparator: ".", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "12.5", decimalSeparator: ".", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "12", decimalSeparator: ".", scale: 2) == 1200)
+    #expect(AmountParser.minorUnits(from: "12.", decimalSeparator: ".", scale: 2) == 1200)
+    #expect(AmountParser.minorUnits(from: ".5", decimalSeparator: ".", scale: 2) == 50)
+    #expect(AmountParser.minorUnits(from: "0012.50", decimalSeparator: ".", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: " 12.50 ", decimalSeparator: ".", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "1500", decimalSeparator: ".", scale: 0) == 1500)
+    #expect(AmountParser.minorUnits(from: "12.345", decimalSeparator: ".", scale: 3) == 12_345)
+    #expect(AmountParser.minorUnits(from: "0", decimalSeparator: ".", scale: 2) == 0)
+  }
+
+  @Test("The other separator, grouping, signs, symbols and extra digits are refused, never guessed")
+  func parseRefuses() {
+    for bad in [
+      "12,50", "1,250.00", "12.505", "12.5.0", "-12", "+12", "$12", "12 50", "", ".", "12e2",
+      "½", "1²", "12\u{2009}50", "∞",
+    ] {
+      #expect(AmountParser.minorUnits(from: bad, decimalSeparator: ".", scale: 2) == nil, "\(bad)")
+    }
+    // Germany: the comma is the separator, and the full stop is refused.
+    #expect(AmountParser.minorUnits(from: "12,50", decimalSeparator: ",", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "12.50", decimalSeparator: ",", scale: 2) == nil)
+    #expect(AmountParser.minorUnits(from: "1.250,50", decimalSeparator: ",", scale: 2) == nil)
+    // Yen: no separator at all, by any route.
+    #expect(AmountParser.minorUnits(from: "12.5", decimalSeparator: ".", scale: 0) == nil)
+    #expect(AmountParser.minorUnits(from: "1500.", decimalSeparator: ".", scale: 0) == nil)
+    #expect(AmountParser.minorUnits(from: "1500\u{066B}0", decimalSeparator: ".", scale: 0) == nil)
+    #expect(AmountParser.minorUnits(from: "12.3456", decimalSeparator: ".", scale: 3) == nil)
+    #expect(AmountParser.minorUnits(from: "12", decimalSeparator: ".", scale: 5) == nil)
+  }
+
+  @Test("Digits of any script are read, and the Arabic decimal separator beside the locale's own")
+  func parseScripts() {
+    // What an Egyptian phone's keypad types: Arabic-Indic digits and U+066B.
+    #expect(AmountParser.minorUnits(from: "١٢٫٥٠", decimalSeparator: ".", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "١٢٫٥٠", decimalSeparator: ",", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "۱۲٫۵", decimalSeparator: ".", scale: 2) == 1250)
+    #expect(AmountParser.minorUnits(from: "１２", decimalSeparator: ".", scale: 2) == 1200)
+    // Two separators are still two, whichever they are.
+    #expect(AmountParser.minorUnits(from: "1.2٫5", decimalSeparator: ".", scale: 2) == nil)
+  }
+
+  @Test("An amount too large for 64 bits is refused, and the largest that fits is read exactly")
+  func parseOverflow() {
+    #expect(AmountParser.minorUnits(from: "92233720368547758.07", decimalSeparator: ".", scale: 2) == Int64.max)
+    #expect(AmountParser.minorUnits(from: "92233720368547758.08", decimalSeparator: ".", scale: 2) == nil)
+    #expect(AmountParser.minorUnits(from: "9223372036854775807", decimalSeparator: ".", scale: 0) == Int64.max)
+    #expect(AmountParser.minorUnits(from: "9223372036854775808", decimalSeparator: ".", scale: 0) == nil)
+    #expect(AmountParser.minorUnits(from: "99999999999999999999999", decimalSeparator: ".", scale: 0) == nil)
+  }
+}
