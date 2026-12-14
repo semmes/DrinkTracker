@@ -6617,7 +6617,9 @@ Open items for v1.2:
     - The draft's copy deck follows Phase 3's review.
     - The Vikram calendar, new in macOS 26, files the noon of 9 July 2024 on the 10th in
       Kolkata. The drink log's day walk has the same fault. Whether iOS does too, and
-      whether a reader can choose that calendar, is unverified.
+      whether a reader can choose that calendar, is unverified. *(Answered the same night:
+      iOS does, and no reader can choose one; the bullet "The Indian calendars break the
+      day walk…" and ADR-0066's note.)*
   - **Next:**
     - The owner decides the train, since every build archived after Phase 2's schema change
       carries it. 1.7 is open, with the counter's height still on trial.
@@ -6713,8 +6715,8 @@ Open items for v1.2:
       United States and to India.
     - **Apple Watch (watchOS 27.2):** the same three.
     - **Defaults:** every locale (1,062 to 1,072) and every region with 14 Indian languages
-      defaults to Gregorian, Buddhist, Islamic Umm al-Qura or Persian, on all three OSes,
-      and all four walk correctly.
+      defaults to Gregorian, Buddhist, Islamic Umm al-Qura or Persian, on iOS 26.5, iOS 27.2
+      and macOS 26.6.2, and all four walk correctly.
     - **Alternate calendars:** the Indian calendars are offered only there (Settings → Apps
       → Calendar → Alternative Calendars, beside Chinese, Hebrew, Hijri and Korean).
       Choosing Gujarati left `Calendar.current` Gregorian and `Locale.current` `en_IN`.
@@ -6731,7 +6733,8 @@ Open items for v1.2:
     walk, the widgets, the watch and the stored no-alcohol markers never meet the fault.
     Keying days in a Gregorian calendar would change nothing for any reader today, and
     would put a second calendar at about 80 call sites, with a rule still needed for
-    months, weeks and date labels.
+    months, weeks and date labels. ADR-0066 gains a note saying so, and
+    `CalendarDate.dayKey(in:)`'s doc comment no longer calls the question open.
   - **Reopen** if an OS offers one of these calendars as the system calendar, or makes one
     a region default: on a new major OS, `+[IntlUtility supportedCalendars]` in its
     simulator answers the first in a minute. Then run the comparison on that OS, and if

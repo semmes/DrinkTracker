@@ -111,10 +111,12 @@ public struct CalendarDate: Hashable, Comparable, Sendable {
   /// never depends on how Foundation resolves a skipped midnight (Santiago,
   /// Havana, Cairo, Beirut), where `startOfDay` gives 01:00.
   ///
-  /// It is only as good as `calendar`'s `startOfDay`. On macOS 26 the Vikram
-  /// calendar, new in that release, gives 10 July 2024 for the noon of the 9th
-  /// in Kolkata; the drink log's day walk inherits the same fault, and whether
-  /// iOS shares it, or lets a reader pick that calendar, is unverified.
+  /// It is only as good as `calendar`'s `startOfDay`, which is wrong on some days
+  /// under six of the Indian calendars Foundation added in the OS 26 releases
+  /// (four in the 27 releases): on macOS 26 and iOS 26, Vikram gives 10 July 2024
+  /// for the noon of the 9th in Kolkata. No device Tallyist runs on lets a reader
+  /// make one of them their calendar, so the reader's calendar is never one
+  /// (ADR-0066's note of 2026-12-13).
   public func dayKey(in calendar: Calendar) -> Date? {
     let local = Self.gregorian(in: calendar.timeZone)
     guard let noon = local.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) else {

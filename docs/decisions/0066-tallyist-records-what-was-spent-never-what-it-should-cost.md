@@ -165,3 +165,18 @@ drink log's day walk has the same fault (Consequences above).
 - **Anything on the refused list** needs its own ADR that answers the reason given here.
   For a budget, that means ADR-0006's "a summary, not a score", and why a target would not
   be a target.
+
+## Note, 2026-12-13 — no reader can choose the Indian calendars
+
+The Consequences and the review above left two questions open: whether iOS shares the
+Vikram fault, and whether a reader can choose that calendar. Both were answered the same
+night (CLAUDE.md, the bullet "The Indian calendars break the day walk…"). iOS shares it:
+iOS 26.5 fails on the same days as macOS 26.6.2, under Bangla, Gujarati, Kannada, Marathi
+and Telugu too, and iOS 27.2 is right for Vikram and Bangla but files two leap months of
+Gujarati, Kannada, Marathi and Telugu a month late. No reader can choose one: iOS, iPadOS
+and watchOS offer only Gregorian, Japanese and Buddhist, macOS 26.6.2's Language & Region
+pane leaves out all eleven calendars added in the OS 26 releases (read from its binary),
+no locale defaults to one, and the Indian calendars are offered only as alternate calendars, which leave
+`Calendar.current` Gregorian. So `CalendarDate.dayKey(in:)` and the day walk never meet the
+fault, and nothing in this ADR changes. If an OS later offers one of these calendars as
+the system calendar, the reopen is in that bullet.
