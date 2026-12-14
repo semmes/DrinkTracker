@@ -13,8 +13,17 @@ struct SpendingAddsPair: View {
   var onAddDrinkType: () -> Void
   var onAddSpending: () -> Void
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  /// The design's 28pt glyph, growing with its caption.
+  @ScaledMetric(relativeTo: .footnote) private var glyphSize: CGFloat = 28
+
   var body: some View {
-    HStack(alignment: .top, spacing: GlassTokens.Spacing.block) {
+    // Side by side, the design's pair; one over the other at accessibility
+    // sizes, where two captions this size do not share a row.
+    let layout = dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: GlassTokens.Spacing.tight))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: GlassTokens.Spacing.block))
+    layout {
       add(SpendingGlyph.types, "Add drink type", action: onAddDrinkType)
       add(SpendingGlyph.spending, "Add spending", action: onAddSpending)
     }
@@ -25,8 +34,8 @@ struct SpendingAddsPair: View {
     Button(action: action) {
       VStack(spacing: 2) {
         Image(decorative: glyph)
-          .font(.system(size: 28))
-          .frame(height: 30)
+          .font(.system(size: glyphSize))
+          .frame(height: glyphSize + 2)
         Text(title)
           .font(.footnote.weight(.medium))
           .multilineTextAlignment(.center)
