@@ -29,8 +29,10 @@ shipped store opens under a V3 with a spending model, and a widget that opens th
 store first leaves it as the app would. Item 4's simulator part ran the same evening: the
 amount field must be plain text that the app parses itself, because SwiftUI's own currency
 field saved 12.50 as 1,250 in three regions, in Egypt from the system keypad's own keys.
-Item 2, which needs an iCloud account, is what is left of Phase 0 besides the rest of
-item 3.
+Item 2 ran that night on the owner's iPhone and watch, after simulators could not sign in
+to iCloud: today's watch app kept syncing both ways when spending records arrived, and the
+amount reaches iCloud as an exact 64-bit integer. Every Phase 0 item now has an answer; the
+owner's look for the same request elsewhere, and then decision 0, are next.
 
 ---
 
@@ -422,8 +424,13 @@ simulator part ran too, in five regions: the decimal keypad follows the system's
 which in Egypt is not the English-only app's, and SwiftUI's own currency field misread
 12.50 as 1,250 with no error, there from the keypad itself. So the amount is a text field
 with the app's own strict parser, which accepts the Arabic decimal separator besides the
-locale's, and a currency with no minor unit gets a keypad with no decimal key. Item 2 and
-the rest of item 3 have not run.*
+locale's, and a currency with no minor unit gets a keypad with no decimal key. Item 2,
+with the rest of item 3, ran that night on the owner's iPhone and watch (simulators could
+not sign in to iCloud): a phone build with spending exported two entries dated 2001, the
+watch's app without a spending model received them in the same sync as a test drink and
+kept syncing in both directions, and the amount arrived in iCloud as a 64-bit integer,
+exact. Phase 0 is complete but for the owner's look for the same request elsewhere, and
+decision 0 is the owner's.*
 
 **No product code**: no file in `DrinkTracker/`, `Shared/` or `DrinkTrackerCore/`, no
 `project.pbxproj` edit. A local session with the toolchain for items 2 to 5. Scratch builds
