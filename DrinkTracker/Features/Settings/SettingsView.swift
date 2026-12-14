@@ -1,5 +1,6 @@
 import ComponentsKit
 import DrinkTrackerCore
+import SwiftData
 import SwiftUI
 
 /// Settings: appearance, the region, sync and Health status, and export.
@@ -15,6 +16,16 @@ struct SettingsView: View {
   @Environment(HealthKitService.self) private var health
   @Environment(TipJar.self) private var tipJar
   @Environment(\.modelContext) private var modelContext
+  /// One spending entry, if any was ever recorded: whether the export carries
+  /// its second file (the spending plan's decision 9), whether or not Track
+  /// spending is on now.
+  @Query(Self.anySpendingEntry) private var anySpending: [SpendingEntry]
+
+  private static var anySpendingEntry: FetchDescriptor<SpendingEntry> {
+    var descriptor = FetchDescriptor<SpendingEntry>()
+    descriptor.fetchLimit = 1
+    return descriptor
+  }
 
   @AppStorage(AppearancePreference.storageKey)
   private var appearanceRaw = AppearancePreference.system.rawValue
@@ -275,7 +286,7 @@ struct SettingsView: View {
   private var spendingSection: some View {
     SettingsSection(
       title: "Spending",
-      footnote: "The switch is for this device only. Off hides spending everywhere, Today's Add spending included. What you recorded is kept and syncs with the rest of your log."
+      footnote: "The switch is for this device only. Off hides spending everywhere, Today's Add spending included. What you recorded is kept, syncs with the rest of your log and is in the export."
     ) {
       @Bindable var settings = settings
       ComparisonToggle(
@@ -482,16 +493,14 @@ struct SettingsView: View {
       // model is gone again. The owner's copy pass of 2026-09-23 shortened the
       // 2026-09-02 wording; "for drinks you described" is what still says an
       // untyped standard drink and a Health import carry only their count.
-      footnote: "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described."
+      footnote: anySpending.isEmpty
+        ? "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described."
+        : "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described. Spending you recorded comes as a second file."
     ) {
-      ShareLink(
-        item: LogExportFile(
-          container: modelContext.container,
-          region: settings.effectiveRegion,
-          fileName: LogExportFile.defaultFileName()
-        ),
-        preview: SharePreview(LogExportFile.defaultFileName())
-      ) {
+      // Two files where spending was recorded, in one share (decision 9):
+      // a second file rather than rows in the first, whose header other
+      // readers already parse (ADR-0015).
+      ShareLink(items: exportFiles, preview: { SharePreview($0.fileName) }) {
         HStack {
           Label("Export log", systemImage: "square.and.arrow.up")
             .font(.body)
@@ -505,6 +514,26 @@ struct SettingsView: View {
       .buttonStyle(.plain)
       .glassSurface(cornerRadius: GlassTokens.Radius.control, interactive: true)
     }
+  }
+
+  private var exportFiles: [LogExportFile] {
+    var files = [
+      LogExportFile(
+        container: modelContext.container,
+        region: settings.effectiveRegion,
+        fileName: LogExportFile.defaultFileName()
+      )
+    ]
+    if !anySpending.isEmpty {
+      files.append(
+        LogExportFile(
+          container: modelContext.container,
+          region: settings.effectiveRegion,
+          fileName: LogExportFile.spendingFileName(),
+          kind: .spending
+        ))
+    }
+    return files
   }
 
   // MARK: - Diagnostics
