@@ -3185,8 +3185,8 @@ day's drinks as its shade and its spending as a figure under the date.
   with spending in another currency, never added in. A figure too wide for its cell is
   drawn smaller, and past half size shortened and marked: from a thousand up abbreviated
   with its letter ("$1.2K", "₩154K"), below it in whole units after "≈" ("≈ KWD 16"), the
-  mark the app already puts on an approximate figure. A number and nothing else: no
-  colour, no arrow, no comparison. Pass.
+  mark the app already puts on an approximate figure, which the owner kept over tiny exact
+  text (*"Keep ≈"*). A number and nothing else: no colour, no arrow, no comparison. Pass.
 - **"Under a date: the spending recorded that day. No figure: nothing recorded."** under
   the legend while the switch is on. The second sentence keeps an empty cell from reading
   as no money spent. Pass.

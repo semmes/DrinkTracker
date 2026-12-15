@@ -805,7 +805,8 @@ the widgets, the Lock Screen and the watch unchanged.
   - An independent review the same evening found one defect and two notes, all acted on.
     Below a thousand, Foundation's compact form rounds with no letter ("KWD 16" for
     KWD 15.500, "AED 512" for AED 512.50), so a figure shortened there is whole units
-    after "≈"; rendered as "≈ KWD 16" and "≈ AED 513" on the 17 Pro and the SE. The page
+    after "≈"; rendered as "≈ KWD 16" and "≈ AED 513" on the 17 Pro and the SE, and kept
+    by the owner over tiny exact text (*"Keep ≈"*). The page
     now reads only its own days' entries as records, filtered on the stored date, and a
     cell writes its figure's text only when its body runs, so a press and drag no longer
     folds the whole spending log on every step; the Year page with spending on stayed

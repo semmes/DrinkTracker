@@ -248,8 +248,9 @@ fits at none of those sizes is shortened, and the cell marks how. From a thousan
 Foundation's compact name, "$1.2K", "₩154K", "Rp 250K", whose letter says so. Below a
 thousand it is whole units after "≈", "≈ KWD 16", the app's mark for an approximate
 figure, because the compact name rounds there with no letter at all: the review of the
-same evening found "KWD 16" for KWD 15.500 and "AED 512" for AED 512.50. That is the one
-place a sum is shortened. It meets won, rupiah and dong sums on most days, and a sum
+same evening found "KWD 16" for KWD 15.500 and "AED 512" for AED 512.50. The owner kept
+the "≈" that evening (*"Keep ≈"*) over the other way out, the exact sum drawn at whatever
+size fits, however small. That is the one place a sum is shortened. It meets won, rupiah and dong sums on most days, and a sum
 written with a currency's code and its cents on a small phone. A sum already whole, or
 one that would round to nothing, is written exactly. The cell measures each size itself,
 so an exact figure is never cut short.

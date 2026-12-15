@@ -7046,7 +7046,8 @@ Open items for v1.2:
     currency that day, never added in; exact, smaller when too wide, and shortened only
     past half size, marked by its letter from a thousand up ("$1.2K") and by "≈" below
     ("≈ KWD 16", since Foundation's compact form rounds there with no letter, the
-    independent review's find; ADR-0067's note); a key under the legend; VoiceOver adds
+    independent review's find; the owner kept the "≈", *"Keep ≈"*; ADR-0067's note); a
+    key under the legend; VoiceOver adds
     "spent" and every sum, and says "no drinks logged" in place of "nothing logged" on a
     day with spending only. Found on the way and fixed: the cards' "Spending recorded"
     line broke its sum mid-number at accessibility sizes. With the switch off the month is pixel-identical to
