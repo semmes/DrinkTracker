@@ -553,6 +553,11 @@ its bars by month while the owner weighs the other charts (the same bullet).**
 **That night #206's release text and the Settings page were critiqued and polished with the
 impeccable skill, the owner choosing the fixes; #206 merged as 8ff4624 and tallyist.co
 serves its text (the bullet "Critiques and polish with the impeccable skill…").**
+**Overnight into 2026-12-15, at the owner's word to go on with the open list, the calendar
+was fixed under the Japanese calendar, the contract reached 3.2.0 and the app runs its cases,
+the support page's spending question moved up and its wrapped questions line up, and
+Settings' statuses stopped looking like buttons, with Apple Health set up in place (the
+bullet "The overnight list…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7100,3 +7105,62 @@ Open items for v1.2:
     native one; `impeccable shot <url> --viewport WxH,WxH --full` captures a page (sandbox
     off, since it reaches a local port); and a `<details>` disclosure has to be opened in
     the preview's markup for a capture to show its answer.
+- **The overnight list (2026-12-14 into 2026-12-15; notes on ADR-0064 and ADR-0027,
+  contract 3.1.0 and 3.2.0).** The owner, going to bed: *"Yes, fix it. I'm going to be
+  heading to bed. I'm still going to think about the Trends chart design and test it some
+  more tomorrow and potentially get some user feedback before making a final decision. But
+  please feel free to update all of the other items you outlined."* Trends' spending chart
+  is untouched, still bars by month.
+  - **The calendar under the Japanese calendar (#211, merged as 5a0f97c).** iOS offers it in
+    Settings, and its year numbers count within an era. Four places used them, each wrong
+    there: the month grid rebuilt April 2019 (Heisei 31) as April 2049; the Year page took a
+    bare number, drawing 2048's months for 2018 and titling 2026 "8"; the forward button
+    compared numbers (Heisei 30 ≥ Reiwa 8) and stayed off from 1996 to April 2019; and the
+    year-in-review gate kept 1996 to 2018 out. A year is now `CalendarYear`, its interval:
+    Foundation's year interval runs January to January in all three calendars iOS offers,
+    the years an era began included. The page names the year in Foundation's interval style
+    ("2026", "2569 BE", "Reiwa 8", "31 Heisei – 1 Reiwa"), and share file names take ISO
+    8601 numbers in every calendar. `CalendarEraTests` (tier 1) fails against the old code
+    for each mutation; 543 domain tests. Rendered before and after on a simulator set to the
+    Japanese calendar, and pixel-identical on a Gregorian one but for glass noise.
+  - **The contract.** #13 merged as 3.1.0 (d59479a, tagged `v3.1.0`). #7, three months
+    stale and conflicting, was brought up to date by merging main in, renumbered 3.2.0
+    (1.8.0 was Android 1.0's record) and merged (0255c5d, `v3.2.0`): main's newer rules won
+    where they had moved (the comparisons' one floor replaces the draft's four-week weekend
+    floor; `reference.sources.trends` is gone), every string is iOS's as it ships today,
+    `{year}` is the year as the platform's calendar names it, and the draft's change to the
+    verifier, which had quietly narrowed its contiguous-levels check to the last row, is
+    undone. `tools/verify_vectors.py` passes on both merged heads, and a nudged men's value
+    fails it. The contract repository has no CI; that script is its check.
+  - **The app runs the contract's cases (#212, merged as ed570de).** `contract/` is pinned
+    at 0255c5d (3.2.0), and `ContractVectorTests` reads the 96 spending vectors and the
+    population table from the submodule, up from `#filePath` and never a copy, failing if
+    the submodule is missing. A nudged parse expectation, bar count and men's value each fail
+    it; 544 domain tests under both SwiftPM build systems.
+  - **The support page (#213, merged as 935859d; semmes/Tallyist#14, f96b9ab).** The
+    spending question follows "How do I record a day without a drink?". On tallyist.co the
+    questions' triangle hangs in its own 15px column, so a question that wraps (8 of 23 at
+    375px) continues under its first word; checked in Chromium and in Safari on an iOS 27.2
+    simulator, closed and open.
+  - **Settings (#214).** The iCloud and Apple Health statuses are `SettingsStatusLine`,
+    their icon and words on the page's ground, never a card, since on this page a card is
+    something to press. While Health has never been asked, "Set up Apple Health" sits under
+    "Not set up" and opens the system's sheet in place; the never-asked footnote names it,
+    where the old one sent the reader to a Health Sharing list Tallyist is not in before it
+    asks. App catalog 469. Tapped through on a simulator: the sheet's two steps, Allow, then
+    "Saving to Health" with the button gone. **Not done:** the system's grouped list, the
+    third option offered, a redesign for the owner to see first.
+  - **Tidied.** #15, the August drop of the prototype canvas whose later versions are in
+    `docs/design/`, closed with its branch kept; three throwaway simulators deleted, and
+    "Spending P3 render" kept with its seeded spending log for the Trends chart.
+  - **Tooling.** (a) The simulator tool's first call on a device waited eight hours for its
+    access prompt while the owner slept; everything before it was rendered with `simctl`
+    alone, which is what to plan on overnight. (b) Mobile Safari on a simulator loads a local
+    copy of a live page served from `127.0.0.1` (`simctl openurl`), the way to see a
+    stylesheet change in Safari before it ships. (c) `#require` cannot nest: one inside
+    another's expression is a "recursive expansion" error, so read each field on its own
+    line. (d) To put a simulator on the Japanese calendar, set `AppleLocale` to
+    `en_US@calendar=japanese` in its `.GlobalPreferences.plist` while it is shut down.
+  - **Open, the owner's:** the Trends spending chart; 1.8's release steps (the TestFlight
+    check on Production, the archive from an up-to-date checkout, What's New and the
+    reviewer notes); ADR-0055's watch check.

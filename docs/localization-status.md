@@ -96,8 +96,10 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **624 keys across six catalogs**, 467 app, 40 widget, 28 core, 4 shortcuts, 50
-watch app, 35 complication, re-counted 2026-12-14 after the Settings polish swapped four
+Current: **626 keys across six catalogs**, 469 app, 40 widget, 28 core, 4 shortcuts, 50
+watch app, 35 complication, re-counted 2026-12-15 after Settings put two app keys in ("Set
+up Apple Health" and Apple Health's never-asked footnote, none out), synced and diffed the
+same way; before that, 624 and 467 app, after the Settings polish swapped four
 app keys (the counter's two footnotes, the region caption, the comparisons footnote's off
 form) and #206 swapped the policy's two, none net, synced and diffed the same way; before
 that, after the calendar's spending figures
