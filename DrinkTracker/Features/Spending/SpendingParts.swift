@@ -54,6 +54,21 @@ enum SpendingMoney {
       .formatted(.list(type: .and, width: .narrow))
   }
 
+  /// An amount abbreviated for a space a few characters wide, with the
+  /// letter saying it is one: "$1.2K", "₩154K", "Rp 250K", "₹2.5L". Only for
+  /// a figure the exact text cannot fit, the calendar cell's last resort; the
+  /// exact amount is still what VoiceOver says.
+  static func abbreviated(_ value: Decimal, currencyCode: String) -> String {
+    value.formatted(.currency(code: currencyCode).notation(.compactName))
+  }
+
+  /// The same sums for VoiceOver, joined with a word: "$24 and £10".
+  static func spokenList(_ totals: [SpendingTotal]) -> String {
+    ordered(totals)
+      .map { text($0.total, currencyCode: $0.currencyCode) }
+      .formatted(.list(type: .and))
+  }
+
   /// The reader's own currency first, then the rest by code, as the domain
   /// orders them (ADR-0067: "the app may put the reader's own currency first").
   static func ordered(_ totals: [SpendingTotal]) -> [SpendingTotal] {
@@ -117,6 +132,38 @@ enum SpendingDefaults {
       selected: selected,
       name: { Locale.current.localizedString(forCurrencyCode: $0) ?? "" }
     )
+  }
+}
+
+// MARK: - The figure under a date
+
+/// What a day of the calendar's month grid shows of its spending, the owner's
+/// pick of the design's "The calendar month, both at once" (2026-12-14): one
+/// currency's sum under the date, the reader's own first, with a "+" when the
+/// day has spending in another currency too, which is never added in
+/// (ADR-0067); and every currency's sum for VoiceOver.
+struct CalendarDaySpending: Equatable {
+  /// The figure under the date: "$24", or "$24+" on a day spent in two
+  /// currencies. Written by `SpendingMoney`, so it is the amount the day sheet
+  /// and the card write, with nothing rounded away.
+  let figure: String
+  /// The same figure abbreviated, "₩154K+", for a cell the exact one cannot
+  /// fit even at half size: a won, rupiah or dong sum on most days.
+  let abbreviated: String
+  /// The day has spending in a currency the figure leaves out.
+  let hasOtherCurrencies: Bool
+  /// Every currency's sum: "$24 and £10".
+  let spoken: String
+
+  /// Nil for a day with nothing recorded: no figure, never a zero.
+  init?(_ totals: [SpendingTotal]) {
+    let ordered = SpendingMoney.ordered(totals)
+    guard let shown = ordered.first else { return nil }
+    hasOtherCurrencies = ordered.count > 1
+    let mark = hasOtherCurrencies ? "+" : ""
+    figure = SpendingMoney.text(shown.total, currencyCode: shown.currencyCode) + mark
+    abbreviated = SpendingMoney.abbreviated(shown.total, currencyCode: shown.currencyCode) + mark
+    spoken = SpendingMoney.spokenList(ordered)
   }
 }
 
