@@ -39,6 +39,10 @@ struct SettingsView: View {
   @AppStorage(AppearancePreference.storageKey)
   private var appearanceRaw = AppearancePreference.system.rawValue
 
+  /// While the system's Health sheet is up from "Set up Apple Health", so a
+  /// second tap cannot ask twice.
+  @State private var isRequestingHealth = false
+
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   /// The widest the column grows: a window wider than a phone, an iPad or the
@@ -415,20 +419,11 @@ struct SettingsView: View {
   /// is being saved" is the single most important sentence this screen can say.
   private var iCloudSection: some View {
     SettingsSection(title: "iCloud", footnote: iCloudFootnote) {
-      HStack {
-        Label {
-          Text(iCloudStatusText)
-            .font(.body)
-            .foregroundStyle(.primary)
-        } icon: {
-          Image(systemName: iCloudStatusSymbol)
-            .foregroundStyle(iCloudStatusIsHealthy ? Color.accentColor : Color.secondaryInk)
-        }
-        Spacer()
-      }
-      .padding(.horizontal, GlassTokens.Spacing.cardPadding)
-      .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
-      .glassSurface(cornerRadius: GlassTokens.Radius.control)
+      SettingsStatusLine(
+        text: iCloudStatusText,
+        symbol: iCloudStatusSymbol,
+        tint: iCloudStatusIsHealthy ? Color.accentColor : Color.secondaryInk
+      )
     }
   }
 
@@ -495,22 +490,37 @@ struct SettingsView: View {
 
   // MARK: - Health
 
+  /// The status, and while Health has never been asked, the way to ask it in
+  /// place. Before the first request Tallyist is not in the Health app's
+  /// Sharing list at all, so "turn on access in the Health app" could not be
+  /// done; "Not set up" was a dead end (the critique of 2026-12-14). Once
+  /// answered either way the system will not ask again, and the Health app
+  /// is the place to change it, as the footnote says.
   private var healthSection: some View {
     SettingsSection(title: "Apple Health", footnote: healthFootnote) {
-      HStack {
-        Label {
-          Text(healthStatusText)
-            .font(.body)
-            .foregroundStyle(.primary)
-        } icon: {
-          Image(systemName: healthStatusSymbol)
-            .foregroundStyle(healthStatusColor)
+      SettingsStatusLine(text: healthStatusText, symbol: healthStatusSymbol, tint: healthStatusColor)
+      if health.authorization == .notDetermined {
+        Button {
+          isRequestingHealth = true
+          Task {
+            await health.requestAuthorization()
+            isRequestingHealth = false
+          }
+        } label: {
+          HStack {
+            Label("Set up Apple Health", systemImage: "heart")
+              .font(.body)
+              .foregroundStyle(.primary)
+            Spacer()
+          }
+          .padding(.horizontal, GlassTokens.Spacing.cardPadding)
+          .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
+          .contentShape(.rect)
         }
-        Spacer()
+        .buttonStyle(.plain)
+        .disabled(isRequestingHealth)
+        .glassSurface(cornerRadius: GlassTokens.Radius.control, interactive: true)
       }
-      .padding(.horizontal, GlassTokens.Spacing.cardPadding)
-      .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
-      .glassSurface(cornerRadius: GlassTokens.Radius.control)
     }
   }
 
@@ -539,8 +549,10 @@ struct SettingsView: View {
     switch health.authorization {
     case .authorized:
       "Your drinks are saved to Health as alcoholic beverages. Drinks other apps save there appear in your log, and a day they record as zero shows as no alcohol. Change access in the Health app under Sharing."
-    case .denied, .notDetermined:
+    case .denied:
       "Your log is kept in the app either way. Turn on access in the Health app under Sharing to save drinks there and see what other apps record."
+    case .notDetermined:
+      "Your log is kept in the app either way. Set up Apple Health to save drinks there and see what other apps record."
     case .unavailable:
       "Your log is kept in the app."
     }
@@ -876,6 +888,30 @@ private struct SettingsSection<Content: View>: View {
           .foregroundStyle(.secondaryInk)
           .fixedSize(horizontal: false, vertical: true)
       }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// A status to read, never to tap: iCloud's and Apple Health's. No card. On
+/// this page a glass card is something to press (a switch, a choice, Export),
+/// and a status drawn on one read as a button that did nothing (the critique
+/// of 2026-12-14). The icon and the words carry it, on the page's own ground,
+/// in line with the section's title and footnote.
+private struct SettingsStatusLine: View {
+  let text: LocalizedStringKey
+  let symbol: String
+  let tint: Color
+
+  var body: some View {
+    Label {
+      Text(text)
+        .font(.body)
+        .foregroundStyle(.primary)
+        .fixedSize(horizontal: false, vertical: true)
+    } icon: {
+      Image(systemName: symbol)
+        .foregroundStyle(tint)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

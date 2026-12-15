@@ -3328,3 +3328,19 @@ with another period or another person, no exclamation mark and no em dash in a s
   two files. The three paths in this text take a no-break space before each arrow, so on a
   phone a line never starts with "→" (rendered at 375pt and 320pt); the page's five older
   paths are as they were. No fact changed. Pass.
+
+## 2026-12-15 — Settings: Apple Health can be set up in place
+
+From the Settings critique of 2026-12-14 (finding F6), at the owner's word to go on with the
+items it left: Health's "Not set up" was a dead end, and its footnote told the reader to
+"turn on access in the Health app under Sharing", which cannot be done before the first
+request, since Tallyist is not in that list until it has asked.
+
+- **"Set up Apple Health"**, the action under the status while Health has never been
+  asked: sentence case like the app's other actions, and the status's own words ("Not set
+  up") answered. No promise of what Health does. Pass.
+- **The footnote while never asked**: "Your log is kept in the app either way. Set up Apple
+  Health to save drinks there and see what other apps record." It keeps the denied form's
+  first sentence and its last clause, and names the button in place of the Health app's
+  Sharing list. The denied form is unchanged. Pass.
+

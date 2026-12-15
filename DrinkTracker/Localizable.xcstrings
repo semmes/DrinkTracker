@@ -1166,6 +1166,9 @@
     "Session pace" : {
 
     },
+    "Set up Apple Health" : {
+
+    },
     "Settings" : {
 
     },
@@ -1648,6 +1651,9 @@
 
     },
     "Your log follows your iCloud account across your devices." : {
+
+    },
+    "Your log is kept in the app either way. Set up Apple Health to save drinks there and see what other apps record." : {
 
     },
     "Your log is kept in the app either way. Turn on access in the Health app under Sharing to save drinks there and see what other apps record." : {
