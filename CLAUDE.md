@@ -550,6 +550,9 @@ bullet "Spending's Phase 3…").**
 **Later that evening the calendar's month grid gained each day's spending under its date,
 the owner's pick of the design canvas's "The calendar month, both at once"; Trends keeps
 its bars by month while the owner weighs the other charts (the same bullet).**
+**That night #206's release text and the Settings page were critiqued and polished with the
+impeccable skill, the owner choosing the fixes; #206 merged as 8ff4624 and tallyist.co
+serves its text (the bullet "Critiques and polish with the impeccable skill…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7073,3 +7076,27 @@ Open items for v1.2:
     status and "For 1.7 specifically"; the status lines of the 1.7 and 1.8 specs.
   - **What follows:** a fix 1.7 needs is a 1.7.1 cut from 92ba3e4. Spending's PRs, #205
     and #206, wait for the CloudKit Production deploy, as before.
+- **Critiques and polish with the impeccable skill (2026-12-14).** The owner had two
+  surfaces critiqued, then polished, choosing the fixes each time.
+  - **#206's pages** (the support page's spending answer and the policy's spending lines):
+    two isolated reviewers, a design review and the skill's detector over a preview built
+    from the live tallyist.co pages with #206's text spliced in, found 15 things, none
+    blocking. The owner took the wording fixes and two paragraphs; a polish against the
+    page's own conventions followed ("the Today screen", "the Calendar's month view", the
+    page's path style, a no-break space before each arrow so a phone never starts a line
+    with "→"). No fact changed. #206 merged by auto-merge as 8ff4624, the mirror published
+    it, and tallyist.co serves the new text.
+  - **Settings** (28/40, 11 findings; a design review alone, since the detector reads only
+    web markup): the owner chose the layout and accessibility fixes, a reorder and tighter
+    counter footnotes (design-system's Settings page row; the copy review). Standard drink
+    size sits beside the counter and the two Apple Health sections together; the column
+    stops at 600pt on wide windows; section titles are VoiceOver headings, in their own
+    case at accessibility sizes; the Appearance and counter pickers fold into check rows
+    at those sizes, where a segment's label barely grows; region captions end with their
+    unit; every switch is on plain glass.
+  - Snapshots are in `.impeccable/critique/`, which git ignores. **Tooling:** the skill's
+    helper tries to send usage data to impeccable.style, which the sandbox blocks; its
+    critique runs two isolated sub-agents on a web target and a design review alone on a
+    native one; `impeccable shot <url> --viewport WxH,WxH --full` captures a page (sandbox
+    off, since it reaches a local port); and a `<details>` disclosure has to be opened in
+    the preview's markup for a capture to show its answer.
