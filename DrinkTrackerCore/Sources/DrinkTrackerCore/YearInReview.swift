@@ -65,12 +65,11 @@ extension TrendSummary {
   /// the year-in-review's gate. A year in progress is never reviewed: its
   /// bars would be partial and its average would sag with the trailing
   /// month, the sag `bucketAverage` exists to keep off the Trends chart.
-  public static func isComplete(
-    year: Int,
-    today: Date,
-    calendar: Calendar = .current
-  ) -> Bool {
-    year < calendar.component(.year, from: today)
+  ///
+  /// Compared as instants, never as year numbers: under the Japanese calendar
+  /// 2019 is Heisei 31 and 2026 is Reiwa 8, and 31 < 8 is false.
+  public static func isComplete(_ year: CalendarYear, today: Date) -> Bool {
+    year.hasEnded(by: today)
   }
 
   /// The review of a year's twelve grids (`yearGrids`), clipped at the day

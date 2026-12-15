@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 /// the days through today with unlogged days named, twelve mini grids, the
 /// legend. No comparison to anyone.
 struct YearShareImage: Transferable {
-  let year: Int
+  let year: CalendarYear
   let grids: [MonthGrid]
   let region: Region
   let colorScheme: ColorScheme
@@ -25,8 +25,10 @@ struct YearShareImage: Transferable {
       }
       return data
     }
+    // The year as ISO 8601 numbers it, in every calendar: "tallyist-2026.png"
+    // under the Japanese calendar too, where the year's own number is 8.
     .suggestedFileName { card in
-      String(format: "tallyist-%04d.png", card.year)
+      String(format: "tallyist-%04d.png", CalendarDate(containing: card.year.interval.start, calendar: card.calendar)?.year ?? 0)
     }
   }
 
@@ -44,7 +46,7 @@ struct YearShareImage: Transferable {
 }
 
 struct YearShareCardView: View {
-  let year: Int
+  let year: CalendarYear
   let grids: [MonthGrid]
   let summary: RecentSummary
   let today: Date
@@ -58,9 +60,10 @@ struct YearShareCardView: View {
 
   var body: some View {
     ShareCardFrame(ink: ink) {
-      // The year as text, never a numeric placeholder, which prints "2,026".
+      // The year as its calendar names it, as text: never a numeric
+      // placeholder, which prints "2,026".
       ShareCardHeader(
-        title: Text(verbatim: String(year)),
+        title: Text(verbatim: year.name(calendar: calendar)),
         through: through,
         dayCount: summary.dayCount,
         ink: ink

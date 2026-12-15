@@ -301,9 +301,11 @@ struct CalendarView: View {
     ).compactMapValues(CalendarDaySpending.init)
   }
 
-  /// The year Year shows: the anchor month's.
-  private var shownYear: Int {
-    calendar.component(.year, from: visibleMonth)
+  /// The year Year shows: the anchor month's. An interval, never the year's
+  /// number, which under the Japanese calendar counts within an era
+  /// (`CalendarYear`).
+  private var shownYear: CalendarYear {
+    CalendarYear(containing: visibleMonth, calendar: calendar)
   }
 
   /// What a calendar log will look like on `day` — and it has to be *what the

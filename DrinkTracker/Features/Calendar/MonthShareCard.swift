@@ -28,12 +28,14 @@ struct MonthShareImage: Transferable {
     }
     // Per item, through the (Item) -> String? overload: a period is not an
     // identifier, and it stops "Save to Files" stacking identical names.
-    // Still a DataRepresentation — no temp file. Year and month come from
-    // the calendar's own components, not an ISO format, which would render
-    // in UTC and name August for a September 1st east of Greenwich.
+    // Still a DataRepresentation — no temp file. Year and month are ISO 8601's
+    // in the reader's own time zone (`CalendarDate`): an ISO formatter
+    // would render in UTC and name August for a September 1st east of
+    // Greenwich, and the calendar's own components would name December 2026
+    // "0008-12" under the Japanese calendar.
     .suggestedFileName { card in
-      let parts = card.calendar.dateComponents([.year, .month], from: card.grid.month)
-      return String(format: "tallyist-%04d-%02d.png", parts.year ?? 0, parts.month ?? 0)
+      let month = CalendarDate(containing: card.grid.month, calendar: card.calendar)
+      return String(format: "tallyist-%04d-%02d.png", month?.year ?? 0, month?.month ?? 0)
     }
   }
 

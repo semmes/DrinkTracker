@@ -13,7 +13,8 @@ import SwiftUI
 /// comparison either, and one who chose the men's or women's column reads
 /// the year against it, with the note naming which.
 struct YearComparisonCard: View {
-  let year: Int
+  /// The year as its calendar names it (`CalendarYear.name`).
+  let yearName: String
   let summary: RecentSummary
   let region: Region
 
@@ -31,7 +32,7 @@ struct YearComparisonCard: View {
           // the surface where that setting's effect has no name.
           CardTitle("Weekly average")
 
-          Text(units > 0 ? PopulationReferenceCopy.yearAverageLine(units, year: year, region: region) : PopulationReferenceCopy.noDrinks(inYear: year))
+          Text(units > 0 ? PopulationReferenceCopy.yearAverageLine(units, year: yearName, region: region) : PopulationReferenceCopy.noDrinks(inYear: yearName))
             .font(.body)
             .foregroundStyle(.primary)
 
@@ -43,7 +44,7 @@ struct YearComparisonCard: View {
 
           SourceDisclosure(sources: PopulationReferenceCopy.surveySource) {
             Text(PopulationReferenceCopy.explainer(in: column, drinkersPercent: reference.drinkersPercent(in: column)))
-            Text(PopulationReferenceCopy.yearWindowNote(year))
+            Text(PopulationReferenceCopy.yearWindowNote(yearName))
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -54,8 +54,13 @@ public enum CalendarNavigation {
 
   /// Whether `anchor` is in the year holding `today`: the year view's forward
   /// button is off there.
+  ///
+  /// Compared as the years' first instants, never as year numbers: under the
+  /// Japanese calendar 2018 is Heisei 30 and 2026 is Reiwa 8, and 30 ≥ 8 kept
+  /// the forward button off for every month from 1996 to April 2019.
   public static func isCurrentYear(_ anchor: Date, today: Date, calendar: Calendar = .current) -> Bool {
-    calendar.component(.year, from: anchor) >= calendar.component(.year, from: today)
+    CalendarYear(containing: anchor, calendar: calendar).interval.start
+      >= CalendarYear(containing: today, calendar: calendar).interval.start
   }
 
   private static func clamped(_ monthStart: Date, today: Date, calendar: Calendar) -> Date {

@@ -23,7 +23,10 @@ struct YearInReviewTests {
   }
 
   private func grids(_ year: Int, totals: [Date: Double], free: Set<Date> = []) -> [MonthGrid] {
-    TrendSummary.yearGrids(year, totalsByDay: totals, alcoholFreeDays: free, calendar: calendar)
+    TrendSummary.yearGrids(
+      CalendarYear(containing: date(year, 6, 1), calendar: calendar),
+      totalsByDay: totals, alcoholFreeDays: free, calendar: calendar
+    )
   }
 
   /// A whole past year, seen from well after it ended.
@@ -128,17 +131,20 @@ struct YearInReviewTests {
 
   @Test("A year is complete only once the calendar has moved past it")
   func completeness() {
-    #expect(TrendSummary.isComplete(year: 2025, today: date(2026, 1, 1), calendar: calendar))
-    #expect(TrendSummary.isComplete(year: 2025, today: date(2026, 9, 5, 12), calendar: calendar))
-    #expect(!TrendSummary.isComplete(year: 2026, today: date(2026, 12, 31, 23), calendar: calendar))
-    #expect(!TrendSummary.isComplete(year: 2027, today: date(2026, 9, 5), calendar: calendar))
+    func year(_ number: Int, in calendar: Calendar) -> CalendarYear {
+      CalendarYear(containing: date(number, 6, 1), calendar: calendar)
+    }
+    #expect(TrendSummary.isComplete(year(2025, in: calendar), today: date(2026, 1, 1)))
+    #expect(TrendSummary.isComplete(year(2025, in: calendar), today: date(2026, 9, 5, 12)))
+    #expect(!TrendSummary.isComplete(year(2026, in: calendar), today: date(2026, 12, 31, 23)))
+    #expect(!TrendSummary.isComplete(year(2027, in: calendar), today: date(2026, 9, 5)))
 
     // The caller's calendar decides, not UTC: 03:00 UTC on January 1 is
     // still December 31 in Honolulu, where 2025 is not over yet.
     var honolulu = calendar
     honolulu.timeZone = TimeZone(secondsFromGMT: -10 * 3600)!
-    #expect(!TrendSummary.isComplete(year: 2025, today: date(2026, 1, 1, 3), calendar: honolulu))
-    #expect(TrendSummary.isComplete(year: 2025, today: date(2026, 1, 1, 11), calendar: honolulu))
+    #expect(!TrendSummary.isComplete(year(2025, in: honolulu), today: date(2026, 1, 1, 3)))
+    #expect(TrendSummary.isComplete(year(2025, in: honolulu), today: date(2026, 1, 1, 11)))
   }
 
   @Test("An infinite month leaves the axis to the finite months")
