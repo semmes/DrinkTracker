@@ -97,7 +97,10 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
 Current: **624 keys across six catalogs**, 467 app, 40 widget, 28 core, 4 shortcuts, 50
-watch app, 35 complication, re-counted 2026-12-14 after the calendar's spending figures
+watch app, 35 complication, re-counted 2026-12-14 after the Settings polish swapped four
+app keys (the counter's two footnotes, the region caption, the comparisons footnote's off
+form) and #206 swapped the policy's two, none net, synced and diffed the same way; before
+that, after the calendar's spending figures
 put five keys into the app catalog: the key under the legend, its "+" sentence, the two
 cell labels with "spent" ("%@, %@, spent %@" and "Today, %@, %@, spent %@") and "no
 drinks logged", none out, none changed; synced from a full generic build's x86_64 strings

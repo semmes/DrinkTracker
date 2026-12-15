@@ -3175,6 +3175,25 @@ amounts only where they are the right money.
 - **Where there are no chips** the sheet shows the field reviewed on 2026-12-13, "Amount",
   and no new words.
 
+## 2026-12-14 — Settings, after an /impeccable critique and polish
+
+The owner had the Settings page critiqued (28/40, 11 findings) and chose the layout and
+accessibility fixes, a reorder, and tighter wording for the counter's footnotes:
+
+- **What the counter logs**, the owner's own footnotes, tightened at the owner's word with
+  the same meaning: "One tap records a standard drink. You can add its type later, or
+  leave it as is. Once you describe a drink, one tap repeats it for the rest of the day."
+  and "One tap records the type you log most often, at the size and strength you last
+  logged it." Pass.
+- **Standard drink size**, each region's caption ends with its unit: "One standard drink =
+  14g · a 16 oz 5% beer is 1.3 standard drinks" ("2.3 units" in the UK), where it ended on
+  a bare "1.3"; "16 oz" takes the space every size in the app has. Pass.
+- **Comparisons**, the footnote's off form says "…doesn't appear on Trends or the
+  calendar's Year page." where it said "the year view", the calendar's name before
+  ADR-0064. Pass.
+- No other words changed: the reorder, the readable column, the headings and the rows at
+  accessibility sizes move or reshape what was there.
+
 ## 2026-12-14 — The calendar month, both at once
 
 The owner's pick from the design canvas: while Track spending is on, the month grid shows a
