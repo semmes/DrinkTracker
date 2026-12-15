@@ -39,24 +39,37 @@ struct SettingsView: View {
   @AppStorage(AppearancePreference.storageKey)
   private var appearanceRaw = AppearancePreference.system.rawValue
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  /// The widest the column grows: a window wider than a phone, an iPad or the
+  /// open iPhone Duo, keeps a readable line and each switch near its label
+  /// rather than running edge to edge (the critique of 2026-12-14). Wider
+  /// than any iPhone's column, so a phone draws what it drew.
+  private static let readableWidth: CGFloat = 600
+
   var body: some View {
     ScrollView {
+      // The standard drink size beside what the counter logs, since it
+      // recounts every figure, and the two Apple Health sections together
+      // (the owner's choice, after the critique of 2026-12-14).
       VStack(spacing: GlassTokens.Spacing.section) {
         appearanceSection
         counterSeedSection
+        regionSection
         sessionPaceSection
         comparisonsSection
         spendingSection
         healthPairingSection
-        regionSection
-        iCloudSection
         healthSection
+        iCloudSection
         exportSection
         aboutSection
         if Diagnostics.isVisible {
           diagnosticsSection
         }
       }
+      .frame(maxWidth: Self.readableWidth)
+      .frame(maxWidth: .infinity)
       .screenMargin()
       .padding(.vertical, GlassTokens.Spacing.section)
     }
@@ -75,22 +88,42 @@ struct SettingsView: View {
       title: "Appearance",
       footnote: nil
     ) {
-      Picker("Appearance", selection: $appearanceRaw) {
-        ForEach(AppearancePreference.allCases) { preference in
-          Text(preference.label).tag(preference.rawValue)
+      if dynamicTypeSize.isAccessibilitySize {
+        // A segment's label barely grows at these sizes while the page around
+        // it does, so the choice becomes rows, the region list's shape, as the
+        // drink-type picker folds (the critique of 2026-12-14).
+        VStack(spacing: GlassTokens.Spacing.tight) {
+          ForEach(AppearancePreference.allCases) { preference in
+            SettingsChoiceRow(
+              title: Text(preference.label),
+              isSelected: appearanceRaw == preference.rawValue
+            ) {
+              withAnimation(.snappy) { appearanceRaw = preference.rawValue }
+            }
+          }
         }
+      } else {
+        appearancePicker
       }
-      .pickerStyle(.segmented)
-      .padding(GlassTokens.Spacing.tight)
-      // Plain glass, never interactive: on iOS 27 an interactive glass surface
-      // takes a segmented control's taps for itself — the owner's device report of
-      // 2026-09-22, reproduced on the iOS 27 simulator, where plain glass, glass
-      // drawn behind the control and no glass all switched on one tap, as all four
-      // did on iOS 26.5. The rule this used to cite, that a control on
-      // non-interactive glass loses taps, came from synthetic taps, which flip no
-      // Toggle on any glass.
-      .glassSurface(cornerRadius: GlassTokens.Radius.control)
     }
+  }
+
+  private var appearancePicker: some View {
+    Picker("Appearance", selection: $appearanceRaw) {
+      ForEach(AppearancePreference.allCases) { preference in
+        Text(preference.label).tag(preference.rawValue)
+      }
+    }
+    .pickerStyle(.segmented)
+    .padding(GlassTokens.Spacing.tight)
+    // Plain glass, never interactive: on iOS 27 an interactive glass surface
+    // takes a segmented control's taps for itself — the owner's device report of
+    // 2026-09-22, reproduced on the iOS 27 simulator, where plain glass, glass
+    // drawn behind the control and no glass all switched on one tap, as all four
+    // did on iOS 26.5. The rule this used to cite, that a control on
+    // non-interactive glass loses taps, came from synthetic taps, which flip no
+    // Toggle on any glass.
+    .glassSurface(cornerRadius: GlassTokens.Radius.control)
   }
 
   // MARK: - What the counter logs
@@ -107,34 +140,57 @@ struct SettingsView: View {
       title: "What the counter logs",
       footnote: counterSeedFootnote
     ) {
-      @Bindable var settings = settings
-      Picker("What the counter logs", selection: $settings.counterSeed) {
-        Text("Standard drink").tag(DrinkDraft.CountSeed.standardDrink)
-        Text("My usual drink").tag(DrinkDraft.CountSeed.usualDrink)
+      if dynamicTypeSize.isAccessibilitySize {
+        // Rows at these sizes, as the appearance picker folds.
+        VStack(spacing: GlassTokens.Spacing.tight) {
+          SettingsChoiceRow(
+            title: Text("Standard drink"),
+            isSelected: settings.counterSeed == .standardDrink
+          ) {
+            withAnimation(.snappy) { settings.counterSeed = .standardDrink }
+          }
+          SettingsChoiceRow(
+            title: Text("My usual drink"),
+            isSelected: settings.counterSeed == .usualDrink
+          ) {
+            withAnimation(.snappy) { settings.counterSeed = .usualDrink }
+          }
+        }
+      } else {
+        counterSeedPicker
       }
-      .pickerStyle(.segmented)
-      .padding(GlassTokens.Spacing.tight)
-      // Plain glass, never interactive: on iOS 27 an interactive glass surface
-      // takes a segmented control's taps for itself — the owner's device report of
-      // 2026-09-22, reproduced on the iOS 27 simulator, where plain glass, glass
-      // drawn behind the control and no glass all switched on one tap, as all four
-      // did on iOS 26.5. The rule this used to cite, that a control on
-      // non-interactive glass loses taps, came from synthetic taps, which flip no
-      // Toggle on any glass.
-      .glassSurface(cornerRadius: GlassTokens.Radius.control)
     }
   }
 
-  /// The owner's wording (2026-09-23). The standard-drink line keeps a second
-  /// sentence for the day rule (`DrinkDraft.dayTemplate`): without it the
-  /// first would be untrue on any day ＋ is repeating a drink the reader
-  /// described.
+  private var counterSeedPicker: some View {
+    @Bindable var settings = settings
+    return Picker("What the counter logs", selection: $settings.counterSeed) {
+      Text("Standard drink").tag(DrinkDraft.CountSeed.standardDrink)
+      Text("My usual drink").tag(DrinkDraft.CountSeed.usualDrink)
+    }
+    .pickerStyle(.segmented)
+    .padding(GlassTokens.Spacing.tight)
+    // Plain glass, never interactive: on iOS 27 an interactive glass surface
+    // takes a segmented control's taps for itself — the owner's device report of
+    // 2026-09-22, reproduced on the iOS 27 simulator, where plain glass, glass
+    // drawn behind the control and no glass all switched on one tap, as all four
+    // did on iOS 26.5. The rule this used to cite, that a control on
+    // non-interactive glass loses taps, came from synthetic taps, which flip no
+    // Toggle on any glass.
+    .glassSurface(cornerRadius: GlassTokens.Radius.control)
+  }
+
+  /// The owner's wording (2026-09-23), its run-on sentences tightened with
+  /// the same meaning at the owner's word (2026-12-14). The standard-drink
+  /// line keeps a third sentence for the day rule (`DrinkDraft.dayTemplate`):
+  /// without it the first would be untrue on any day ＋ is repeating a drink
+  /// the reader described.
   private var counterSeedFootnote: LocalizedStringKey {
     switch settings.counterSeed {
     case .standardDrink:
-      return "One tap records a standard drink, you can update and define the type if you want, or leave it as is. Once you describe a drink, one tap repeats it for the rest of the day."
+      return "One tap records a standard drink. You can add its type later, or leave it as is. Once you describe a drink, one tap repeats it for the rest of the day."
     case .usualDrink:
-      return "Records the type you log the most, the size and strength stay until you change it."
+      return "One tap records the type you log most often, at the size and strength you last logged it."
     }
   }
 
@@ -154,10 +210,12 @@ struct SettingsView: View {
         .tint(Color("AccentFill"))
         .padding(.horizontal, GlassTokens.Spacing.cardPadding)
         .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
-        // interactive: a control on non-interactive glass loses taps (the
-        // switch only answered drags in testing); every tappable control in
-        // the app sits on interactive glass for this reason.
-        .glassSurface(cornerRadius: GlassTokens.Radius.control, interactive: true)
+        // Plain glass, like every other switch on this page (the critique of
+        // 2026-12-14): on interactive glass this card alone lit up when pressed.
+        // The rule it cited, that a switch on plain glass loses taps, came from
+        // synthetic taps, which flip no Toggle on any glass; on hardware a
+        // switch takes a tap on either.
+        .glassSurface(cornerRadius: GlassTokens.Radius.control)
     }
   }
 
@@ -316,7 +374,7 @@ struct SettingsView: View {
   private var comparisonsFootnote: LocalizedStringKey {
     settings.showsWeeklyAverageComparison
       ? "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. Compare with picks which of the survey's columns your weekly average sits beside. It's a choice of reference, not a question about you, and it stays on this device. The other two sources publish figures for all adults only."
-      : "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. A comparison that's off doesn't appear on Trends or the year view."
+      : "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. A comparison that's off doesn't appear on Trends or the calendar's Year page."
   }
 
   // MARK: - Region
@@ -796,12 +854,19 @@ private struct SettingsSection<Content: View>: View {
   let footnote: LocalizedStringKey?
   @ViewBuilder var content: Content
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   var body: some View {
     VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
       Text(title)
         .font(.footnote.weight(.medium))
         .foregroundStyle(.secondaryInk)
-        .textCase(.uppercase)
+        // Capitals read as a label at the standard sizes; at accessibility
+        // sizes they are harder to read and wrap more, so the title keeps its
+        // own case there. A heading either way, so VoiceOver can move from
+        // section to section (the critique of 2026-12-14).
+        .textCase(dynamicTypeSize.isAccessibilitySize ? nil : .uppercase)
+        .accessibilityAddTraits(.isHeader)
 
       content
 
@@ -816,21 +881,28 @@ private struct SettingsSection<Content: View>: View {
   }
 }
 
-private struct RegionRow: View {
-  let region: Region
+/// One choice among a few, as a row with a check: the region list, and the
+/// two segmented pickers at accessibility sizes, where a segment's label
+/// barely grows (the critique of 2026-12-14). A row with a caption keeps the
+/// region list's 60pt.
+private struct SettingsChoiceRow: View {
+  let title: Text
+  var subtitle: Text? = nil
   let isSelected: Bool
-  var onTap: () -> Void
+  let action: () -> Void
 
   var body: some View {
-    Button(action: onTap) {
+    Button(action: action) {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
-          Text(region.displayName)
+          title
             .font(.body)
             .foregroundStyle(.primary)
-          Text(subtitle)
-            .font(.caption)
-            .foregroundStyle(.secondaryInk)
+          if let subtitle {
+            subtitle
+              .font(.caption)
+              .foregroundStyle(.secondaryInk)
+          }
         }
         Spacer()
         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
@@ -838,19 +910,36 @@ private struct RegionRow: View {
           .foregroundStyle(isSelected ? Color.accentColor : Color.secondaryInk)
       }
       .padding(.horizontal, GlassTokens.Spacing.cardPadding)
-      .frame(minHeight: 60)
+      .frame(minHeight: subtitle == nil ? GlassTokens.Layout.minimumTouchTarget : 60)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
     .glassSurface(cornerRadius: GlassTokens.Radius.control, interactive: true)
     .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
   }
+}
+
+private struct RegionRow: View {
+  let region: Region
+  let isSelected: Bool
+  var onTap: () -> Void
+
+  var body: some View {
+    SettingsChoiceRow(
+      title: Text(region.displayName),
+      subtitle: Text(subtitle),
+      isSelected: isSelected,
+      action: onTap
+    )
+  }
 
   /// Naming the actual size keeps the choice concrete, and shows the swap is real:
-  /// a 16 oz 5% beer is 1.3 US standard drinks but 2.3 UK units.
+  /// a 16 oz 5% beer is 1.3 US standard drinks but 2.3 UK units. The figure
+  /// carries its unit, the region's own (the critique of 2026-12-14: it ended
+  /// on a bare "1.3"), and "16 oz" its space, as every size in the app does.
   private var subtitle: LocalizedStringKey {
     let grams = region.gramsPureAlcoholPerStandardDrink
     let examplePint = StandardDrink.count(volumeOunces: 16, abvPercent: 5, region: region)
-    return "One \(region.unitName) = \(String(format: "%.0f", grams))g · a 16oz 5% beer is \(StandardDrink.formatted(examplePint))"
+    return "One \(region.unitName) = \(String(format: "%.0f", grams))g · a 16 oz 5% beer is \(StandardDrink.amountPhrase(examplePint, region: region))"
   }
 }

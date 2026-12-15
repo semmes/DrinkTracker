@@ -955,12 +955,12 @@
         }
       }
     },
-    "One %@ = %@g · a 16oz 5%% beer is %@" : {
+    "One %@ = %@g · a 16 oz 5%% beer is %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "One %1$@ = %2$@g · a 16oz 5%% beer is %3$@"
+            "value" : "One %1$@ = %2$@g · a 16 oz 5%% beer is %3$@"
           }
         }
       }
@@ -971,7 +971,10 @@
     "One figure a night, from your watch" : {
 
     },
-    "One tap records a standard drink, you can update and define the type if you want, or leave it as is. Once you describe a drink, one tap repeats it for the rest of the day." : {
+    "One tap records a standard drink. You can add its type later, or leave it as is. Once you describe a drink, one tap repeats it for the rest of the day." : {
+
+    },
+    "One tap records the type you log most often, at the size and strength you last logged it." : {
 
     },
     "One-time" : {
@@ -1088,9 +1091,6 @@
 
     },
     "Records each day as having no alcohol." : {
-
-    },
-    "Records the type you log the most, the size and strength stay until you change it." : {
 
     },
     "Records today as a day with no alcohol." : {
@@ -1635,7 +1635,7 @@
     "Your drinks are saved to Health as alcoholic beverages. Drinks other apps save there appear in your log, and a day they record as zero shows as no alcohol. Change access in the Health app under Sharing." : {
 
     },
-    "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. A comparison that's off doesn't appear on Trends or the year view." : {
+    "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. A comparison that's off doesn't appear on Trends or the calendar's Year page." : {
 
     },
     "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. Compare with picks which of the survey's columns your weekly average sits beside. It's a choice of reference, not a question about you, and it stays on this device. The other two sources publish figures for all adults only." : {
