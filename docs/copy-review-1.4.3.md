@@ -3249,3 +3249,10 @@ with another period or another person, no exclamation mark and no em dash in a s
 - **Reviewer notes (1.8)**: for App Review, never shown in the app. Says what spending is
   not (a budget, money saved, a cost per drink) and that currencies are never converted,
   so no network is needed. Pass.
+- *(2026-12-14, after the calendar's month gained a figure under each date, the owner's
+  pick of "The calendar month, both at once":)* the support page's answer says "On the
+  calendar, each day's amount is under its date, and the month and year cards show their
+  totals."; What's New's second line becomes "Trends and the calendar show what you
+  recorded, day by day, month by month and year by year." (221 characters); and the
+  reviewer notes add "The calendar's month also shows each day's amount under its date."
+  (1,312 bytes). Each says where the figure is and nothing about what it should be. Pass.

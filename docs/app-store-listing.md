@@ -1250,19 +1250,19 @@ code, accounts or servers. App Privacy stays Data Not Collected.
 ## What's New (1.8)
 
 Drafted 2026-12-13, overnight, for the owner to paste or rewrite, in the owner's shorter
-register. Reviewed under 1.4.3 (`docs/copy-review-1.4.3.md`). One paragraph per line; 209
+register. Reviewed under 1.4.3 (`docs/copy-review-1.4.3.md`). One paragraph per line; 221
 characters. The Japanese era fix needs no line: nothing a reader can see changes before
 the next era (the 1.8 spec).
 
 ```
 Track what you spend on drinks, if you want to: turn it on in Settings, then add an amount from Today, History or the calendar.
 
-Trends and the calendar show what you recorded, month by month and year by year.
+Trends and the calendar show what you recorded, day by day, month by month and year by year.
 ```
 
 ## Reviewer notes (1.8) — paste into App Review notes
 
-Drafted 2026-12-13, overnight; the currency sentence 2026-12-14. 1,244 bytes, all ASCII; count with `wc -c` after any
+Drafted 2026-12-13, overnight; the currency sentence and the calendar's line 2026-12-14. 1,312 bytes, all ASCII; count with `wc -c` after any
 change, since the field holds 4,000 bytes. It names the one new kind of record and says
 what it is not, since an alcohol app recording money is the change a reviewer will ask
 about.
@@ -1281,6 +1281,7 @@ no accounts; no external services.
   location, no receipt photo.
 - Trends and the calendar's Month and Year cards show what was recorded: a
   total per currency, entry counts, and a split by Out, Home and not tagged.
+  The calendar's month also shows each day's amount under its date.
 - It is a record, never a budget: no limits, no targets, no "money saved",
   no cost per drink, and no colour or comparison on any amount. Currencies
   are never converted or added together, so the app needs no network.
