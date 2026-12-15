@@ -755,6 +755,26 @@ the widgets, the Lock Screen and the watch unchanged.
     readout at Month, Quarter and Year, an empty month included; the "Not tagged" list;
     dark mode, the largest standard sizes and the largest size. Not verified: the gesture
     under a real finger, VoiceOver, and the list's save round trip on a device.
+  - A second independent review, the same evening, found nothing blocking and eleven
+    things, all acted on:
+    - the readout changed the card's height with the bar pressed (one line or two, chosen
+      per bar): the figures and the readout now share one layout chosen by text size, one
+      line each at the standard sizes, with short periods, and the card measured 0 pixels
+      moved between pressed and unpressed frames;
+    - on release the readout faded out showing the range's last bar, not the one let go;
+    - the tick fired at every bar, 365 at Year by day; it now fires at the range's own
+      grain, as the drink chart's does (ADR-0059);
+    - every touch move folded the whole log again; each currency's block is its own view
+      now, and a press is resolved to its bar and kept only when the bar changes;
+    - "Every entry in this range has a place." was false with a second currency
+      untagged; the list's empty sentence is "All of these now have a place.";
+    - three draft paths bent ADR-0067's rules (text a tap on the amount supplied coming
+      back in another currency, a set-aside chip dropped by a tap, a chip in an edit at
+      the formatter's scale), all closed with tier-1 tests (ADR-0067's amendment);
+    - the "Not tagged" sheet lived in the section, which the page builds again when it
+      changes between one column and two; the Trends page presents it now;
+    - the month readout said "through today" on a month's last day, where the drink
+      chart does not; it follows the drink chart.
 - **The merge waits for the CloudKit deploy:** Xcode Cloud archives every merge to `main`
   for TestFlight, and this is the first build that can save an entry, so Production needs
   the record type first.

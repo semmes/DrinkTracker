@@ -194,6 +194,10 @@ struct CurrencyChoicesTests {
 @Suite("Spending amount draft")
 struct SpendingAmountDraftTests {
   private func money(_ units: Int64, _ scale: Int, _ code: String) throws -> MoneyAmount {
+    try Self.money(units, scale, code)
+  }
+
+  static func money(_ units: Int64, _ scale: Int, _ code: String) throws -> MoneyAmount {
     try #require(MoneyAmount(minorUnits: units, scale: scale, currencyCode: code))
   }
 
@@ -236,17 +240,33 @@ struct SpendingAmountDraftTests {
 
   @Test("An edit keeps its stored scale while its currency stays, and only then")
   func editScale() throws {
-    let stored = try money(20_000, 3, "USD")
+    let stored = try money(12_345, 3, "USD")
     var draft = SpendingAmountDraft(editing: stored, decimalSeparator: ".")
     #expect(draft.choice == .typed)
-    #expect(draft.typedText == "20")
+    #expect(draft.typedText == "12.345")
     #expect(draft.scale == 3)
     #expect(draft.amount == stored)
     draft.changeCurrency(to: "EUR")
     #expect(draft.scale == 2)
-    #expect(draft.amount == (try money(2_000, 2, "EUR")))
+    #expect(draft.amount == nil)
+    draft.changeCurrency(to: "KWD")
+    #expect(draft.amount == (try money(12_345, 3, "KWD")))
     draft.changeCurrency(to: "USD")
     #expect(draft.amount == stored)
+  }
+
+  @Test("A chip in an edit takes the edit's stored scale, and opens on its chip")
+  func chipAtEditScale() throws {
+    let stored = try money(20_000, 3, "USD")
+    var draft = SpendingAmountDraft(editing: stored, decimalSeparator: ".")
+    #expect(draft.choice == .quick(20))
+    #expect(draft.amount == stored)
+    draft.chooseQuick(10)
+    #expect(draft.amount == (try money(10_000, 3, "USD")))
+    draft.changeCurrency(to: "EUR")
+    #expect(draft.amount == (try money(1_000, 2, "EUR")))
+    draft.changeCurrency(to: "USD")
+    #expect(draft.amount == (try money(10_000, 3, "USD")))
   }
 
   @Test("A chip carries over where the new currency has them, and never becomes yen")
@@ -326,6 +346,50 @@ struct SpendingAmountDraftTests {
   }
 }
 
+extension SpendingAmountDraftTests {
+  @Test("Text a tap on the amount supplied goes when a chip is picked, and never returns as an amount")
+  func suppliedTextCleared() throws {
+    var draft = SpendingAmountDraft(newIn: "USD", decimalSeparator: ".")
+    draft.chooseQuick(40)
+    draft.typeFromHeader()
+    #expect(draft.typedText == "40")
+    draft.chooseQuick(60)
+    draft.changeCurrency(to: "MXN")
+    #expect(draft.typedText.isEmpty)
+    #expect(draft.amount == nil)
+    draft.changeCurrency(to: "USD")
+    #expect(draft.choice == .quick(60))
+    #expect(draft.amount == (try SpendingAmountDraftTests.money(6_000, 2, "USD")))
+    draft.chooseTyped()
+    #expect(draft.typedText.isEmpty)
+  }
+
+  @Test("Text the reader typed stays with Other, and stays out of a currency without chips")
+  func typedThenChip() throws {
+    var draft = SpendingAmountDraft(newIn: "USD", decimalSeparator: ".")
+    draft.chooseTyped()
+    draft.typedText = "45"
+    draft.chooseQuick(60)
+    draft.chooseTyped()
+    #expect(draft.typedText == "45")
+    draft.chooseQuick(60)
+    draft.changeCurrency(to: "JPY")
+    #expect(draft.typedText.isEmpty)
+    #expect(draft.amount == nil)
+  }
+
+  @Test("A tap on the amount in a currency without chips keeps a chip set aside")
+  func headerKeepsSetAside() throws {
+    var draft = SpendingAmountDraft(newIn: "USD", decimalSeparator: ".")
+    draft.chooseQuick(20)
+    draft.changeCurrency(to: "JPY")
+    draft.typeFromHeader()
+    draft.changeCurrency(to: "USD")
+    #expect(draft.choice == .quick(20))
+    #expect(draft.amount == (try SpendingAmountDraftTests.money(2_000, 2, "USD")))
+  }
+}
+
 /// The spending chart's press-and-drag (the owner's phone test, 2026-12-14)
 /// and Trends' "Not tagged" list.
 @Suite("Spending chart and untagged entries")
@@ -340,18 +404,16 @@ struct SpendingChartReadTests {
     try #require(utc.date(from: DateComponents(year: y, month: m, day: d)))
   }
 
-  @Test("A press lands on the last bar starting at or before it")
-  func barContaining() throws {
-    let bars = [
-      SpendingBar(start: try day(2026, 10, 1), total: 40),
-      SpendingBar(start: try day(2026, 11, 1), total: nil),
-      SpendingBar(start: try day(2026, 12, 1), total: 24),
-    ]
-    #expect(SpendingBar.bar(containing: try day(2026, 9, 30), in: bars) == nil)
-    #expect(SpendingBar.bar(containing: try day(2026, 10, 1), in: bars) == bars[0])
-    #expect(SpendingBar.bar(containing: try day(2026, 11, 15), in: bars) == bars[1])
-    #expect(SpendingBar.bar(containing: try day(2026, 12, 31), in: bars) == bars[2])
-    #expect(SpendingBar.bar(containing: try day(2026, 12, 1), in: []) == nil)
+  @Test("A press resolves to the start of the bar that holds it, as the fold keys bars")
+  func barStart() throws {
+    let noon = try #require(utc.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 12)))
+    #expect(SpendingBar.start(of: noon, grain: .day, calendar: utc) == (try day(2026, 12, 9)))
+    #expect(SpendingBar.start(of: noon, grain: .month, calendar: utc) == (try day(2026, 12, 1)))
+    // Wednesday 9 December: the week from Sunday the 6th, or Monday the 7th.
+    #expect(SpendingBar.start(of: noon, grain: .week, calendar: utc) == (try day(2026, 12, 6)))
+    var mondays = utc
+    mondays.firstWeekday = 2
+    #expect(SpendingBar.start(of: noon, grain: .week, calendar: mondays) == (try day(2026, 12, 7)))
   }
 
   @Test("Not tagged lists the range's entries in one currency with no place, newest first")

@@ -125,6 +125,11 @@ struct TrendsView: View {
   /// a screen left open across midnight moves its window, re-resolves its
   /// selection, and drops a stale "Today" together.
   @State private var today = Date()
+  /// Spending's untagged entries, opened from its "Not tagged" line. Held by
+  /// the page, outside the split, so the page changing between one column
+  /// and two, which builds the spending section again, does not close it
+  /// (the review of 2026-12-14).
+  @State private var untaggedSpending: UntaggedSpendingRequest?
 
   private var calendar: Calendar { .current }
 
@@ -217,6 +222,9 @@ struct TrendsView: View {
         }
       }
     }
+    .sheet(item: $untaggedSpending) { request in
+      UntaggedSpendingSheet(request: request)
+    }
     .navigationTitle("Trends")
     .tabRootTitle()
     .onChange(of: scenePhase) { _, phase in
@@ -252,7 +260,8 @@ struct TrendsView: View {
         today: today,
         calendar: calendar,
         monthAxisDates: monthAxisDates,
-        yearAxisDates: yearAxisDates
+        yearAxisDates: yearAxisDates,
+        onUntagged: { untaggedSpending = $0 }
       )
     }
     // The three published comparisons under one heading that names them,

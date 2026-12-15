@@ -3152,10 +3152,12 @@ a bar under the finger.
   period's name. Never "$0": the rule that a period with nothing recorded is not a zero.
   Pass.
 - **The "Not tagged" list:** the title reuses "Not tagged"; "Tap an entry to choose Out
-  or Home." under the entries; "Every entry in this range has a place." once none is
-  left; the line's hint "Shows these entries, to choose Out or Home" and each entry's
-  "Opens this entry to edit it". The place stays the reader's choice, offered and never
-  made for them (ADR-0068). Pass.
+  or Home." under the entries; "All of these now have a place." once none is left; the
+  line's hint "Shows these entries, to choose Out or Home" and each entry's "Opens this
+  entry to edit it". The place stays the reader's choice, offered and never made for them
+  (ADR-0068). Pass. The empty sentence was first "Every entry in this range has a place.",
+  which the review the same day found false when a second currency still had untagged
+  entries: the list is one currency's, so the sentence now speaks of the list.
 
 ## 2026-12-14 — Spending's currency list (ADR-0067's amendment)
 

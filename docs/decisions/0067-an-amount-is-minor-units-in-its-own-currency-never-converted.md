@@ -197,6 +197,20 @@ currency, and these, all acted on the same day:
 Not taken: focusing the field on its own where it is the only input. The owner's phone test
 the same day made the amount at the top a way into the field instead.
 
+A second review the same evening, of the phone test's changes, found three paths in the
+draft that bent the rules above, all closed with tier-1 tests:
+
+- a tap on the amount wrote the chip's amount into the field; picking another chip then
+  left that text behind, hidden, and a change to a currency without chips brought it back
+  as the amount (MX$40 after $40, the tap, then $60). Text the tap supplied now goes when
+  a chip is picked without changing it, and a change to a currency without chips clears
+  the field when a chip was the choice;
+- a tap on the amount in a currency without chips dropped a chip set aside; the tap now
+  only moves focus there;
+- a chip in an edit stored at a scale other than the formatter's saved at the formatter's
+  scale; chips now take the edit's scale while its currency stays, and such an edit opens
+  on its chip.
+
 ### Consequences
 
 - An entry made abroad is in the currency paid, at the cost of one more tap when it is not
