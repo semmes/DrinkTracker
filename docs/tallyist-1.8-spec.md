@@ -34,9 +34,15 @@ Merged after the commit 1.7 (1) was archived from:
 | Change | Record |
 |---|---|
 | A week or month that ends in a new Japanese era keeps its length | #201; CLAUDE.md, the bullet "A period that ends in a new Japanese era…" |
+| The calendar's months and years keep their era under the Japanese calendar | #211; ADR-0064's note of 2026-12-14 |
+| The contract at 3.2.0, and the domain suite runs its cases | #212 |
+| The support page's spending question sits with the other how-to questions | #213 |
+| Settings: statuses read as statuses, and Apple Health can be set up in place | #214 |
 
-It changes no figure a reader can reach before the next era change, so What's New needs no
-line for it. #199 and #200 are records only.
+The first changes no figure a reader can reach before the next era change. The calendar
+fix changes what a reader on the Japanese calendar sees (the right months, and the year by
+its era's name), and the Settings change adds one button; either fits a generic line in
+What's New. #199, #200 and #212 change nothing a reader sees, and #213 is the website's.
 
 ## Feature A: spending
 
