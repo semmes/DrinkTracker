@@ -775,9 +775,12 @@ the widgets, the Lock Screen and the watch unchanged.
       changes between one column and two; the Trends page presents it now;
     - the month readout said "through today" on a month's last day, where the drink
       chart does not; it follows the drink chart.
-- **The merge waits for the CloudKit deploy:** Xcode Cloud archives every merge to `main`
-  for TestFlight, and this is the first build that can save an entry, so Production needs
-  the record type first.
+- **The merge waited for the CloudKit deploy,** since Xcode Cloud archives every merge to
+  `main` for TestFlight and this is the first build that can save an entry. On 2026-12-14
+  the owner said to deploy (*"Yes, deploy it"*): the probe's `CD_spentOn` had already gone
+  from Development at their request, the console's review listed only spending (create
+  the record type, its 21 indexes, three security roles updated), and Production then held
+  the eight fields. Phase 3 merged as 715525a.
 
 ### Phase 4: export and release
 
