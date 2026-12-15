@@ -1247,6 +1247,52 @@ No new permissions, entitlements, background modes, data types, third-party
 code, accounts or servers. App Privacy stays Data Not Collected.
 ```
 
+## What's New (1.8)
+
+Drafted 2026-12-13, overnight, for the owner to paste or rewrite, in the owner's shorter
+register. Reviewed under 1.4.3 (`docs/copy-review-1.4.3.md`). One paragraph per line; 221
+characters. The Japanese era fix needs no line: nothing a reader can see changes before
+the next era (the 1.8 spec).
+
+```
+Track what you spend on drinks, if you want to: turn it on in Settings, then add an amount from Today, History or the calendar.
+
+Trends and the calendar show what you recorded, day by day, month by month and year by year.
+```
+
+## Reviewer notes (1.8) — paste into App Review notes
+
+Drafted 2026-12-13, overnight; the currency sentence and the calendar's line 2026-12-14. 1,312 bytes, all ASCII; count with `wc -c` after any
+change, since the field holds 4,000 bytes. It names the one new kind of record and says
+what it is not, since an alcohol app recording money is the change a reviewer will ask
+about.
+
+```
+What's new since 1.7. The four claims of our 1.0 response hold: no goals,
+streaks, scores or advice; no user-generated content shared between users;
+no accounts; no external services.
+
+1. Spending (new, off by default)
+- Settings > Spending > Track spending turns it on. Off, the app is exactly
+  as before.
+- With it on, Today, History and the calendar's day sheet offer "Add
+  spending": an amount, in the device's currency or another picked for that
+  entry, the day it belongs to, and optionally Out or Home. No note field, no
+  location, no receipt photo.
+- Trends and the calendar's Month and Year cards show what was recorded: a
+  total per currency, entry counts, and a split by Out, Home and not tagged.
+  The calendar's month also shows each day's amount under its date.
+- It is a record, never a budget: no limits, no targets, no "money saved",
+  no cost per drink, and no colour or comparison on any amount. Currencies
+  are never converted or added together, so the app needs no network.
+- Entries are stored like the drink log: on the device and in the user's
+  own private iCloud. Export log adds them as a second CSV file.
+
+No new permissions, entitlements, background modes, third-party code,
+accounts or servers. App Privacy stays Data Not Collected: the developer
+receives nothing, as before.
+```
+
 ## Reminders for the version page
 
 - Age rating: answer the alcohol question honestly. This line used to say
@@ -1579,6 +1625,26 @@ submission.*
   reported; an Xcode Cloud build would carry its own, larger build number. The
   three ship with 1.7, by the owner's decision of 2026-12-13 ("For 1.7
   specifically", below).
+
+**For 1.8 specifically** (added 2026-12-13; 1.8 opened with spending's Phase 2):
+
+- **Deploy the CloudKit schema first.** Before the first TestFlight build that can save a
+  spending entry, and before the App Store build: in the CloudKit Console's Development
+  environment, check `CD_SpendingEntry` (Schema → Record Types). Phase 0's probe created
+  it; the first debug build that saves an entry adds `CD_date`. Delete the probe's unused
+  `CD_spentOn` there if the console offers it, then deploy the schema to Production
+  (CLAUDE.md, "A schema change is also a CloudKit step"; the spending plan's Phase 2
+  note).
+- **The TestFlight pass on Production** is the only check of that deploy: save an entry
+  on one device and see it on another (the plan's Phase 4).
+- **Going back from 1.8 is not clean**: a 1.7 build cannot open a store a 1.8 build has
+  migrated (`docs/tallyist-1.8-spec.md`). Test a 1.7 fix on a device that never ran 1.8.
+- **When 1.8 is live,** remove "In version 1.8 and later, " from the support page's
+  spending answer, capitalizing what follows.
+- **The description:** if spending goes in the feature list, one line such as "— Keep a
+  record of what you spend on drinks, if you want to, totalled by month and year" (a
+  suggestion, for the 1.4.3 review when the owner decides); it is off by default, so the
+  description need not name it.
 
 **For 1.7 specifically** (added 2026-12-13; 1.7 opens with the first change
 that bumps `MARKETING_VERSION`):

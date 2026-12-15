@@ -3248,3 +3248,64 @@ with another period or another person, no exclamation mark and no em dash in a s
   no line claims more than was written down. Pass.
 - **The calendar:** the Month and Year cards' "Spending recorded" line, one per currency,
   and "Spending couldn't be read." when that read fails. Never on a share image. Pass.
+
+## 2026-12-13 — Spending's release text (the plan's Phase 4), a draft for the owner
+
+- **The privacy policy**, both in-repo copies dated December 14, 2026 (the mirror publishes
+  the third on merge): "What Tallyist stores" gains "Spending you record, if you turn on
+  Track spending: each amount, its currency, the day it belongs to, Out or Home if you
+  choose one, and when you entered it." Every stored fact is named, `recordedAt` included,
+  so the claim can be checked against the model. "Export and sharing" now says the export
+  is CSV files, one for drinks and no-alcohol days and a second for spending. No em dash
+  in the new sentences; the older ones around them keep theirs. Pass.
+- **The support page:** "How do I record what I spend on drinks?", answered "From version
+  1.8, …" until 1.8 is live, with "The Android app does not record spending." behind the
+  website's Android switch. It names where each add is, says currencies are never added
+  or converted, and that off keeps what was recorded. No advice about spending less. Pass.
+  *(2026-12-14, after the currency list: "An amount is in your phone's currency unless
+  you pick another for it." replaces "in your phone's currency" in the answer, and the
+  reviewer notes say the same. Factual, and true of the build: a pick is the entry's
+  alone. Pass.)*
+- **What's New (1.8)**, two lines for the owner to paste or rewrite: "Track what you
+  spend on drinks, if you want to: turn it on in Settings, then add an amount from Today,
+  History or the calendar." and "Trends and the calendar show what you recorded, month by
+  month and year by year." "If you want to" says it is optional; nothing promises to help
+  anyone spend less. Pass.
+- **Reviewer notes (1.8)**: for App Review, never shown in the app. Says what spending is
+  not (a budget, money saved, a cost per drink) and that currencies are never converted,
+  so no network is needed. Pass.
+- *(2026-12-14, after the calendar's month gained a figure under each date, the owner's
+  pick of "The calendar month, both at once":)* the support page's answer says "On the
+  calendar, each day's amount is under its date, and the month and year cards show their
+  totals."; What's New's second line becomes "Trends and the calendar show what you
+  recorded, day by day, month by month and year by year." (221 characters); and the
+  reviewer notes add "The calendar's month also shows each day's amount under its date."
+  (1,312 bytes). Each says where the figure is and nothing about what it should be. Pass.
+- *(2026-12-14, after an /impeccable critique of the page, the fixes the owner chose:)*
+  the spending answer is two paragraphs of the same facts, how to record first, ending
+  with the Android sentence, then where spending shows and what turning it off does.
+  "Add spending on Today, in History's plus, or on a day in the Calendar records an
+  amount…", which read as an instruction until its verb, became "Then tap Add spending on
+  Today, in the plus menu in History, or on a day you open in the Calendar. Each entry
+  holds an amount, the day it belongs to, and, if you want, where: Out or Home."; "From
+  version 1.8," became "In version 1.8 and later,", since an instruction behind a version
+  read as something to do now while 1.7 is live; "your phone's currency … for it" became
+  "your device's currency … for that entry"; "On the calendar, each day's amount is under
+  its date" became "In the calendar's month, a day's spending is under its date", since a
+  day with none shows no figure; and the last sentence split in two, "Export log puts your
+  spending in a second file. Turning the switch off hides spending and keeps what you
+  recorded." "Can I get my log out?" gains "with spending in a second file if you recorded
+  any", so the page tells the export one way. The policy says "the label Out or Home if
+  you choose one", and its export bullet "a CSV file of your drinks and no-alcohol days,
+  and a second file of spending if you recorded any", since the second file is made only
+  when there is spending. The same facts, no new claim. Pass.
+- *(The same evening, an /impeccable polish of that text against the page's own
+  conventions:)* "on Today" is "on the Today screen", as "How do I log a drink?" names it;
+  "In the calendar's month" is "In the Calendar's month view", since the page capitalizes
+  the Calendar where it means the tab; "Export log puts" is "Settings → Export log puts",
+  the page's path style; "Turning the switch off" is "Turning Track spending off", since
+  the switch is now a paragraph away; and "Can I get my log out?" ends "Each file is
+  created on your device and sent only where you send it.", where "created … it" followed
+  two files. The three paths in this text take a no-break space before each arrow, so on a
+  phone a line never starts with "→" (rendered at 375pt and 320pt); the page's five older
+  paths are as they were. No fact changed. Pass.

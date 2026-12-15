@@ -22,7 +22,7 @@ import re
 import sys
 
 # Every state shows every question; only some answers change.
-QUESTIONS = 22
+QUESTIONS = 23
 
 # The watch answers follow platform_state; the Android answers follow Android's
 # own switch, android_live, which platform_state 3 also implies (Android went
@@ -61,6 +61,7 @@ ANDROID = {
             "On Android",
             "The Android app has no tip jar.",
             "For the Android app, give your phone model",
+            "The Android app does not record spending.",
         ],
     ),
     True: (
@@ -70,6 +71,7 @@ ANDROID = {
             "On Android, your log is stored on the device",
             "The Android app has no tip jar.",
             "For the Android app, give your phone model and Android version instead.",
+            "The Android app does not record spending.",
         ],
         ["Not yet."],
     ),
