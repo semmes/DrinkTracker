@@ -243,8 +243,13 @@ and a "+" after it on a day with spending in another currency. The other sums ar
 added in, and VoiceOver says every one ("spent $24 and £10"); the day sheet lists them.
 
 A sum is written as everywhere else, `SpendingMoney.text`, with nothing rounded away. A
-figure too wide for the cell is drawn smaller, never below half its size, and only one
-that fits at none of those sizes is abbreviated by Foundation's compact name, "$1.2K",
-"₩154K", "Rp 250K", whose letter says it is shortened. That is the one place a sum is
-shortened, and it meets won, rupiah and dong sums on most days, which run to nine or more
-characters. The cell measures each size itself, so an exact figure is never cut short.
+figure too wide for the cell is drawn smaller, never below half its size. Only one that
+fits at none of those sizes is shortened, and the cell marks how. From a thousand up it is
+Foundation's compact name, "$1.2K", "₩154K", "Rp 250K", whose letter says so. Below a
+thousand it is whole units after "≈", "≈ KWD 16", the app's mark for an approximate
+figure, because the compact name rounds there with no letter at all: the review of the
+same evening found "KWD 16" for KWD 15.500 and "AED 512" for AED 512.50. That is the one
+place a sum is shortened. It meets won, rupiah and dong sums on most days, and a sum
+written with a currency's code and its cents on a small phone. A sum already whole, or
+one that would round to nothing, is written exactly. The cell measures each size itself,
+so an exact figure is never cut short.

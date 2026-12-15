@@ -7043,11 +7043,13 @@ Open items for v1.2:
     really like that design"*). While Track spending is on, a day with spending shows its
     sum under the date on a plate of the page's ground in the label's ink, and the shade
     stays the drinks'. One currency's sum, the reader's own first, "+" for another
-    currency that day, never added in; exact, smaller when too wide, abbreviated only past
-    half size (ADR-0067's note); a key under the legend; VoiceOver adds "spent" and every
-    sum, and says "no drinks logged" in place of "nothing logged" on a day with spending
-    only. Found on the way and fixed: the cards' "Spending recorded" line broke its sum
-    mid-number at accessibility sizes. With the switch off the month is pixel-identical to
+    currency that day, never added in; exact, smaller when too wide, and shortened only
+    past half size, marked by its letter from a thousand up ("$1.2K") and by "≈" below
+    ("≈ KWD 16", since Foundation's compact form rounds there with no letter, the
+    independent review's find; ADR-0067's note); a key under the legend; VoiceOver adds
+    "spent" and every sum, and says "no drinks logged" in place of "nothing logged" on a
+    day with spending only. Found on the way and fixed: the cards' "Spending recorded"
+    line broke its sum mid-number at accessibility sizes. With the switch off the month is pixel-identical to
     main's build; the plan's Phase 3 note has the checks. **Tooling:** a probe copy that
     prints a cell's composed `accessibilityLabel` as visible text under the legend reads
     the spoken label with no VoiceOver and no accessibility tree. The device-interaction
