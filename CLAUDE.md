@@ -543,6 +543,10 @@ sheet's amount, and the quick amounts only in the 23 currencies where $5 to $100
 right money (the same bullet, ADR-0067's amendment).**
 **On 2026-12-14 1.7 went live, its What's New the owner's own, and the support page took
 "Add drink type" (the bullet "1.7 is approved and live…").**
+**That evening the spending schema went to CloudKit Production at the owner's word, and
+spending's Phase 3 merged as 715525a, so every TestFlight build of `main` from it carries
+spending behind its switch; the release text, #206, waits for the owner's reading (the
+bullet "Spending's Phase 3…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7023,9 +7027,13 @@ Open items for v1.2:
     the owner's request (the console allowed it; after a reload `CD_SpendingEntry` has the
     eight fields the app writes, `CD_date` among them). The deploy review then listed only
     spending: create the record type, its 21 indexes, and three security roles updated.
-    Production is not deployed; that waits for the owner's word.
-  - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
-    to `main` for TestFlight, and this is the first build that can save an entry.
+  - **Deployed to CloudKit Production the same evening, and merged.** The owner: *"Yes,
+    deploy it"*. The console's review listed the same three changes and nothing else; it
+    reported "Changes Deployed", and Production's `CD_SpendingEntry` then held the eight
+    fields with their types (the amount and scale `Int(64)`, `CD_recordedAt` a date, the
+    rest strings). #205 merged as 715525a under the standing rule, its CI green, and
+    #206, stacked on it, now targets `main`. Xcode Cloud archives `main` for TestFlight, so
+    a TestFlight build from 715525a on can save an entry, which Production now accepts.
 - **1.7 is approved and live (2026-12-14; records only).** The owner: *"1.7 is approved
   and live in the app store, congrats!"* The store's version history and the lookup API
   date it 14:43 UTC on 2026-12-14, the morning of the 14th at the owner's UTC−5. The build
