@@ -139,15 +139,18 @@ extension TrendSummary {
   }
 
   /// The month containing `date`, laid out for a calendar grid.
+  ///
+  /// Found as the month interval holding `date`, never rebuilt from its year
+  /// and month numbers: under the Japanese calendar those carry no era, and
+  /// Foundation rebuilt April 2019 (Heisei 31) as April 2049 (`CalendarYear`).
   public static func monthGrid(
     containing date: Date,
     totalsByDay: [Date: Double],
     alcoholFreeDays: Set<Date>,
     calendar: Calendar = .current
   ) -> MonthGrid {
-    let components = calendar.dateComponents([.year, .month], from: date)
     guard
-      let monthStart = calendar.date(from: components),
+      let monthStart = calendar.dateInterval(of: .month, for: date)?.start,
       let dayRange = calendar.range(of: .day, in: .month, for: monthStart)
     else {
       return MonthGrid(month: calendar.startOfDay(for: date), leadingBlanks: 0, days: [])
@@ -175,17 +178,14 @@ extension TrendSummary {
 
   /// All twelve months of `year`, January first.
   public static func yearGrids(
-    _ year: Int,
+    _ year: CalendarYear,
     totalsByDay: [Date: Double],
     alcoholFreeDays: Set<Date>,
     calendar: Calendar = .current
   ) -> [MonthGrid] {
-    (1...12).compactMap { month in
-      guard
-        let date = calendar.date(from: DateComponents(year: year, month: month, day: 1))
-      else { return nil }
-      return monthGrid(
-        containing: date,
+    year.monthStarts(calendar: calendar).map { start in
+      monthGrid(
+        containing: start,
         totalsByDay: totalsByDay,
         alcoholFreeDays: alcoholFreeDays,
         calendar: calendar

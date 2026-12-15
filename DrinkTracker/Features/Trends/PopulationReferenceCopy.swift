@@ -72,11 +72,10 @@ enum PopulationReferenceCopy {
   }
 
   /// The same sentence for a year that has ended: "In 2025, your average was
-  /// about 4 standard drinks a week." The year goes in as text, never a
-  /// grouped number.
-  static func yearAverageLine(_ units: Double, year: Int, region: Region) -> LocalizedStringKey {
+  /// about 4 standard drinks a week." The year goes in as its calendar's name
+  /// for it (`CalendarYear.name`), text and never a grouped number.
+  static func yearAverageLine(_ units: Double, year name: String, region: Region) -> LocalizedStringKey {
     let value = StandardDrink.formatted(units)
-    let name = String(year)
     let isSingular = StandardDrink.readsAsOne(units)
     switch region {
     case .unitedStates, .australia:
@@ -154,8 +153,8 @@ enum PopulationReferenceCopy {
     }
   }
 
-  static func noDrinks(inYear year: Int) -> LocalizedStringKey {
-    "No drinks logged in \(String(year))."
+  static func noDrinks(inYear name: String) -> LocalizedStringKey {
+    "No drinks logged in \(name)."
   }
 
   static func comparisonLine(_ comparison: PopulationReference.Comparison, in column: PopulationReference.Column) -> LocalizedStringKey {
@@ -274,8 +273,8 @@ enum PopulationReferenceCopy {
     }
   }
 
-  static func yearWindowNote(_ year: Int) -> LocalizedStringKey {
-    "Your average covers all of \(String(year))."
+  static func yearWindowNote(_ name: String) -> LocalizedStringKey {
+    "Your average covers all of \(name)."
   }
 
   static let drinkingDaysNote: LocalizedStringKey =

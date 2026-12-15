@@ -351,7 +351,8 @@ struct CalendarGridTests {
   @Test("A year is twelve months, January first")
   func yearGrids() {
     let year = TrendSummary.yearGrids(
-      2026, totalsByDay: [:], alcoholFreeDays: [], calendar: calendar
+      CalendarYear(containing: date(2026, 6, 1), calendar: calendar),
+      totalsByDay: [:], alcoholFreeDays: [], calendar: calendar
     )
     #expect(year.count == 12)
     #expect(year.first?.month == date(2026, 1, 1))

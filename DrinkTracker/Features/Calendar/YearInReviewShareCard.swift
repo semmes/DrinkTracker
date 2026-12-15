@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
 /// to anyone: the bars are the twelve month cards' own totals, and the
 /// dashed line is the Trends chart's own monthly average.
 struct YearInReviewImage: Transferable {
-  let year: Int
+  let year: CalendarYear
   let grids: [MonthGrid]
   let region: Region
   let colorScheme: ColorScheme
@@ -33,7 +33,7 @@ struct YearInReviewImage: Transferable {
     // different pictures of the same year and must not overwrite each other
     // in "Save to Files".
     .suggestedFileName { card in
-      String(format: "tallyist-%04d-review.png", card.year)
+      String(format: "tallyist-%04d-review.png", CalendarDate(containing: card.year.interval.start, calendar: card.calendar)?.year ?? 0)
     }
   }
 
@@ -57,7 +57,7 @@ struct YearInReviewImage: Transferable {
 /// the unlogged sentence sits under the counts it qualifies — directly above
 /// a chart whose average counts those days as zero.
 struct YearInReviewCardView: View {
-  let year: Int
+  let year: CalendarYear
   let review: YearInReview
   let yearDayCount: Int
   let today: Date
@@ -73,9 +73,10 @@ struct YearInReviewCardView: View {
 
   var body: some View {
     ShareCardFrame(ink: ink) {
-      // The year as text, never a numeric placeholder, which prints "2,026".
+      // The year as its calendar names it, as text: never a numeric
+      // placeholder, which prints "2,026".
       ShareCardHeader(
-        title: Text(verbatim: String(year)),
+        title: Text(verbatim: year.name(calendar: calendar)),
         through: through,
         dayCount: review.summary.dayCount,
         ink: ink

@@ -298,7 +298,10 @@ struct SummaryWindowTests {
   func yearClips() {
     func count(_ year: Int, through: Date) -> Int {
       TrendSummary.yearSummary(
-        TrendSummary.yearGrids(year, totalsByDay: [:], alcoholFreeDays: [], calendar: calendar),
+        TrendSummary.yearGrids(
+          CalendarYear(containing: date(year, 6, 1), calendar: calendar),
+          totalsByDay: [:], alcoholFreeDays: [], calendar: calendar
+        ),
         through: through, calendar: calendar
       ).dayCount
     }
@@ -316,7 +319,10 @@ struct SummaryWindowTests {
       date(2026, 1, 10): 2.0, date(2026, 4, 5): 1.0, date(2026, 8, 20): 3.0, date(2026, 9, 1): 1.0
     ]
     let free: Set<Date> = [date(2026, 2, 14), date(2026, 9, 2)]
-    let grids = TrendSummary.yearGrids(2026, totalsByDay: totals, alcoholFreeDays: free, calendar: calendar)
+    let grids = TrendSummary.yearGrids(
+      CalendarYear(containing: date(2026, 6, 1), calendar: calendar),
+      totalsByDay: totals, alcoholFreeDays: free, calendar: calendar
+    )
     let today = date(2026, 9, 2)
     let year = TrendSummary.yearSummary(grids, through: today, calendar: calendar)
 
@@ -347,7 +353,7 @@ struct SummaryWindowTests {
     func year(in region: Region) -> RecentSummary {
       TrendSummary.yearSummary(
         TrendSummary.yearGrids(
-          2025,
+          CalendarYear(containing: date(2025, 6, 1), calendar: calendar),
           totalsByDay: TrendSummary.totalsByDay(beers, region: region, calendar: calendar),
           alcoholFreeDays: [],
           calendar: calendar

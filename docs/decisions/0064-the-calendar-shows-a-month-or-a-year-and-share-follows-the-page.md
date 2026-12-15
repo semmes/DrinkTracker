@@ -148,3 +148,39 @@ keeps the system's capped size, Share wraps to two lines in its capsule).
   Decision names.
 - **ShareLink on interactive glass works again** in a later iOS: the app's own
   surface could come back, though nothing is wrong with the system's.
+
+## Note, 2026-12-14: the Japanese calendar's eras
+
+iOS offers three system calendars in Settings: Gregorian, Japanese and
+Buddhist. Under the Japanese one, a year number counts within an era (2019 was
+Heisei 31 until April 30 and Reiwa 1 from May 1), and the calendar page used
+year numbers in four places. **Each was wrong for a reader on that calendar**,
+seen on an iOS 27.2 simulator set to it, before and after:
+
+- **The month grid** rebuilt its month from its year and month numbers, so
+  Foundation supplied the era: April 2019 drew as April 2049 under the title
+  "April Heisei 31", an empty month in the future.
+- **The Year page** took a bare year number: 2018 drew the months of 2048,
+  2019 those of 2049, and the page for 2026 was titled "8", as were its card
+  ("8, through today") and its control ("Share 8").
+- **The forward button** compared year numbers, and Heisei 30 ≥ Reiwa 8, so it
+  stayed off for every month from 1996 to April 2019.
+- **The year-in-review gate** compared them the same way, so no year from 1996
+  to 2018 could be reviewed.
+
+**Now** a year is `CalendarYear`, the year's interval and never its number:
+Foundation's year interval runs January to January in all three calendars, 2019
+and 1989 included, the years an era began. The months are walked as month
+intervals, the gate and the forward button compare instants, and the page names
+the year in Foundation's own interval style: "2026", "2569 BE", "Reiwa 8", and
+"31 Heisei – 1 Reiwa" for 2019. The comparison card's sentences take the same
+name ("In Heisei 30, your average was…"). Share images keep ISO 8601 numbers in
+their file names in every calendar (ADR-0027's note of this date). A Gregorian
+phone draws what it drew: five states compared before and after (Month in
+December 2026 and April 2019, Year 2026 at its top and its card, and 2018's
+card) were pixel-identical but for glass noise of two levels in one. Buddhist years now carry their era ("2569 BE") on the Year page,
+as the month's title already did ("December 2569 BE").
+
+Tests: `CalendarEraTests` (tier 1) pins all four, every month from 1985 to 2030
+against the Gregorian calendar's, and the names; each fails against the old
+code. No string, catalog, schema or setting change.

@@ -185,3 +185,14 @@ only entrance, never a prompt, a badge or a banner. The visible words are the
 control's accessible name, so the two "Share this month/year as an image"
 labels and their keys are gone. The images, their filenames and what they
 carry are unchanged.
+
+## Note, 2026-12-14: file names carry ISO 8601 numbers
+
+The file names (`tallyist-2026-09.png`, `tallyist-2026.png`,
+`tallyist-2025-review.png`) took the reader's calendar's own year number, which
+under the Japanese calendar is the era's: December 2026 saved as
+`tallyist-0008-12.png`, apart from the rest of a folder and the same name as
+Heisei 8's. They now take ISO 8601's year and month in the reader's own time
+zone (`CalendarDate`), in every calendar, so a Buddhist calendar's 2569 is also
+`tallyist-2026.png`. The card's own title keeps the calendar's name for the year
+(ADR-0064's note of this date).

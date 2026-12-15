@@ -19,7 +19,9 @@ import SwiftUI
 /// year that has ended with something recorded in it, the comparison
 /// (ADR-0030).
 struct CalendarYearContent: View {
-  let year: Int
+  /// The year shown, never its number (`CalendarYear`): under the Japanese
+  /// calendar 2026's own number is 8.
+  let year: CalendarYear
   let grids: [MonthGrid]
   let summary: RecentSummary
   /// The year's spending for its card's line (`RecentSummaryCard.spending`).
@@ -52,6 +54,9 @@ struct CalendarYearContent: View {
 
   private var calendar: Calendar { .current }
 
+  /// What the reader's calendar calls the year: "2026", or "Reiwa 8".
+  private var name: String { year.name(calendar: calendar) }
+
   var body: some View {
     VStack(spacing: GlassTokens.Spacing.section) {
       if part != .figures {
@@ -74,7 +79,7 @@ struct CalendarYearContent: View {
           RecentSummaryCard(
             summary: summary,
             region: settings.effectiveRegion,
-            heading: .year(year, isClipped: summary.dayCount < yearDayCount),
+            heading: .year(name, isClipped: summary.dayCount < yearDayCount),
             spending: spending
           )
           shareControl
@@ -85,7 +90,7 @@ struct CalendarYearContent: View {
         // words (ADR-0030). Never for the year in progress: its weekly average
         // would be a partial year's, and Trends already covers that window.
         if isReviewable {
-          YearComparisonCard(year: year, summary: summary, region: settings.effectiveRegion)
+          YearComparisonCard(yearName: name, summary: summary, region: settings.effectiveRegion)
         }
       }
     }
@@ -99,7 +104,7 @@ struct CalendarYearContent: View {
   /// recorded in it — the package's own predicate, read off the summary the
   /// page already computed, so the gate costs no second walk over the log.
   private var isReviewable: Bool {
-    TrendSummary.isComplete(year: year, today: today, calendar: calendar)
+    TrendSummary.isComplete(year, today: today)
       && YearInReview.isOnRecord(summary)
   }
 
@@ -116,9 +121,9 @@ struct CalendarYearContent: View {
 
       Spacer()
 
-      Text(String(year))
+      Text(verbatim: name)
         .font(GlassTokens.Typography.sheetTitle)
-        .contentTransition(.numericText(value: Double(year)))
+        .contentTransition(.numericText(value: year.interval.start.timeIntervalSinceReferenceDate))
 
       Spacer()
 
@@ -171,7 +176,6 @@ struct CalendarYearContent: View {
   /// banner: the control is the only entrance.
   @ViewBuilder
   private var shareControl: some View {
-    let name = String(year)
     if isReviewable {
       Menu {
         yearShareLink {
@@ -212,7 +216,7 @@ struct CalendarYearContent: View {
         colorScheme: colorScheme,
         calendar: calendar
       ),
-      preview: SharePreview(String(year)),
+      preview: SharePreview(name),
       label: label
     )
   }
