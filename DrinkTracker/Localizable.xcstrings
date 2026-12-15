@@ -321,6 +321,9 @@
     "All currencies" : {
 
     },
+    "All of these now have a place." : {
+
+    },
     "Among US adults, %lld of every 100 Friday-to-Sunday days include a drink, and %lld of every 100 other days." : {
       "localizations" : {
         "en" : {
@@ -484,9 +487,6 @@
 
     },
     "Ends %@ and won't renew." : {
-
-    },
-    "Every entry in this range has a place." : {
 
     },
     "Every selected day already has a record" : {

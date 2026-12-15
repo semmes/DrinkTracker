@@ -479,6 +479,15 @@ public enum QuickAmounts {
   /// letters, or a count too large for 64 bits.
   public static func amount(_ whole: Int64, in currencyCode: String) -> MoneyAmount? {
     guard let scale = CurrencyDigits.digits(for: currencyCode) else { return nil }
+    return amount(whole, in: currencyCode, scale: scale)
+  }
+
+  /// `whole` units of `currencyCode` at `scale`: an edit's own while its
+  /// currency stays (ADR-0067), so a chip does not move the entry to the
+  /// formatter's scale. Nil for a code that is not three letters, a scale
+  /// outside 0 to 4, or a count too large for 64 bits.
+  public static func amount(_ whole: Int64, in currencyCode: String, scale: Int) -> MoneyAmount? {
+    guard (0...MoneyAmount.maximumScale).contains(scale) else { return nil }
     var minorUnits = whole
     for _ in 0..<scale {
       let (product, overflow) = minorUnits.multipliedReportingOverflow(by: 10)
@@ -572,12 +581,15 @@ public struct CurrencyChoices: Hashable, Sendable {
 /// text in the amount field, in a currency the reader can change (Phase 3,
 /// ADR-0067 and its amendment of 2026-12-14). A value with no view, so every
 /// rule the sheet follows is pinned at tier 1:
-/// - an edit keeps its stored scale while its currency stays;
+/// - an edit keeps its stored scale while its currency stays, a chip's
+///   amount included;
 /// - a chip counts only where chips are offered;
-/// - the field takes over in a currency without them, keeping what was typed;
+/// - the field takes over in a currency without them, keeping what was typed
+///   while the field was the choice, and never text left behind a chip;
 /// - a chip set aside by such a change comes back if the reader changes back
 ///   before typing anything;
-/// - a tap on the amount at the top opens the field holding the chosen amount.
+/// - a tap on the amount at the top opens the field holding the chosen amount,
+///   and that text goes if the reader picks a chip without changing it.
 public struct SpendingAmountDraft: Hashable, Sendable {
   public enum Choice: Hashable, Sendable {
     /// A quick amount, in whole units of the currency.
@@ -597,6 +609,10 @@ public struct SpendingAmountDraft: Hashable, Sendable {
   public let decimalSeparator: String
   /// A chip chosen before a change to a currency without chips.
   private var setAsideChip: Int64?
+  /// Text a tap on the amount put in the field, cleared if the reader then
+  /// picks a chip without changing it, so it cannot come back as an amount
+  /// they did not type (the review of 2026-12-14).
+  private var suppliedText: String?
 
   /// A new entry in `currencyCode`: nothing chosen where there are chips, and
   /// the field where there are none.
@@ -617,7 +633,9 @@ public struct SpendingAmountDraft: Hashable, Sendable {
     self.decimalSeparator = decimalSeparator
     let code = amount.currencyCode
     if QuickAmounts.areOffered(in: code),
-      let whole = QuickAmounts.wholeUnits.first(where: { QuickAmounts.amount($0, in: code) == amount }) {
+      let whole = QuickAmounts.wholeUnits.first(where: {
+        QuickAmounts.amount($0, in: code, scale: amount.scale) == amount
+      }) {
       self.choice = .quick(whole)
       self.typedText = ""
     } else {
@@ -644,7 +662,7 @@ public struct SpendingAmountDraft: Hashable, Sendable {
     switch choice {
     case .quick(let whole):
       guard offersQuickAmounts else { return nil }
-      return QuickAmounts.amount(whole, in: currencyCode)
+      return QuickAmounts.amount(whole, in: currencyCode, scale: scale)
     case .typed:
       guard
         let units = AmountParser.minorUnits(
@@ -659,6 +677,8 @@ public struct SpendingAmountDraft: Hashable, Sendable {
   /// A chip, where chips are offered.
   public mutating func chooseQuick(_ whole: Int64) {
     guard offersQuickAmounts else { return }
+    if let suppliedText, suppliedText == typedText { typedText = "" }
+    suppliedText = nil
     choice = .quick(whole)
     setAsideChip = nil
   }
@@ -673,11 +693,20 @@ public struct SpendingAmountDraft: Hashable, Sendable {
   /// field opens holding the chosen chip's amount, ready to change, or empty
   /// when nothing was chosen.
   public mutating func typeFromHeader() {
-    if case .quick = choice, let amount {
-      typedText = Self.fieldText(for: amount, decimalSeparator: decimalSeparator)
+    switch choice {
+    case .quick:
+      if let amount {
+        typedText = Self.fieldText(for: amount, decimalSeparator: decimalSeparator)
+        suppliedText = typedText
+      }
+      choice = .typed
+    case nil:
+      choice = .typed
+    case .typed:
+      // Already the field: only focus moves. A chip set aside by a change of
+      // currency stays aside (the review of 2026-12-14).
+      break
     }
-    choice = .typed
-    setAsideChip = nil
   }
 
   /// A currency picked from the list. A chip carries over where the new
@@ -695,7 +724,13 @@ public struct SpendingAmountDraft: Hashable, Sendable {
       }
       setAsideChip = nil
     } else {
-      if case .quick(let whole) = choice { setAsideChip = whole }
+      if case .quick(let whole) = choice {
+        // The chip is the reader's last word: text left behind in the field
+        // from before it is stale, and is not brought back as the amount.
+        setAsideChip = whole
+        typedText = ""
+        suppliedText = nil
+      }
       choice = .typed
     }
   }
@@ -715,11 +750,14 @@ public struct SpendingAmountDraft: Hashable, Sendable {
 }
 
 extension SpendingBar {
-  /// The bar a press on the chart lands on: the last bar starting at or
-  /// before `date`, as the chart's own domain reads the bars; nil before the
-  /// first. Bars come in time order (`SpendingFold.bars`).
-  public static func bar(containing date: Date, in bars: [SpendingBar]) -> SpendingBar? {
-    bars.last { $0.start <= date }
+  /// The start of the bar at `grain` that holds `date`, keyed the way
+  /// `SpendingFold.bars` keys its bars: a day's start, or the calendar week's
+  /// or month's. A press on the chart is resolved through it, so a press
+  /// outside the bars drawn matches none (the review of 2026-12-14).
+  public static func start(of date: Date, grain: TrendGrain, calendar: Calendar) -> Date? {
+    grain == .day
+      ? calendar.startOfDay(for: date)
+      : calendar.dateInterval(of: grain.component, for: date)?.start
   }
 }
 

@@ -48,7 +48,10 @@ struct UntaggedSpendingSheet: View {
           Text("Spending couldn't be read.")
             .foregroundStyle(.secondaryInk)
         } else if records.isEmpty {
-          Text("Every entry in this range has a place.")
+          // Of this list, which is one currency's: with a second currency
+          // untagged too, "every entry" would not be true (the review of
+          // 2026-12-14).
+          Text("All of these now have a place.")
             .foregroundStyle(.secondaryInk)
         } else {
           Section {
