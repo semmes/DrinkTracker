@@ -262,7 +262,24 @@ struct CalendarView: View {
     let entries = spendingEntries
     guard _spendingEntries.fetchError == nil else { return nil }
     return SpendingSummary.totals(
-      of: entries.compactMap(\.record), on: Set(days.map(\.date)), calendar: calendar)
+      of: spendingRecords(entries, within: days), on: Set(days.map(\.date)), calendar: calendar)
+  }
+
+  /// The entries dated within `days` (the page's own days, in order), as
+  /// records. Filtered first on the stored ISO date, a string compare, so a
+  /// pass of the page, each step of a press and drag on the grid included,
+  /// builds a record and a day key only for its own days' entries, not for
+  /// the whole log (the review of 2026-12-14). Every entry the filter drops is
+  /// one the totals would drop by its day.
+  private func spendingRecords(_ entries: [SpendingEntry], within days: [CalendarDay]) -> [SpendingRecord] {
+    guard let first = days.first.flatMap({ CalendarDate(containing: $0.date, calendar: calendar) }),
+      let last = days.last.flatMap({ CalendarDate(containing: $0.date, calendar: calendar) })
+    else { return [] }
+    let from = first.isoString
+    let through = last.isoString
+    return entries.compactMap { entry in
+      entry.date >= from && entry.date <= through ? entry.record : nil
+    }
   }
 
   /// Each day's spending, for the figure under its date, keyed by the grid's
@@ -274,8 +291,13 @@ struct CalendarView: View {
     guard settings.tracksSpending else { return [:] }
     let entries = spendingEntries
     guard _spendingEntries.fetchError == nil else { return nil }
+    // The month's own dates, without its drink totals: `grid` folds the whole
+    // drink log on every read, and this runs on every pass of the page.
+    let days = TrendSummary.monthGrid(
+      containing: visibleMonth, totalsByDay: [:], alcoholFreeDays: [], calendar: calendar
+    ).days
     return SpendingSummary.dailyTotals(
-      of: entries.compactMap(\.record), on: Set(grid.days.map(\.date)), calendar: calendar
+      of: spendingRecords(entries, within: days), on: Set(days.map(\.date)), calendar: calendar
     ).compactMapValues(CalendarDaySpending.init)
   }
 

@@ -97,7 +97,7 @@ struct IntensityCell: View {
   }
 
   /// The sizes the exact figure may take, as a share of its own, before it
-  /// is abbreviated: never below half.
+  /// is shortened: never below half.
   private static let figureScales: [CGFloat] = [1, 0.9, 0.8, 0.7, 0.6, 0.5]
 
   /// The figure on a plate of the page's own ground, in the label's ink. Money
@@ -106,15 +106,17 @@ struct IntensityCell: View {
   /// the shade's own white ink measures 4.42:1 on the 3–5 band. Sized off the
   /// cell like the date. A figure wider than the cell's inside, with cents or
   /// four digits on a small phone, takes the first smaller size that fits;
-  /// one that fits at none of them is abbreviated, never cut short, and each
-  /// candidate is measured by SwiftUI itself, so the one drawn fits.
+  /// one that fits at none of them is shortened and marked so, never cut
+  /// short (`CalendarDaySpending.shortened`), and each candidate is measured
+  /// by SwiftUI itself, so the one drawn fits.
   private func spendingFigure(_ spending: CalendarDaySpending) -> some View {
     let size = side * 0.22
+    let figure = spending.figure
     return ViewThatFits(in: .horizontal) {
       ForEach(Self.figureScales, id: \.self) { scale in
-        figureText(spending.figure, size: size * scale)
+        figureText(figure, size: size * scale)
       }
-      figureText(spending.abbreviated, size: size)
+      figureText(spending.shortened, size: size)
         .minimumScaleFactor(0.5)
     }
     .padding(.horizontal, size * 0.35)

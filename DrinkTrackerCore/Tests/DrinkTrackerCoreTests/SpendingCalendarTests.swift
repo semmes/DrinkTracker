@@ -19,9 +19,13 @@ struct SpendingCalendarTests {
     return SpendingRecord(date: date, amount: amount, place: place)
   }
 
-  /// December 2026's grid in `calendar`, as the calendar page builds it.
+  /// December 2026's grid in `calendar`, as the calendar page builds it. The
+  /// instant is named in Gregorian terms, since 2026 is no year of the
+  /// Japanese calendar's era; the grid is the reader's calendar's.
   private func december(_ calendar: Calendar) throws -> MonthGrid {
-    let mid = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12)))
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = calendar.timeZone
+    let mid = try #require(gregorian.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12)))
     return TrendSummary.monthGrid(containing: mid, totalsByDay: [:], alcoholFreeDays: [], calendar: calendar)
   }
 
@@ -73,6 +77,25 @@ struct SpendingCalendarTests {
   func keysMatchTheGrid(zone: String) throws {
     let local = try calendar(zone)
     let grid = try december(local)
+    let records = try [1, 15, 31].map { try record($0, 1_000) }
+    let daily = SpendingSummary.dailyTotals(of: records, on: Set(grid.days.map(\.date)), calendar: local)
+    let keys = Set(daily.keys)
+    let expected: Set<Date> = [grid.days[0].date, grid.days[14].date, grid.days[30].date]
+    #expect(keys == expected)
+  }
+
+  /// The other calendars iOS offers: a key built from the stored date's
+  /// numbers in the reader's own calendar (Reiwa 2026, or the Buddhist 2026)
+  /// would land on no day of the grid, and every figure would vanish (the
+  /// review's two surviving mutations, 2026-12-14).
+  @Test(
+    "Keys land on the grid's own days in the Japanese and Buddhist calendars",
+    arguments: [Calendar.Identifier.japanese, .buddhist])
+  func keysMatchTheGridInOtherCalendars(identifier: Calendar.Identifier) throws {
+    var local = Calendar(identifier: identifier)
+    local.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+    let grid = try december(local)
+    #expect(grid.days.count == 31)
     let records = try [1, 15, 31].map { try record($0, 1_000) }
     let daily = SpendingSummary.dailyTotals(of: records, on: Set(grid.days.map(\.date)), calendar: local)
     let keys = Set(daily.keys)
