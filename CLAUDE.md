@@ -7015,6 +7015,10 @@ Open items for v1.2:
     529 domain tests, 160 integration tests; seven app keys (462). Rendered with no taps,
     through new hooks: `SCRATCH_TAP_HEADER`, `SCRATCH_SELECT_SPENDING` (a day pressed on
     the dollars chart) and `SCRATCH_OPEN_UNTAGGED`.
+    - A second review the same evening: nothing blocking, eleven fixes (the plan's Phase 3
+      note), among them a readout that kept the card's height (0 pixels moved, measured
+      against an unpressed frame), a tick at the range's own grain, one chart redrawn per
+      press, and three draft paths closed with tests (ADR-0067's amendment).
   - **CloudKit Development, the same evening:** the probe's unused `CD_spentOn` deleted at
     the owner's request (the console allowed it; after a reload `CD_SpendingEntry` has the
     eight fields the app writes, `CD_date` among them). The deploy review then listed only
