@@ -3175,6 +3175,31 @@ amounts only where they are the right money.
 - **Where there are no chips** the sheet shows the field reviewed on 2026-12-13, "Amount",
   and no new words.
 
+## 2026-12-14 — The calendar month, both at once
+
+The owner's pick from the design canvas: while Track spending is on, the month grid shows a
+day's drinks as its shade and its spending as a figure under the date.
+
+- **The figure** is the day's sum, written as everywhere else ("$24", "$12.50"), on a
+  neutral plate: one currency's sum, the reader's own first, with "+" after it on a day
+  with spending in another currency, never added in. A figure too wide for its cell is
+  drawn smaller, and past half size shortened and marked: from a thousand up abbreviated
+  with its letter ("$1.2K", "₩154K"), below it in whole units after "≈" ("≈ KWD 16"), the
+  mark the app already puts on an approximate figure, which the owner kept over tiny exact
+  text (*"Keep ≈"*). A number and nothing else: no colour, no arrow, no comparison. Pass.
+- **"Under a date: the spending recorded that day. No figure: nothing recorded."** under
+  the legend while the switch is on. The second sentence keeps an empty cell from reading
+  as no money spent. Pass.
+- **"A + means spending in another currency too."** beneath it, only in a month with such
+  a day. Pass.
+- **VoiceOver:** a cell with spending adds "spent" and every currency's sum: "December 11,
+  7 standard drinks, spent $24 and £10"; "Today, December 14, 2 standard drinks, spent
+  $24". On a day with spending and no drink record, the package's "nothing logged" would
+  be untrue, so the cell says "no drinks logged": "December 6, no drinks logged, spent
+  $20". States what was recorded. Pass.
+- **No new words** in the month and year cards' "Spending recorded" line, which at
+  accessibility sizes now puts the words above the sums.
+
 ## 2026-12-13 — Spending's surfaces (the plan's Phase 3; ADR-0066 to ADR-0068)
 
 Every string the spending surfaces put on screen or in VoiceOver, all behind "Track

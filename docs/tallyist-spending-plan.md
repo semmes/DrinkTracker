@@ -781,6 +781,40 @@ the widgets, the Lock Screen and the watch unchanged.
   from Development at their request, the console's review listed only spending (create
   the record type, its 21 indexes, three security roles updated), and Production then held
   the eight fields. Phase 3 merged as 715525a.
+- **The calendar month, both at once (2026-12-14).** The owner looked at the canvas's rows
+  5 and 6 and chose one board from them: *"Let's leave the spending trends to Bars by
+  month: today's design, the reference. I can't decide at the moment and need some more
+  time to think it through. But let's implement the calendar month, both at once I really
+  like that design, nice job."* So Trends keeps its bars, and the month grid now shows a
+  day's spending as a figure under its date on a neutral plate while the shade stays the
+  drinks'. One currency's sum, the reader's own first, with "+" for another currency that
+  day (ADR-0067's note); exact, smaller when too wide, shortened and marked only past half
+  size; a key under the legend; VoiceOver adds "spent" and every sum. Nothing changes with
+  the switch off, on the Year page or on a share image.
+  - Verified: 537 domain tests under both build systems (four new, the day keys checked
+    in the zones furthest east and west of UTC and in the Japanese and Buddhist calendars),
+    160 integration tests, both schemes, five app keys (462 to 467). Rendered with no taps over a seeded December with a figure on
+    every kind of day: light and dark on an iPhone 17 Pro, an iPhone SE (the smallest
+    cells, every figure whole) and an iPad, and the largest text size. The figure measures
+    18.6:1 to 21:1 on its plate on every shade in both appearances. With the switch off the
+    month is pixel-identical to main's build in light and dark, and so is the Year page
+    with it on. The spoken labels were read off a probe copy that prints them.
+  - Found on the way and fixed: at accessibility sizes the month and year cards' "Spending
+    recorded" line broke its sum mid-number ("$2,90" over "5.06"), a Phase 3 defect; the
+    words now sit above the sums there, and a sum shrinks before it wraps.
+  - An independent review the same evening found one defect and two notes, all acted on.
+    Below a thousand, Foundation's compact form rounds with no letter ("KWD 16" for
+    KWD 15.500, "AED 512" for AED 512.50), so a figure shortened there is whole units
+    after "≈"; rendered as "≈ KWD 16" and "≈ AED 513" on the 17 Pro and the SE, and kept
+    by the owner over tiny exact text (*"Keep ≈"*). The page
+    now reads only its own days' entries as records, filtered on the stored date, and a
+    cell writes its figure's text only when its body runs, so a press and drag no longer
+    folds the whole spending log on every step; the Year page with spending on stayed
+    pixel-identical to main's build, its card's totals included. And a test runs the keys
+    under the Japanese and Buddhist calendars, which catches the two mutations the suite
+    had let through.
+  - Not verified: VoiceOver itself, a press and drag over the figures on a device, and the
+    Duo's split page (the grid is the same view).
 
 ### Phase 4: export and release
 

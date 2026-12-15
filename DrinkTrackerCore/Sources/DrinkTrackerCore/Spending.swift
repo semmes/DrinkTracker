@@ -784,3 +784,25 @@ extension SpendingSummary {
       .map(\.element)
   }
 }
+
+extension SpendingSummary {
+  /// Each day's totals for the calendar's month grid, where the figure under a
+  /// date is the day's spending (the owner's pick of the design's "The calendar
+  /// month, both at once", 2026-12-14). One key per day of `days`
+  /// (start-of-day keys in `calendar`, the grid's own) with something
+  /// recorded, its totals per currency ordered by code, never added across
+  /// currencies (ADR-0067). A day with nothing recorded has no key: no figure,
+  /// never a zero.
+  public static func dailyTotals(
+    of records: [SpendingRecord],
+    on days: Set<Date>,
+    calendar: Calendar = .current
+  ) -> [Date: [SpendingTotal]] {
+    var byDay: [Date: [SpendingRecord]] = [:]
+    for record in records {
+      guard let key = record.date.dayKey(in: calendar), days.contains(key) else { continue }
+      byDay[key, default: []].append(record)
+    }
+    return byDay.mapValues { totals(of: $0) }
+  }
+}

@@ -96,8 +96,13 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **619 keys across six catalogs**, 462 app, 40 widget, 28 core, 4 shortcuts, 50
-watch app, 35 complication, re-counted 2026-12-14 after the second review of spending's
+Current: **624 keys across six catalogs**, 467 app, 40 widget, 28 core, 4 shortcuts, 50
+watch app, 35 complication, re-counted 2026-12-14 after the calendar's spending figures
+put five keys into the app catalog: the key under the legend, its "+" sentence, the two
+cell labels with "spent" ("%@, %@, spent %@" and "Today, %@, %@, spent %@") and "no
+drinks logged", none out, none changed; synced from a full generic build's x86_64 strings
+data into a scratch copy and diffed. The count before that was 619, 462 app, re-counted
+the same day after the second review of spending's
 phone-test changes swapped one key ("Every entry in this range has a place." out, "All of
 these now have a place." in), synced and diffed the same way. Before that, the same day,
 the owner's phone test of spending put seven keys into the app catalog: "Add more
