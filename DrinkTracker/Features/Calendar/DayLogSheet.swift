@@ -34,6 +34,8 @@ struct DayLogSheet: View {
   let seed: LoggedDrink?
   /// Owned by the calendar so an undo stays available after this sheet closes.
   let deletion: DeletionCoordinator
+  /// The same for a spending entry removed here (Phase 3's review).
+  let spendingRemoval: SpendingRemoval
 
   var onAddDrink: () -> Void
   /// The way back to plain standard drinks after this day has a described
@@ -44,25 +46,46 @@ struct DayLogSheet: View {
   var onMarkAlcoholFree: () -> Void
   var onClearAlcoholFree: () -> Void
   var onEditDrink: (LoggedDrink) -> Void
+  /// Opens full height, scrolled to the day's spending: Today's "Spent today"
+  /// line opens the sheet for what is under that heading, which at the medium
+  /// detent sat below the fold (rendered on the iPhone 17 Pro simulator).
+  var opensAtSpending = false
+  /// Off when what ＋ logs could not be read: the caption would describe a
+  /// drink ＋ will not log, since a failed read logs nothing (Today's sheet
+  /// under the usual-drink seed).
+  var showsSeedCaption = true
 
   @Environment(AppSettings.self) private var settings
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     NavigationStack {
-      ScrollView {
-        // Counter first, list second: the sheet opens to change the day, so the
-        // controls sit where the thumb already is and the record reads below.
-        VStack(alignment: .leading, spacing: GlassTokens.Spacing.section) {
-          counterSection
-          if existingDrinks.isEmpty {
-            zeroState
-          } else {
-            loggedSection
+      ScrollViewReader { proxy in
+        ScrollView {
+          // Counter first, list second: the sheet opens to change the day, so the
+          // controls sit where the thumb already is and the record reads below.
+          VStack(alignment: .leading, spacing: GlassTokens.Spacing.section) {
+            counterSection
+            if existingDrinks.isEmpty {
+              zeroState
+            } else {
+              loggedSection
+            }
+            // The day's spending, after its drinks (the design's day sheet,
+            // 2026-12-13), only while Track spending is on.
+            if settings.tracksSpending {
+              SpendingDaySection(day: day, removal: spendingRemoval)
+                .id(Self.spendingAnchor)
+            }
+          }
+          .screenMargin()
+          .padding(.vertical, GlassTokens.Spacing.section)
+        }
+        .onAppear {
+          if opensAtSpending, settings.tracksSpending {
+            proxy.scrollTo(Self.spendingAnchor, anchor: .top)
           }
         }
-        .screenMargin()
-        .padding(.vertical, GlassTokens.Spacing.section)
       }
       .navigationTitle(day.formatted(.dateTime.weekday(.wide).month().day()))
       .navigationBarTitleDisplayMode(.inline)
@@ -82,8 +105,10 @@ struct DayLogSheet: View {
       }
       .animation(.smooth(duration: 0.25), value: deletion.recentlyDeleted)
     }
-    .presentationDetents([.medium, .large])
+    .presentationDetents(opensAtSpending ? [.large] : [.medium, .large])
   }
+
+  private static let spendingAnchor = "spending"
 
   // MARK: - Counter
 
@@ -118,13 +143,15 @@ struct DayLogSheet: View {
           )
       }
 
-      CounterSeedCaption(seed: seed, includesMinus: !existingDrinks.isEmpty)
-        .font(.caption)
-        .foregroundStyle(.secondaryInk)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .fixedSize(horizontal: false, vertical: true)
-        .animation(nil, value: existingDrinks.count)
+      if showsSeedCaption {
+        CounterSeedCaption(seed: seed, includesMinus: !existingDrinks.isEmpty)
+          .font(.caption)
+          .foregroundStyle(.secondaryInk)
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: .infinity)
+          .fixedSize(horizontal: false, vertical: true)
+          .animation(nil, value: existingDrinks.count)
+      }
 
       // Same control as Today's, for the same reason: while ＋ follows a
       // described drink, the alternative is one tap away and the caption

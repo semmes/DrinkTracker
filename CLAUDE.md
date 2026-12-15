@@ -533,6 +533,14 @@ review…").**
 Development, and the repository's reads and writes; nothing on screen yet. Before the first
 TestFlight build that can save an entry, the owner deploys the schema (the bullet
 "Spending's Phase 2…").**
+**Later that night Phase 2 merged (b46bf28) after an independent review, and Phase 3 was
+built on a draft PR for the owner's look on a phone: every spending surface behind "Track
+spending", the two glyphs and the export's second file, rendered with no taps (the bullet
+"Spending's Phase 3…").**
+**On 2026-12-14 the owner answered Phase 3's two currency questions as recommended, and
+both were built on the same draft: a currency list per entry from the code under the
+sheet's amount, and the quick amounts only in the 23 currencies where $5 to $100 is the
+right money (the same bullet, ADR-0067's amendment).**
 **On 2026-12-14 1.7 went live, its What's New the owner's own, and the support page took
 "Add drink type" (the bullet "1.7 is approved and live…").**
 These
@@ -6928,6 +6936,96 @@ Open items for v1.2:
       that the identity survives the migration.
     - Pick a new attribute's name against what CloudKit Development already holds: a name
       reused with another type fails every export of that record type there.
+- **Spending's Phase 3: the surfaces, behind Track spending, and the export's second file
+  (2026-12-13, overnight; the plan's Phase 3 and Phase 4 notes, design-system's Spending
+  row).** The owner, going to bed: *"continue working through the phases and if there's
+  anything that needs my decision I'll reply tomorrow."* Phase 2 merged first, as b46bf28,
+  under the standing merge-when-green rule, after its review's three findings were fixed.
+  - **What shipped, on a draft PR**, every surface the design drew, behind
+    `AppSettings.tracksSpending` (off by default, per device):
+    - Settings: the switch between Comparisons and Apple Health on Trends;
+    - Today: option B's two adds and "Spent today", which opens the day sheet full height
+      at its Spending section, with Today's own counter actions;
+    - the sheet: chips $5 to $100 and Other (a plain text field read by
+      `AmountParser`), Where, Day, Remove for an edit;
+    - the day sheet's section, History's rows among each day's drinks with ＋ as a menu,
+      the Trends card after the weekday card, and the calendar cards' line;
+    - `tally.types` and `tally.spending`, generated into the app's own catalog;
+    - the export's second file (`SpendingExport`), shared while any spending exists.
+  - **No project-file change**: `DrinkTracker/` is a synchronized folder, and the
+    glyphs went into the app's existing catalog.
+  - **How the renders ran with no taps** (the owner asleep, so no simulator grant): a
+    scratch copy (`rsync`, never the worktree) whose `@State` initial values read
+    `SIMCTL_CHILD_SCRATCH_*` launch settings for the tab, the Trends range, the calendar's
+    period, a scroll anchor (`defaultScrollAnchor`, which a `List` ignores), which sheet
+    opens and its chosen amount; a store seeded with `sqlite3` (`ZSPENDINGENTRY`, Z_ENT 3
+    on this build); `simctl io screenshot` after each relaunch. `Transferable.exported(as:)`
+    from a launch hook checked the export without a share sheet.
+  - **Verified (Xcode 27.2, iOS 27.2):** 502 domain tests under both build systems; 159
+    integration tests; both schemes; the verifier, the glyph generator and the policy
+    dates clean; renders in light, dark and the largest text size; and **with the switch
+    off, pixel-identical to Phase 2's build** on the same store (Today, History, Trends;
+    the calendar within 2 levels). Rendering found and fixed six faults, listed in the
+    plan's Phase 3 note.
+  - **Open, the owner's:** Phase 4's release text, and the CloudKit deploy (the bullet
+    before).
+  - **Not verified:** a failed spending read from a real failure, the share sheet,
+    VoiceOver, and on a phone the commits after ec97d57.
+  - **Reviewed the next morning (2026-12-14)** by an independent agent: nothing blocking,
+    seven to fix. The fixes went onto the same PR from a second worktree, because the owner
+    was building the first one for their phone. They cover Today's line when spending
+    cannot be read, History's 8pt inset, Today's day sheet (a whole-log read on every
+    render, a caption for a drink ＋ would not log, and staying open over a failed read),
+    the export after a failed read, and the chart's axis. The plan's Phase 3 note lists
+    them. Rendered: the new line, the axis before and after, and History's empty page,
+    pixel-identical to Phase 2's build where the first build differed. Later that morning
+    two of its notes followed. Spending's Undo is now owned by the calendar and Today, so
+    it outlives the day sheet as a drink's does. The chart's spoken list stops at
+    fourteen bars, and every bar goes to VoiceOver's audio graph. With the switch off,
+    Today, the calendar and History are still pixel-identical to Phase 2's build.
+  - **The owner's phone test (2026-12-14), of ec97d57:** *"Yes tried them all what the
+    simulator couldn't show and they're working as expected."* They asked for more space
+    under "Record no alcohol today" before the two adds; it is 24pt now, where it was 8,
+    switch on only (switch off, pixel-identical to Phase 2's build).
+  - **The currency questions (2026-12-14):** *"Yes, as recommended."* Built the same day
+    (ADR-0067's amendment):
+    - the code under the sheet's amount opens a list: the device's currency, "Used
+      before" (the log's, the most recently recorded first), then "All currencies" by
+      name, with search; a pick is that entry's alone and nothing stores it;
+    - the chips show only in `QuickAmounts.currencies`, a unit worth half a US dollar to
+      one and a half; in any other currency the field alone, so never a ¥5 chip;
+    - 516 domain tests, 160 integration tests; four app keys (451 to 455).
+    - Rendered with no taps:
+      - the sheet in four currencies, two edits, the list and three searches;
+      - five currency changes, made a second after opening by a hook that sets the
+        currency (`SCRATCH_SWITCH_TO`);
+      - a phone set to Japan (`AppleLocale` in the simulator's `.GlobalPreferences.plist`,
+        set while it is shut down), dark mode, the largest size and an iPad Air.
+    - Not verified: a tap in the list on a device, and VoiceOver.
+    - Its review: nothing that saves a wrong amount, and eight fixes the same day
+      (ADR-0067's amendment, "The review"), among them withdrawn currencies out of the
+      list (a search for "Netherlands" found only the old guilder) and the sheet's money
+      rules moved into `SpendingAmountDraft` with tier-1 tests.
+  - **The owner's phone test of that build (2026-12-14):** four asks built the same day:
+    tapping the amount to type it, "Add more spending" once a day has some, "Not tagged" on
+    Trends opening its entries to give each a place (ADR-0068's note), and press and drag on
+    the spending chart (the sum or "Nothing recorded", and the period). Two more, other
+    chart forms and drinks with spending together, are options on the design canvas (rows
+    5 and 6, the memory note "spending-design-canvas"), waiting for the owner's pick.
+    529 domain tests, 160 integration tests; seven app keys (462). Rendered with no taps,
+    through new hooks: `SCRATCH_TAP_HEADER`, `SCRATCH_SELECT_SPENDING` (a day pressed on
+    the dollars chart) and `SCRATCH_OPEN_UNTAGGED`.
+    - A second review the same evening: nothing blocking, eleven fixes (the plan's Phase 3
+      note), among them a readout that kept the card's height (0 pixels moved, measured
+      against an unpressed frame), a tick at the range's own grain, one chart redrawn per
+      press, and three draft paths closed with tests (ADR-0067's amendment).
+  - **CloudKit Development, the same evening:** the probe's unused `CD_spentOn` deleted at
+    the owner's request (the console allowed it; after a reload `CD_SpendingEntry` has the
+    eight fields the app writes, `CD_date` among them). The deploy review then listed only
+    spending: create the record type, its 21 indexes, and three security roles updated.
+    Production is not deployed; that waits for the owner's word.
+  - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
+    to `main` for TestFlight, and this is the first build that can save an entry.
 - **1.7 is approved and live (2026-12-14; records only).** The owner: *"1.7 is approved
   and live in the app store, congrats!"* The store's version history and the lookup API
   date it 14:43 UTC on 2026-12-14, the morning of the 14th at the owner's UTC−5. The build

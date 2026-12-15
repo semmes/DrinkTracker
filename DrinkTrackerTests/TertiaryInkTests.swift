@@ -6,7 +6,7 @@ import Testing
 /// the iOS 27 simulator on 2026-09-26, and no flat token lifts it, because it
 /// is the colour's own value rather than vibrancy (design-system §2). The two
 /// tips that used it, Trends' and the calendar's, took `.secondaryInk` then.
-/// What is left is three sites a reader loses nothing by not seeing, each
+/// What is left is four sites a reader loses nothing by not seeing, each
 /// named here with its reason, so a new use of the token is a decision written
 /// down rather than a default reached for. The same rule holds outside the app
 /// target, where the watch and the widgets write the hierarchical `.tertiary`
@@ -31,6 +31,10 @@ struct TertiaryInkTests {
     // "Tap a drink to change what it was."; on the day sheet the chevron is
     // the visible cue for a described drink, as it is in Settings.
     "TodayDrinkRow.swift": 1,
+    // The same chevron on a spending row in the day sheet, beside those drink
+    // rows and for the same reason; History's spending rows draw none, as
+    // History's drink rows draw none.
+    "SpendingParts.swift": 1,
     // The Health offer's "– –" where a figure would be: hidden from
     // VoiceOver, and the offer's own sentence says what the figures will be.
     "HealthPairingSection.swift": 1,

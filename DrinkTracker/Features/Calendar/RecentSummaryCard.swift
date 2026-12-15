@@ -17,12 +17,19 @@ struct RecentSummaryCard: View {
   let summary: RecentSummary
   let region: Region
   let heading: SummaryHeading
+  /// The period's spending while Track spending is on (the design's calendar
+  /// card, 2026-12-13): each currency's sum over the card's own days, never
+  /// added across currencies; empty for none, so no line; nil when spending
+  /// could not be read, which says so rather than drawing no line. Never on a
+  /// share image, which draws `RecentSummaryFigures` and not this card.
+  var spending: [SpendingTotal]? = []
 
   var body: some View {
     SUCard(model: .glass) {
       VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
         titleRow
         RecentSummaryFigures(summary: summary, region: region)
+        spendingLines
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       // The window changed, not the value: the figures crossfade. Never a
@@ -47,6 +54,42 @@ struct RecentSummaryCard: View {
       }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  /// "Spending recorded" and the period's sum, one line per currency with the
+  /// words on the first, under a rule like the one between the figures.
+  @ViewBuilder
+  private var spendingLines: some View {
+    if let spending {
+      let totals = SpendingMoney.ordered(spending)
+      if !totals.isEmpty {
+        Divider().opacity(0.5)
+        VStack(alignment: .leading, spacing: 4) {
+          ForEach(Array(totals.enumerated()), id: \.element.currencyCode) { index, total in
+            HStack(alignment: .firstTextBaseline) {
+              Text("Spending recorded")
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+                .opacity(index == 0 ? 1 : 0)
+                .accessibilityHidden(index > 0)
+              Spacer(minLength: GlassTokens.Spacing.regular)
+              Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode))
+                .font(.body.weight(.semibold))
+                .fontDesign(.rounded)
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+            }
+            .accessibilityElement(children: .combine)
+          }
+        }
+      }
+    } else {
+      Divider().opacity(0.5)
+      Text("Spending couldn't be read.")
+        .font(.subheadline)
+        .foregroundStyle(.secondaryInk)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 
   private var title: some View {

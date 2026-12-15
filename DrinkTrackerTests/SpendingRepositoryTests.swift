@@ -60,6 +60,22 @@ struct SpendingRepositoryTests {
     #expect(try repository.spendingOrThrow() == expected)
   }
 
+  /// The currency list's "Used before" (ADR-0067's amendment of 2026-12-14):
+  /// by when each entry was written, so dollars recorded last for an earlier
+  /// date still come first.
+  @Test("The log's currencies read once each, the most recently recorded first")
+  func currenciesByRecency() throws {
+    #expect(try repository.spendingCurrencyCodesOrThrow().isEmpty)
+    let day = try date(2026, 12, 13)
+    try repository.saveSpendingOrThrow(try entry(day, 2_400), recordedAt: instant(1))
+    try repository.saveSpendingOrThrow(try entry(day, 3_000, code: "JPY", scale: 0), recordedAt: instant(2))
+    try repository.saveSpendingOrThrow(try entry(day, 1_200, code: "GBP"), recordedAt: instant(3))
+    try repository.saveSpendingOrThrow(try entry(try date(2026, 11, 1), 500), recordedAt: instant(4))
+
+    let expected = ["USD", "GBP", "JPY"]
+    #expect(try repository.spendingCurrencyCodesOrThrow() == expected)
+  }
+
   /// The window compares the stored `YYYY-MM-DD` strings, so its bounds are
   /// checked where a string comparison could go wrong: across a month, a
   /// year and a century, and at both ends.
@@ -185,7 +201,7 @@ struct SpendingRepositoryTests {
     let broken: [(date: String, units: Int64, scale: Int, code: String)] = [
       ("2026-02-30", 100, 2, "USD"),  // no such date
       ("26-12-13", 100, 2, "USD"),    // not the stored form
-      ("2026-12-13", 0, 2, "USD"),    // no amount
+      ("2026-12-13", 0, 2, "EUR"),    // no amount, in a currency no entry has
       ("2026-12-13", -5, 2, "USD"),   // not money spent
       ("2026-12-13", 100, 5, "USD"),  // a scale no currency has
       ("2026-12-13", 100, 2, "US"),   // no currency
@@ -204,6 +220,8 @@ struct SpendingRepositoryTests {
     #expect(try repository.spendingOrThrow(on: thirteenth) == [valid])
     #expect(try repository.spendingOrThrow() == [valid])
     #expect(try repository.spendingOrThrow(from: try date(2026, 1, 1), through: try date(2026, 12, 31)) == [valid])
+    let currencies = ["USD"]
+    #expect(try repository.spendingCurrencyCodesOrThrow() == currencies)
   }
 
   /// A place a later version adds reads as none here, so the money still
@@ -319,6 +337,7 @@ struct SpendingFailureTests {
     #expect(throws: (any Error).self) {
       try repository.spendingOrThrow(from: record.date, through: record.date)
     }
+    #expect(throws: (any Error).self) { try repository.spendingCurrencyCodesOrThrow() }
 
     try store.restore()
     let fresh = DrinkRepository(context: ModelContext(store.container))

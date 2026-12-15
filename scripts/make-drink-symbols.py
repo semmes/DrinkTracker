@@ -19,6 +19,12 @@ same winding rules; only the placement differs: a tab glyph is centred on the
 capital-letter height and drawn at the bar's size rather than sitting on the
 drink glyphs' shared baseline at cap height (see `TabPlacement`).
 
+A fourth set, spending's two glyphs (the spending design's option B,
+approved 2026-12-13), reads `docs/design/spending/icons/<name>.svg` and
+writes `tally.types` and `tally.spending` into the app's own catalog,
+`DrinkTracker/Assets.xcassets`, the one target that draws them. Same template,
+same placement as the drink glyphs, whose grid and baseline they share.
+
 A third set, the "Log a drink" control's numbered drops (ADR-0063's
 amendment), writes `tally.control.<n>.symbolset` for each count from 1 to
 `ControlCount.maximumShown`, read from the Swift file, and one
@@ -70,6 +76,11 @@ CATALOG = ROOT / "Shared" / "Assets.xcassets"
 # live in its own catalog: in the shared one they would add about 264 KB to
 # the app, the watch app and the complication, none of which draws them.
 CONTROL_CATALOG = ROOT / "DrinkTrackerWidget" / "Assets.xcassets"
+# Spending's glyphs are drawn only by the app (Today's adds, the spending rows),
+# so they live in its own catalog, for the reason the control's drops do.
+SPENDING_SOURCE = ROOT / "docs" / "design" / "spending" / "icons"
+APP_CATALOG = ROOT / "DrinkTracker" / "Assets.xcassets"
+SPENDING_GLYPHS = ["types", "spending"]
 
 GLYPHS = ["beer", "wine", "spirit", "cocktail", "other", "standard", "health", "alcoholfree"]
 TAB_GLYPHS = ["today", "calendar", "trends", "history", "settings"]
@@ -651,10 +662,10 @@ def source_contours(name, source=SOURCE):
     return parse_path(d)
 
 
-def write_symbolset(name, source=SOURCE, prefix="tally.", placement=Placement):
+def write_symbolset(name, source=SOURCE, prefix="tally.", placement=Placement, catalog=CATALOG):
     contours = normalise_winding(source_contours(name, source))
     symbol = f"{prefix}{name}"
-    folder = CATALOG / f"{symbol}.symbolset"
+    folder = catalog / f"{symbol}.symbolset"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{symbol}.svg").write_text(template(symbol, contours, placement), encoding="utf-8")
     # Xcode's own `"key" : value` spacing, so a re-save from the asset editor
@@ -831,8 +842,9 @@ def preview(results, path):
 
 def check_swift_names():
     """The package's `DrinkType.Symbol` and `GLYPHS` are two hand-written lists
-    of the same eight names, and `AppTab.symbolName` and `TAB_GLYPHS` are two
-    of the same five. A typo in any of them compiles and renders nothing, so
+    of the same eight names, `AppTab.symbolName` and `TAB_GLYPHS` are two
+    of the same five, and `SpendingGlyph` and `SPENDING_GLYPHS` two of the
+    same two. A typo in any of them compiles and renders nothing, so
     they are compared here, and CI runs this script."""
     swift = (ROOT / "DrinkTrackerCore" / "Sources" / "DrinkTrackerCore" / "DrinkType.swift").read_text(encoding="utf-8")
     declared = set(re.findall(r'public static let \w+ = "tally\.(\w+)"', swift))
@@ -859,6 +871,17 @@ def check_swift_names():
         raise SystemExit(
             f"the widget's catalog holds {sorted(held(CONTROL_CATALOG))} but the generator writes {sorted(expected_control)}"
         )
+    spending = (ROOT / "DrinkTracker" / "Features" / "Spending" / "SpendingParts.swift").read_text(encoding="utf-8")
+    declared_spending = set(re.findall(r'static let \w+ = "tally\.(\w+)"', spending))
+    expected_spending = set(SPENDING_GLYPHS)
+    if declared_spending != expected_spending:
+        raise SystemExit(
+            f"SpendingGlyph names {sorted(declared_spending)} but the generator writes {sorted(expected_spending)}"
+        )
+    if held(APP_CATALOG) != expected_spending:
+        raise SystemExit(
+            f"the app's catalog holds {sorted(held(APP_CATALOG))} but the generator writes {sorted(expected_spending)}"
+        )
 
 
 if __name__ == "__main__":
@@ -868,6 +891,10 @@ if __name__ == "__main__":
     results += [
         write_symbolset(name, source=TAB_SOURCE, prefix="tally.tab.", placement=TabPlacement)
         for name in TAB_GLYPHS
+    ]
+    results += [
+        write_symbolset(name, source=SPENDING_SOURCE, catalog=APP_CATALOG)
+        for name in SPENDING_GLYPHS
     ]
     cap = count_cap()
     results += [write_numbered_drop(f"control.{n}", str(n)) for n in range(1, cap + 1)]

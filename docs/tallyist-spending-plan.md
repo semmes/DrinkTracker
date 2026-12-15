@@ -15,8 +15,9 @@ Phase 0 item, and "What I could not verify" lists them.
 **Status:** accepted on 2026-12-13, when the owner decided to build it (decision 0, the
 dated block under "Decisions this plan needs"), and Phase 1 is built: the domain, ADR-0066
 to ADR-0068 and the contract's draft (the done-note under Phase 1). Phase 2, the schema
-and the repository, is built and opened 1.8 (the done-note under Phase 2). Phases 3 and 4
-are next, for 1.8, after 1.7 (decision 11's answer). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
+and the repository, is built and opened 1.8 (the done-note under Phase 2). Phase 3, the
+surfaces, is built on a draft PR for the owner's look on a phone, with Phase 4's export
+(the done-notes under Phases 3 and 4); Phase 4's release text is next. This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of
@@ -307,6 +308,24 @@ been archived from it, so 1.7 needs no CloudKit step of its own. A fix 1.7 needs
 that is cut from the commit it was archived from. Phase 1's code is in 1.7 already, and
 nothing calls it.
 
+### The currency questions (2026-12-14)
+
+Phase 3's two open questions went to the owner with their options in #205's description,
+and were answered the same day, both as recommended: *"Yes, as recommended."*
+
+- **Another currency for a purchase abroad: a list per entry.** The code under the sheet's
+  amount opens a list: the device's currency first, then the currencies already in the
+  log, the most recently recorded first, then every other one by name, with search. A pick
+  is that entry's alone and nothing remembers it, so the next new entry starts in the
+  device's currency again. Not taken: the device's currency only, and a list that
+  remembers the last pick.
+- **Quick amounts only where they fit.** The chips, $5 to $100, show only in a currency
+  where those amounts are the right money, 22 of them; in any other the amount field alone
+  is the amount, so there is never a ¥5 chip. Not taken: chips scaled by a built-in table
+  of prices, and chips from the reader's own recent amounts.
+
+ADR-0067's amendment of 2026-12-14 records both, with the list and the rule behind it.
+
 ---
 
 ## Rules that survive
@@ -384,7 +403,8 @@ carries it.
 ### The app
 
 - `AppSettings`: the "Track spending" flag, off by default.
-- A spending sheet: the amount (a currency keypad and the device's currency), when
+- A spending sheet: the amount (a currency keypad and the device's currency; another,
+  picked for that entry, since the owner's answer of 2026-12-14), when
   (defaulting to the day it was opened from), an optional note, and an optional tag with
   nothing chosen until the reader picks one. One "Save" and nothing else to answer.
 - `TodayView`: an "Add spending" link under "Add specific", drawn only while the switch is
@@ -536,7 +556,8 @@ deck follows Phase 3's review.
 
 **Still open for Phase 3, from the design:** how the sheet picks a currency other than the
 device's; the Spent line's size (13pt, or the boards' first 15); and whether "Add drink
-type" gains a VoiceOver hint.
+type" gains a VoiceOver hint. *(The first was answered on 2026-12-14: "The currency
+questions" above.)*
 
 The value type and the fold in `DrinkTrackerCore` with their tier-1 tests; no store, no UI.
 Three ADRs at the next free numbers (0066 on, since ADR-0065 went to iPhone Duo on
@@ -632,7 +653,142 @@ changed), on with no entries, one currency, two currencies, tagged and untagged 
 clipped window, a failed read; light, dark, `accessibility-extra-large`; and the counter,
 the widgets, the Lock Screen and the watch unchanged.
 
+**Built (2026-12-13), on a draft PR for the owner's look on a phone:**
+
+- **Every surface the design drew**, behind `AppSettings.tracksSpending`, off by default:
+  the Settings switch between Comparisons and Apple Health on Trends; Today's option B
+  adds and the "Spent today" line, which opens the day sheet full height at its Spending
+  section; the sheet with chips, Other, Where and Day; the day sheet's section; History's
+  rows among each day's drinks and its ＋ menu; the Trends card; the calendar cards' line.
+  `docs/design-system.md` has the measures.
+- **The two glyphs**, generated into the app's own catalog with the drink glyphs'
+  placement, their names checked by the generator.
+- **Rendered with no taps** on an iPhone 17 Pro simulator, iOS 27.2, over a seeded store
+  (16 weeks of drinks, spending since 3 March with August empty, pounds in October), from
+  a scratch copy that reads launch settings: Today, the day sheet, the sheet empty, with a
+  chip and with Other, History, Trends at all four ranges, the calendar's two cards and
+  Settings, in light, dark and the largest text size. Rendering found four faults at the
+  largest size and two in the first pass, all fixed: chips cut to "$…", "SPEND-ING",
+  stacked axis labels, glyphs that did not grow, the day sheet opening with Spending below
+  the fold, and "$92" over "$14.50".
+- **With the switch off, pixel-identical to Phase 2's build** on the same store: Today,
+  History and Trends at Week and Year to the pixel, the calendar's two pages within 2
+  levels (the glass's noise).
+- **Not rendered:** a failed spending read from a real failure (Today's line, below, was
+  rendered from a launch setting), the share sheet itself, VoiceOver. An iPhone SE and an
+  iPad Air in portrait were rendered the next morning, and both look right.
+- **Reviewed the next morning (2026-12-14)** by an independent agent given the code, not
+  these notes: nothing blocking, seven to fix and fourteen notes. Fixed, on the same PR:
+  - Today drew no line when today's spending could not be read, which read as nothing
+    spent. It now says "Today's spending couldn't be read." in the line's place, as every
+    other spending surface says so in its own.
+  - History's bottom inset kept 8pt of padding with nothing to undo, switch off included.
+    History's empty page is now pixel-identical to Phase 2's build; the first build
+    differed there by 51,404 pixels.
+  - Today's day sheet read the whole drink log on every render of Today while it was open,
+    and on a failed read its caption described a drink ＋ would not log. It now takes
+    `counterSeed` under the standard-drink seed and reads the usual-drink seed once, when
+    it opens, with no caption if that read fails. It also closes when today's read fails,
+    as the calendar's does.
+  - A failed read in Settings dropped spending's file from the export in silence. The file
+    is offered then, so a failure shows when it is made.
+  - The chart's amount axis labelled ticks at 0, 0.5, 1 and 1.5 as "$0, $0, $1, $2". A tick
+    between whole amounts now takes the currency's digits (`SpendingAxis.label`, tier 1):
+    "$0, $0.50, $1, $1.50", rendered.
+  - Also: History reads spending only while its rows show and folds its days once a pass;
+    Today's unused edit branch can no longer remove an entry without Undo; the Spent
+    line's VoiceOver label sits on its button.
+  - Two of the notes were fixed later the same morning:
+    - Spending's Undo outlived the day sheet nowhere, where a drink's does. The calendar
+      and Today now own it, as they own a drink's (ADR-0013). It shows in the sheet while
+      the sheet is open, for that day only, and on the screen that opened it once it
+      closes. Rendered with no taps on Today, on the calendar and in the open sheet.
+    - The chart's VoiceOver value listed every drawn bar, hundreds at Year by day. It now
+      lists them only up to fourteen, which covers a week's days, a quarter's weeks and a
+      year's months. Every bar is also given to VoiceOver's audio graph. Not heard: the
+      simulator has no VoiceOver.
+  - Left as notes: an edit can move an entry to the formatter's current scale (the value
+    is the same); the export writes a later version's place as blank; and "Spent today"
+    is the design's wording where ADR-0066 says labels say "recorded".
+- **The owner's phone test (2026-12-14), of ec97d57:** *"Yes tried them all what the
+  simulator couldn't show and they're working as expected."* One change was asked for and
+  made: more space under "Record no alcohol today" before the two adds. The gap is now
+  24pt in all, where it was 8, and the same under a day recorded as no alcohol. That is
+  with the switch on only; switch off, Today's empty day is pixel-identical to Phase 2's
+  build. The review's fixes came after the build they tested.
+- **The currency questions, answered and built (2026-12-14).** Both as recommended ("The
+  currency questions" above; ADR-0067's amendment):
+  - the code under the sheet's amount opens a list per entry: the device's currency, then
+    "Used before", then "All currencies", with search (`CurrencyPicker`,
+    `CurrencyChoices`, `DrinkRepository.spendingCurrencyCodesOrThrow()`);
+  - the chips show only in 22 currencies (`QuickAmounts`), and elsewhere the field alone;
+  - four strings in the app catalog (451 to 455), through the copy review;
+  - ten tier-1 tests and one tier-2, with the failed-read and malformed-row tests widened;
+  - rendered with no taps over a store holding dollars, pounds and yen: the sheet in four
+    currencies, two edits, the list and three searches, five currency changes made a
+    second after opening, a phone set to Japan, dark mode, the largest text size and an
+    iPad Air. At the largest size the list's names broke mid-word beside their codes, so
+    the code goes under the name there. Not verified: a tap in the list on a device, and
+    VoiceOver.
+  - Its independent review found nothing that saves a wrong amount, and eight things, all
+    acted on the same day (ADR-0067's amendment, "The review"): withdrawn currencies out of
+    the list, the order's tests, the button's Voice Control name, the Bosnian mark, three
+    chips across at the two largest standard sizes, a chip restored after a currency round
+    trip, the sheet's money rules moved into `SpendingAmountDraft` with tests, and XXX.
+- **The owner's phone test of that build (2026-12-14), six asks.** Four were built the same
+  day:
+  - a tap on the amount at the top opens the field holding it, as Other does;
+  - "Add more spending" on Today and in the day sheet once the day has an entry;
+  - Trends' "Not tagged" opens the range's untagged entries, to give each a place
+    (`UntaggedSpendingSheet`; ADR-0068's note);
+  - press and drag on the spending chart reads one bar, as the drink chart does: the sum or
+    "Nothing recorded", and the period, in the figures' place.
+
+  The other two, other chart forms (a line, perhaps) and drinks with spending in one chart
+  (a stacked bar, perhaps), are options on the design canvas, rows 5 and 6, waiting for the
+  owner's pick. A stacked bar cannot carry both, since it would add drinks to dollars; the
+  canvas recommends a line that breaks where nothing was recorded, and two panels on one
+  time axis.
+  - Verified: 529 domain tests under both build systems (13 new), 160 integration tests,
+    both schemes; seven app keys (455 to 462). Rendered with no taps: Today and the day
+    sheet with "Add more spending"; the amount tapped from a chip and from the dash; the
+    readout at Month, Quarter and Year, an empty month included; the "Not tagged" list;
+    dark mode, the largest standard sizes and the largest size. Not verified: the gesture
+    under a real finger, VoiceOver, and the list's save round trip on a device.
+  - A second independent review, the same evening, found nothing blocking and eleven
+    things, all acted on:
+    - the readout changed the card's height with the bar pressed (one line or two, chosen
+      per bar): the figures and the readout now share one layout chosen by text size, one
+      line each at the standard sizes, with short periods, and the card measured 0 pixels
+      moved between pressed and unpressed frames;
+    - on release the readout faded out showing the range's last bar, not the one let go;
+    - the tick fired at every bar, 365 at Year by day; it now fires at the range's own
+      grain, as the drink chart's does (ADR-0059);
+    - every touch move folded the whole log again; each currency's block is its own view
+      now, and a press is resolved to its bar and kept only when the bar changes;
+    - "Every entry in this range has a place." was false with a second currency
+      untagged; the list's empty sentence is "All of these now have a place.";
+    - three draft paths bent ADR-0067's rules (text a tap on the amount supplied coming
+      back in another currency, a set-aside chip dropped by a tap, a chip in an edit at
+      the formatter's scale), all closed with tier-1 tests (ADR-0067's amendment);
+    - the "Not tagged" sheet lived in the section, which the page builds again when it
+      changes between one column and two; the Trends page presents it now;
+    - the month readout said "through today" on a month's last day, where the drink
+      chart does not; it follows the drink chart.
+- **The merge waits for the CloudKit deploy:** Xcode Cloud archives every merge to `main`
+  for TestFlight, and this is the first build that can save an entry, so Production needs
+  the record type first.
+
 ### Phase 4: export and release
+
+**The export is built (2026-12-13), with Phase 3:** `SpendingExport` writes
+`tallyist-spending-YYYY-MM-DD.csv` beside the log's file, `date,amount,currency,place`,
+the amount exactly as stored, never localized, oldest first (four tier-1 tests);
+`LogExportFile` takes a kind, since one share takes items of one type, and each kind
+stages in its own folder; Settings shares both while any spending exists, switch on or off,
+and its footnote says so. Checked through the real `Transferable` path on the simulator:
+both files written, both staging folders still there after both exports. The rest of this
+phase is the release text below.
 
 The second CSV file and its footnote, the privacy policy's three copies ("What Tallyist
 stores" gains a line, which names the tag; the date in all three), the support page,

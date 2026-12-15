@@ -69,3 +69,13 @@ Phase 2 merged found the first version erased it): the sheet shows the entry as 
 place, so the reader could not have cleared it, and writing nil would erase it on every
 device for good. Out or Home is replaced or cleared as the reader asks.
 
+## Note: a place given later, from Trends (2026-12-14)
+
+The owner, from their phone test: *"In trends when something is not tagged. Can I tap not
+tagged to add a tag to it."* Trends' "Not tagged" line now opens that range's untagged
+entries in its currency (`UntaggedSpendingSheet`, filtered by `SpendingSummary.untagged`,
+tier 1), the newest first, each opening the spending sheet where Out or Home is one tap. An
+entry leaves the list once it has a place, and the line's figure follows. The place is
+still only ever the reader's tap: the list offers each entry and chooses nothing, and an
+entry left alone stays untagged.
+

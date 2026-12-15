@@ -720,6 +720,21 @@ extension DrinkRepository {
     return try context.fetch(descriptor).compactMap(\.record)
   }
 
+  /// The currencies spending has been recorded in, each once, the most
+  /// recently recorded first: the currency list's "Used before" (ADR-0067's
+  /// amendment of 2026-12-14). By when each entry was written, not its date,
+  /// so the last trip's currency comes first.
+  func spendingCurrencyCodesOrThrow() throws -> [String] {
+    let descriptor = FetchDescriptor<SpendingEntry>(
+      sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
+    )
+    var seen = Set<String>()
+    return try context.fetch(descriptor)
+      .compactMap(\.record)
+      .map(\.amount.currencyCode)
+      .filter { seen.insert($0).inserted }
+  }
+
   /// The row with this id, for a write that must not read "could not look"
   /// as "no such entry", which is an insert of a second row with the same id.
   private func spendingEntryOrThrow(with id: UUID) throws -> SpendingEntry? {

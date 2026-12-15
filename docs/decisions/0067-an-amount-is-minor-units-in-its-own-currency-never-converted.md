@@ -49,7 +49,8 @@ currencies sees two totals.
 
 **A new entry's currency** is the device's (`Locale.current.currency`), stored with the
 entry. Whether and how the sheet offers another one, for a purchase abroad, is Phase 3's to
-draw: the canvas did not, and the domain takes any three-letter code. A new entry's scale
+draw: the canvas did not, and the domain takes any three-letter code. *(Drawn and decided on
+2026-12-14: a list per entry, the amendment below.)* A new entry's scale
 is the number of fraction digits Foundation's currency formatting shows the currency with,
 read in the POSIX locale (`CurrencyDigits`): 2 for USD, GBP, EUR and EGP, 0 for JPY and
 ISK, 3 for KWD. That is Apple's data, not ISO 4217's. For a few currencies ISO lists a
@@ -60,7 +61,8 @@ platform data may differ; each platform follows its own, and the stored scale tr
 each amount.
 
 **Entered:** the design's quick amounts come first (chips from $5 to $100, then Other), so
-most entries are never typed. Other is a plain text field that the app reads with its own
+most entries are never typed. *(Only in the currencies the amendment of 2026-12-14 lists;
+in any other, the field alone.)* Other is a plain text field that the app reads with its own
 strict parser (`AmountParser`):
 
 - digits of any script: Latin, Arabic-Indic, Persian, full-width;
@@ -90,7 +92,7 @@ cannot be the spoken label as it is (item 4).
   The quick amounts and the formatted preview keep that from being a burden. If readers
   report refused input, the reopen below is the route.
 - Until Phase 3 decides how to pick another currency, an entry made abroad is in the phone's
-  currency, not the one paid in.
+  currency, not the one paid in. *(Decided on 2026-12-14: the amendment below.)*
 - An amount is three stored fields, and Android's contract carries the same three.
 
 ## How to reopen
@@ -103,3 +105,131 @@ cannot be the spoken label as it is (item 4).
   preview.
 - **A different stored type**: only if SwiftData stops storing a `Decimal` as a double,
   shown the way item 3 showed that it does.
+
+## Amendment (2026-12-14): another currency per entry, and quick amounts where they fit
+
+Phase 3 put two questions to the owner, each with three options and a recommendation, in
+semmes/DrinkTracker#205's description. The answer to both: *"Yes, as recommended."*
+
+**Another currency, for a purchase abroad: a list per entry.** The code under the sheet's
+amount, the design's "USD ▾", opens a list (`CurrencyPicker`, ordered by `CurrencyChoices`):
+
+- the device's currency first, with "New entries start in this currency." under it;
+- then "Used before": the log's other currencies, the most recently recorded first, by when
+  each entry was written (`DrinkRepository.spendingCurrencyCodesOrThrow()`), so the last
+  trip's currency comes first;
+- then "All currencies": every other code in Foundation's `Locale.commonISOCurrencyCodes`
+  (159 on macOS 26.6, every one named), by its name in the reader's language, except the
+  six withdrawn ones that list still holds (HRK, BGN, ANG, CUC, SLL and VEF);
+- search over names and codes, ignoring case and accents.
+
+Each currency appears once. The entry's own currency is listed even when no list holds it,
+such as a code an OS added later, and a withdrawn currency stays reachable through "Used
+before" for an entry already in one. If the log's currencies cannot be read, "Used before"
+is left out. That costs a search, never a figure, so ADR-0004's rule for figures does not
+apply. A device whose region has no currency, which Foundation reports as XXX (Antarctica's
+on iOS 27.2), starts new entries in US dollars, as a device with no currency at all did.
+
+A pick is that entry's alone and nothing stores it, so the next new entry starts in the
+device's currency again and a trip leaves nothing behind. An edit starts in the entry's own
+currency and keeps its stored scale while that currency stays. Changed, it takes the
+formatter's scale for the new one, as a new entry would. Not taken: the device's currency
+only (convert in your head), and a list that remembers the last pick until it is changed
+back.
+
+**Quick amounts: only where $5 to $100 is the right money.** The chips, 5, 10, 20, 40, 60,
+80 and 100 whole units, show only in a currency whose unit is worth from half a US dollar to
+one and a half (`QuickAmounts`). The list was drawn once, from 2025's exchange rates, and
+does not follow them. The rates are the reasoning; nothing holds one and nothing converts
+an amount. It has 23 currencies:
+
+- the seven the answer named: USD, EUR, GBP, CAD, AUD, NZD and CHF;
+- the Singapore dollar, which sits among them;
+- the currencies pegged at par to one of those: BSD, BMD and PAB to the US dollar; GIP, FKP
+  and SHP to the pound; BND to the Singapore dollar;
+- the currencies pegged inside the range: the Cayman dollar at $1.20, the Jordanian dinar
+  at about $1.41, the manat at about $0.59, the Bosnian mark (pegged to the euro) at about
+  $0.59, the Caribbean guilder and the Aruban florin at about $0.56, and the Belize and
+  Barbados dollars at $0.50.
+
+Left out are the withdrawn currencies Foundation still lists (ANG, replaced by XCG in 2025;
+BGN, by the euro in 2026; CUC, in 2021). So is every currency outside the range. Below it a
+chip is the wrong money (¥5, ₩100). Above it the chips overshoot: 100 Bahraini dinars is
+about $265.
+
+In any other currency the amount field alone is the amount, so there is never a wrong chip.
+Not taken: chips scaled by a built-in table of prices, which guesses at prices, and chips
+from the reader's own recent amounts, which change under the reader.
+
+**Changing the currency with an amount already chosen:**
+
+- a chip carries over to a currency that has them ($20 becomes €20);
+- to a currency without chips, the choice moves to the field and keeps anything typed in it,
+  so $20 never becomes ¥20, and the chip is set aside: it comes back on a change to a
+  currency with chips while the field is still empty;
+- an amount typed before a change to a currency with fewer decimal places stays as typed and
+  reads as no amount, the dash with Save off, until it is corrected. The strict parser
+  refuses it and never trims it, the rule above.
+
+Every rule above about the amount is `SpendingAmountDraft`'s, a value in the core package
+that the sheet draws; it and `CurrencyChoices` are tested at tier 1.
+
+### The review (2026-12-14)
+
+An independent review of the build found nothing that saves a wrong amount, scale or
+currency, and these, all acted on the same day:
+
+- the list offered the six withdrawn currencies, and a search for "Netherlands",
+  "Croatia" or "Bulgaria" found only the old guilder, kuna or lev, which would have filed a
+  round in Amsterdam under a currency no one uses; they are left out, as above;
+- the tests could not tell a sort by name from a sort by code, and three more changes to
+  the order went unseen; the fixtures now catch all four;
+- the currency button's Voice Control name was "Currency" while it shows "USD", so "Tap USD"
+  reached nothing (WCAG 2.5.3); its input labels now include the code and the name;
+- the Bosnian mark was missing by the list's own rule; it is the 23rd currency;
+- at the two largest standard text sizes four chips across cut an amount written with its
+  code to "CHF 1…"; they go three across there;
+- a chip changed to a currency without chips and back was lost; it is set aside and
+  restored, as above;
+- the sheet's money rules had no test at any tier; they are `SpendingAmountDraft` now;
+- XXX was taken for a currency, above.
+
+Not taken: focusing the field on its own where it is the only input. The owner's phone test
+the same day made the amount at the top a way into the field instead.
+
+A second review the same evening, of the phone test's changes, found three paths in the
+draft that bent the rules above, all closed with tier-1 tests:
+
+- a tap on the amount wrote the chip's amount into the field; picking another chip then
+  left that text behind, hidden, and a change to a currency without chips brought it back
+  as the amount (MX$40 after $40, the tap, then $60). Text the tap supplied now goes when
+  a chip is picked without changing it, and a change to a currency without chips clears
+  the field when a chip was the choice;
+- a tap on the amount in a currency without chips dropped a chip set aside; the tap now
+  only moves focus there;
+- a chip in an edit stored at a scale other than the formatter's saved at the formatter's
+  scale; chips now take the edit's scale while its currency stays, and such an edit opens
+  on its chip.
+
+### Consequences
+
+- An entry made abroad is in the currency paid, at the cost of one more tap when it is not
+  the device's; a reader who records a week abroad picks it for each entry.
+- A reader whose currency is outside the list types every amount, as the design's Other
+  did.
+- Four strings reached the app catalog: "Currency", "Used before", "All currencies" and
+  "New entries start in this currency.".
+- A withdrawn currency is not found by search. It still heads the list on a device whose
+  region reports it, and stays under "Used before" for an entry already in it.
+- The list is static. A currency that moves far from the range keeps or lacks chips until
+  the list is changed.
+- Android's contract carries the same list and the same order (semmes/tallyist-product#13).
+
+### How to reopen
+
+- **Add a currency to the list** when readers who spend in it ask for chips; its unit should
+  sit in the range, or the chips are the wrong money.
+- **Remember the last pick** (the option not taken) if readers report picking the same
+  currency for every entry of a long trip.
+- **Chips for every currency**, by a table or by recent amounts, if readers outside the list
+  ask for them; either needs its own argument about what a chip may claim.

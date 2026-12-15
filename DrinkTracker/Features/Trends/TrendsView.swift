@@ -125,6 +125,11 @@ struct TrendsView: View {
   /// a screen left open across midnight moves its window, re-resolves its
   /// selection, and drops a stale "Today" together.
   @State private var today = Date()
+  /// Spending's untagged entries, opened from its "Not tagged" line. Held by
+  /// the page, outside the split, so the page changing between one column
+  /// and two, which builds the spending section again, does not close it
+  /// (the review of 2026-12-14).
+  @State private var untaggedSpending: UntaggedSpendingRequest?
 
   private var calendar: Calendar { .current }
 
@@ -217,6 +222,9 @@ struct TrendsView: View {
         }
       }
     }
+    .sheet(item: $untaggedSpending) { request in
+      UntaggedSpendingSheet(request: request)
+    }
     .navigationTitle("Trends")
     .tabRootTitle()
     .onChange(of: scenePhase) { _, phase in
@@ -241,6 +249,21 @@ struct TrendsView: View {
       region: settings.effectiveRegion,
       calendar: calendar
     )
+    // Spending over the same range and grain, while Track spending is on
+    // (ADR-0066): the reader's own record, so before the published
+    // comparisons, like the weekday rows above it. Its own query and its own
+    // window, cut at spending's first entry.
+    if settings.tracksSpending {
+      SpendingTrendsSection(
+        range: range,
+        grain: grain,
+        today: today,
+        calendar: calendar,
+        monthAxisDates: monthAxisDates,
+        yearAxisDates: yearAxisDates,
+        onUntagged: { untaggedSpending = $0 }
+      )
+    }
     // The three published comparisons under one heading that names them,
     // over the same fold as the cards above. The section owns all three
     // gates, so it renders nothing at all when the reader has turned

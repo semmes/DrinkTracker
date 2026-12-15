@@ -3125,3 +3125,101 @@ No new string: the inline line now uses words this review passed earlier the sam
 - **Not written:** a line for the in-app privacy policy's new text or the Lock Screen
   inline line's words, which need none ("For 1.7 specifically"), and anything about
   spending, which has no screen in 1.7.
+
+## 2026-12-14 — Spending's Phase 3, after its review
+
+- **"Today's spending couldn't be read."** Today's line in place of "Spent today" when
+  today's spending cannot be read. Before, nothing was drawn, which read as nothing spent.
+  Worded as Today's drinks' "Today's drinks couldn't be read." and the day sheet's "This
+  day's spending couldn't be read.". Factual, no apology. Pass.
+- **"Spent"**, the bars' value name in the spending chart, missing from the entry below.
+  The chart's own accessibility may speak it. One word, no judgment. Pass.
+
+## 2026-12-14 — Spending after the owner's phone test
+
+The owner's four asks from using the spending build: the amount at the top types, the add
+says when the day already has spending, "Not tagged" opens its entries, and the chart reads
+a bar under the finger.
+
+- **"Add more spending"** in place of "Add spending" on Today and in the day sheet once
+  the day has an entry, the owner's words ("so it's recognizable that you've already
+  logged something"). "More" counts entries, never money: it sits beside "Spent today:
+  $24" or the day's list, which say what was recorded, and nothing anywhere suggests
+  spending more or less. Pass.
+- **"Opens the amount field"**, the VoiceOver hint on the amount at the top of the sheet,
+  which a tap now opens for typing. Pass.
+- **"Nothing recorded"**, the chart's readout for a period with no entries, beside the
+  period's name. Never "$0": the rule that a period with nothing recorded is not a zero.
+  Pass.
+- **The "Not tagged" list:** the title reuses "Not tagged"; "Tap an entry to choose Out
+  or Home." under the entries; "All of these now have a place." once none is left; the
+  line's hint "Shows these entries, to choose Out or Home" and each entry's "Opens this
+  entry to edit it". The place stays the reader's choice, offered and never made for them
+  (ADR-0068). Pass. The empty sentence was first "Every entry in this range has a place.",
+  which the review the same day found false when a second currency still had untagged
+  entries: the list is one currency's, so the sentence now speaks of the list.
+
+## 2026-12-14 — Spending's currency list (ADR-0067's amendment)
+
+The owner's answer to Phase 3's two currency questions: a list per entry, and the quick
+amounts only where they are the right money.
+
+- **"Currency"**, the list's title, and the VoiceOver name of the code under the sheet's
+  amount, whose value is the currency's name ("Currency, US Dollar"). Pass.
+- **"New entries start in this currency."** under the device's currency. It says what the
+  next entry does, so a pick made abroad is not taken for a setting. No instruction. Pass.
+- **"Used before"** and **"All currencies"**, the list's two headings. "Used before" says
+  where the currencies come from, the reader's own log, and nothing about how much. Pass.
+- **Not ours:** "Search" and "No Results for …" are the system's search field and its
+  empty state, and the currency names are Foundation's, in the reader's language.
+- **Where there are no chips** the sheet shows the field reviewed on 2026-12-13, "Amount",
+  and no new words.
+
+## 2026-12-13 — Spending's surfaces (the plan's Phase 3; ADR-0066 to ADR-0068)
+
+Every string the spending surfaces put on screen or in VoiceOver, all behind "Track
+spending", which starts off. The design's words where it drew them (the canvas of
+2026-12-13), checked here; the rest new. A figure is a sum of what was recorded, never a
+judgment: no "over", "too much", "saved" or "less", no arrow, no colour, no comparison
+with another period or another person, no exclamation mark and no em dash in a sentence.
+
+- **Settings:** the section "Spending", the switch "Track spending" over "What you spend on
+  drinks, by day", and the footnote "The switch is for this device only. Off hides
+  spending everywhere, Today's Add spending included. What you recorded is kept, syncs
+  with the rest of your log and is in the export." It says what off does and does not do,
+  so turning it off never reads as deleting, and the export does carry spending (its
+  second file, below). Pass.
+- **Export:** while any spending exists, Export's footnote adds "Spending you recorded
+  comes as a second file." after its three sentences, so a reader who has recorded none
+  never reads about a file they will not get. The file's header is machine-readable and
+  never localized, like the log's. Pass.
+- **Today:** "Add drink type" and "Add spending" under the counter's glyphs (option B),
+  and "Spent today:" over the day's sum, one figure per currency ("$24, £10"), never
+  added together. VoiceOver: "Spent today, $24", with the hint "Opens today's drinks and
+  spending". States what was recorded. Pass.
+- **The sheet:** titles "Add spending" and "Edit spending"; "Cancel", "Save", "Save
+  changes", "Remove this entry"; "Other"; the field's placeholder "Amount"; "Where",
+  "Optional", "Out", "Home", "Tap again to clear."; "Day", "Today", "Yesterday"; and
+  "Not saved", the drink sheet's words for a failed save. The amount shows a dash, never
+  "$0", until one is chosen, and VoiceOver says "No amount chosen" or "Amount, $20".
+  The place stays a choice the reader makes, with nothing chosen. Pass.
+- **Rows:** the amount, and "Out" or "Home" under it when there is one. VoiceOver: "Spent
+  $24, out" or "Spent $18, at home", with the hint "Opens this entry to edit or remove
+  it". The Undo bar: "Removed $24" and "Undo", the drinks' "Removed beer" pattern. Pass.
+- **The day sheet:** the section "Spending", "$42 recorded" beside it, "Add spending",
+  and, when the day's spending could not be read, "This day's spending couldn't be
+  read.", the app's unreadable pattern. Pass.
+- **History:** ＋ becomes a menu, "Add a drink" and "Add spending", and its VoiceOver name
+  is "Add" while it is a menu. A day with spending and no drinks prints no drink figure
+  in its heading, so no 0 appears for a day nothing was logged on. Pass.
+- **Trends:** the section "Spending", the card "Spending recorded" with the span every
+  card uses ("Last 12 months", or "Since Mar 3"), each currency's sum with "1 entry" or
+  "N entries", the lines "Out", "Home" and "Not tagged", "No bar: nothing recorded that
+  day.", "…that week." and "…that month.", "Each currency has its own total. Amounts are
+  never converted.", and for an empty range "No spending recorded in the last 7 days."
+  (with the other three spans), "No spending recorded since Mar 3." and "No spending
+  recorded yet." The chart's VoiceOver name is "Spending by day", "…by week" or "…by
+  month", with each bar's period and sum as its value. "Recorded" is in every label, so
+  no line claims more than was written down. Pass.
+- **The calendar:** the Month and Year cards' "Spending recorded" line, one per currency,
+  and "Spending couldn't be read." when that read fails. Never on a share image. Pass.
