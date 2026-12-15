@@ -60,7 +60,7 @@ For the Android app, give your phone model and Android version instead.{% endif 
 
 <details>
 <summary>Can I get my log out?</summary>
-<p>Yes. Settings → Export log turns your whole record into a CSV file, created on your device and sent only where you send it.</p>
+<p>Yes. Settings → Export log turns your whole record into a CSV file, with spending in a second file if you recorded any, created on your device and sent only where you send it.</p>
 </details>
 
 <details>
@@ -143,7 +143,8 @@ For the Android app, give your phone model and Android version instead.{% endif 
 
 <details>
 <summary>How do I record what I spend on drinks?</summary>
-<p>From version 1.8, turn on Settings → Spending → Track spending. Add spending on Today, in History's plus, or on a day in the Calendar records an amount, the day it belongs to, and, if you want, Out or Home. An amount is in your phone's currency unless you pick another for it. Trends shows what you recorded over the range you pick. On the calendar, each day's amount is under its date, and the month and year cards show their totals. Amounts in different currencies are never added together or converted. Turning the switch off hides spending again and keeps what you recorded, and Export log includes it as a second file.{% if android %} The Android app does not record spending.{% endif %}</p>
+<p>In version 1.8 and later, turn on Settings → Spending → Track spending. Then tap Add spending on Today, in the plus menu in History, or on a day you open in the Calendar. Each entry holds an amount, the day it belongs to, and, if you want, where: Out or Home. An amount is in your device's currency unless you pick another for that entry.{% if android %} The Android app does not record spending.{% endif %}</p>
+<p>Trends shows what you recorded over the range you pick. In the calendar's month, a day's spending is under its date, and the month and year cards show their totals. Amounts in different currencies are never added together or converted. Export log puts your spending in a second file. Turning the switch off hides spending and keeps what you recorded.</p>
 </details>
 
 ## Documents

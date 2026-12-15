@@ -3256,3 +3256,21 @@ with another period or another person, no exclamation mark and no em dash in a s
   recorded, day by day, month by month and year by year." (221 characters); and the
   reviewer notes add "The calendar's month also shows each day's amount under its date."
   (1,312 bytes). Each says where the figure is and nothing about what it should be. Pass.
+- *(2026-12-14, after an /impeccable critique of the page, the fixes the owner chose:)*
+  the spending answer is two paragraphs of the same facts, how to record first, ending
+  with the Android sentence, then where spending shows and what turning it off does.
+  "Add spending on Today, in History's plus, or on a day in the Calendar records an
+  amount…", which read as an instruction until its verb, became "Then tap Add spending on
+  Today, in the plus menu in History, or on a day you open in the Calendar. Each entry
+  holds an amount, the day it belongs to, and, if you want, where: Out or Home."; "From
+  version 1.8," became "In version 1.8 and later,", since an instruction behind a version
+  read as something to do now while 1.7 is live; "your phone's currency … for it" became
+  "your device's currency … for that entry"; "On the calendar, each day's amount is under
+  its date" became "In the calendar's month, a day's spending is under its date", since a
+  day with none shows no figure; and the last sentence split in two, "Export log puts your
+  spending in a second file. Turning the switch off hides spending and keeps what you
+  recorded." "Can I get my log out?" gains "with spending in a second file if you recorded
+  any", so the page tells the export one way. The policy says "the label Out or Home if
+  you choose one", and its export bullet "a CSV file of your drinks and no-alcohol days,
+  and a second file of spending if you recorded any", since the second file is made only
+  when there is spending. The same facts, no new claim. Pass.

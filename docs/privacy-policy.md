@@ -17,7 +17,8 @@ against the app's privacy manifests and entitlements.
 - Days recorded as alcohol-free — by you, or by another app that recorded zero
   drinks in Apple Health.
 - Spending you record, if you turn on Track spending: each amount, its currency,
-  the day it belongs to, Out or Home if you choose one, and when you entered it.
+  the day it belongs to, the label Out or Home if you choose one, and when you
+  entered it.
 - Your settings, such as which region's standard-drink definition your totals use.
 - A short diagnostic record, such as when your log last synced, when a widget
   last logged a drink, and when the app last read from Apple Health. It holds
@@ -65,9 +66,9 @@ way. There are no accounts and no sign-up.
   your watch. Nothing about that sharing leaves the device. The control can add
   a drink while your device is locked, so anyone holding your device can add
   one to your log; removing a drink needs it unlocked.
-- **Export and sharing.** Settings → Export log turns your whole record into CSV
-  files: one for your drinks and no-alcohol days, and a second for any spending
-  you recorded. The calendar can render a month or a year as an image. All of
+- **Export and sharing.** Settings → Export log turns your whole record into a CSV
+  file of your drinks and no-alcohol days, and a second file of spending if you
+  recorded any. The calendar can render a month or a year as an image. All of
   them are created on your device, only when you ask, and go only where you send
   them through the system share sheet. The app keeps no copy, adds no
   identifier, and does not record whether or where you shared anything.
