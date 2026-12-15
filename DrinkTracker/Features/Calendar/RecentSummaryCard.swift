@@ -24,6 +24,8 @@ struct RecentSummaryCard: View {
   /// share image, which draws `RecentSummaryFigures` and not this card.
   var spending: [SpendingTotal]? = []
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   var body: some View {
     SUCard(model: .glass) {
       VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
@@ -64,22 +66,34 @@ struct RecentSummaryCard: View {
       let totals = SpendingMoney.ordered(spending)
       if !totals.isEmpty {
         Divider().opacity(0.5)
-        VStack(alignment: .leading, spacing: 4) {
-          ForEach(Array(totals.enumerated()), id: \.element.currencyCode) { index, total in
-            HStack(alignment: .firstTextBaseline) {
-              Text("Spending recorded")
-                .font(.subheadline)
-                .foregroundStyle(.primary)
-                .opacity(index == 0 ? 1 : 0)
-                .accessibilityHidden(index > 0)
-              Spacer(minLength: GlassTokens.Spacing.regular)
-              Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode))
-                .font(.body.weight(.semibold))
-                .fontDesign(.rounded)
-                .monospacedDigit()
-                .foregroundStyle(.primary)
+        if dynamicTypeSize.isAccessibilitySize {
+          // The words over the sums, each sum on a line of its own: side by
+          // side at these sizes both wrapped, and a sum broke mid-number,
+          // "$2,90" over "5.06" (found rendering the calendar's figures,
+          // 2026-12-14).
+          VStack(alignment: .leading, spacing: 4) {
+            Text("Spending recorded")
+              .font(.subheadline)
+              .foregroundStyle(.primary)
+            ForEach(totals, id: \.currencyCode) { total in
+              spendingSum(total)
             }
-            .accessibilityElement(children: .combine)
+          }
+          .accessibilityElement(children: .combine)
+        } else {
+          VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(totals.enumerated()), id: \.element.currencyCode) { index, total in
+              HStack(alignment: .firstTextBaseline) {
+                Text("Spending recorded")
+                  .font(.subheadline)
+                  .foregroundStyle(.primary)
+                  .opacity(index == 0 ? 1 : 0)
+                  .accessibilityHidden(index > 0)
+                Spacer(minLength: GlassTokens.Spacing.regular)
+                spendingSum(total)
+              }
+              .accessibilityElement(children: .combine)
+            }
           }
         }
       }
@@ -90,6 +104,18 @@ struct RecentSummaryCard: View {
         .foregroundStyle(.secondaryInk)
         .fixedSize(horizontal: false, vertical: true)
     }
+  }
+
+  /// One currency's sum, on one line: it shrinks before it wraps, because a
+  /// sum broken across lines reads as two numbers.
+  private func spendingSum(_ total: SpendingTotal) -> some View {
+    Text(verbatim: SpendingMoney.text(total.total, currencyCode: total.currencyCode))
+      .font(.body.weight(.semibold))
+      .fontDesign(.rounded)
+      .monospacedDigit()
+      .foregroundStyle(.primary)
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
   }
 
   private var title: some View {

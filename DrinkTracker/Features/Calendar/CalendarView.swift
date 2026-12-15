@@ -262,7 +262,43 @@ struct CalendarView: View {
     let entries = spendingEntries
     guard _spendingEntries.fetchError == nil else { return nil }
     return SpendingSummary.totals(
-      of: entries.compactMap(\.record), on: Set(days.map(\.date)), calendar: calendar)
+      of: spendingRecords(entries, within: days), on: Set(days.map(\.date)), calendar: calendar)
+  }
+
+  /// The entries dated within `days` (the page's own days, in order), as
+  /// records. Filtered first on the stored ISO date, a string compare, so a
+  /// pass of the page, each step of a press and drag on the grid included,
+  /// builds a record and a day key only for its own days' entries, not for
+  /// the whole log (the review of 2026-12-14). Every entry the filter drops is
+  /// one the totals would drop by its day.
+  private func spendingRecords(_ entries: [SpendingEntry], within days: [CalendarDay]) -> [SpendingRecord] {
+    guard let first = days.first.flatMap({ CalendarDate(containing: $0.date, calendar: calendar) }),
+      let last = days.last.flatMap({ CalendarDate(containing: $0.date, calendar: calendar) })
+    else { return [] }
+    let from = first.isoString
+    let through = last.isoString
+    return entries.compactMap { entry in
+      entry.date >= from && entry.date <= through ? entry.record : nil
+    }
+  }
+
+  /// Each day's spending, for the figure under its date, keyed by the grid's
+  /// own days: empty while Track spending is off, nil when spending could not
+  /// be read, when the grid draws no figure and the card says it couldn't be
+  /// read. The month's every day, like its shades, not only those through
+  /// today.
+  private var monthDaySpending: [Date: CalendarDaySpending]? {
+    guard settings.tracksSpending else { return [:] }
+    let entries = spendingEntries
+    guard _spendingEntries.fetchError == nil else { return nil }
+    // The month's own dates, without its drink totals: `grid` folds the whole
+    // drink log on every read, and this runs on every pass of the page.
+    let days = TrendSummary.monthGrid(
+      containing: visibleMonth, totalsByDay: [:], alcoholFreeDays: [], calendar: calendar
+    ).days
+    return SpendingSummary.dailyTotals(
+      of: spendingRecords(entries, within: days), on: Set(days.map(\.date)), calendar: calendar
+    ).compactMapValues(CalendarDaySpending.init)
   }
 
   /// The year Year shows: the anchor month's.
@@ -537,7 +573,9 @@ struct CalendarView: View {
 
   // MARK: - Grid
 
-  private var monthGrid: some View {
+  /// The month's days, each with its shade, and, while Track spending is on,
+  /// the day's spending under its date (`spending`, keyed by the grid's days).
+  private func monthGrid(spending: [Date: CalendarDaySpending]) -> some View {
     GeometryReader { proxy in
       let spacing: CGFloat = 6
       let side = (proxy.size.width - spacing * 6) / 7
@@ -555,7 +593,8 @@ struct CalendarView: View {
             side: side,
             isToday: calendar.isDateInToday(day.date),
             isSelected: highlightedDates.contains(day.date),
-            region: settings.effectiveRegion
+            region: settings.effectiveRegion,
+            spending: spending[day.date]
           )
           .onTapGesture {
             guard day.date <= Date() else { return }
@@ -674,12 +713,16 @@ struct CalendarView: View {
   /// the grid — the card and Share.
   @ViewBuilder
   private func monthPage(includesCard: Bool) -> some View {
+    let daySpending = monthDaySpending
     monthHeader
     weekdayHeader
       .padding(.horizontal, -gridBleed)
-    monthGrid
+    monthGrid(spending: daySpending ?? [:])
       .padding(.horizontal, -gridBleed)
     IntensityLegend()
+    if settings.tracksSpending, let daySpending {
+      spendingKey(showsOtherCurrencies: daySpending.values.contains(where: \.hasOtherCurrencies))
+    }
     selectionHint
     if includesCard {
       monthCard
@@ -779,6 +822,24 @@ struct CalendarView: View {
       .font(.caption2)
       .foregroundStyle(.secondaryInk)
       .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// What the figure under a date means, under the legend while Track spending
+  /// is on. "No figure" is said outright, because a day with nothing recorded
+  /// is not a day of no spending (ADR-0066). The second sentence only in a
+  /// month with a day spent in two currencies, whose "+" it explains
+  /// (ADR-0067).
+  private func spendingKey(showsOtherCurrencies: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text("Under a date: the spending recorded that day. No figure: nothing recorded.")
+      if showsOtherCurrencies {
+        Text("A + means spending in another currency too.")
+      }
+    }
+    .font(.caption)
+    .foregroundStyle(.secondaryInk)
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   // MARK: - Drag selection

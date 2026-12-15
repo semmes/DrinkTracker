@@ -543,6 +543,13 @@ sheet's amount, and the quick amounts only in the 23 currencies where $5 to $100
 right money (the same bullet, ADR-0067's amendment).**
 **On 2026-12-14 1.7 went live, its What's New the owner's own, and the support page took
 "Add drink type" (the bullet "1.7 is approved and live…").**
+**That evening the spending schema went to CloudKit Production at the owner's word, and
+spending's Phase 3 merged as 715525a, so every TestFlight build of `main` from it carries
+spending behind its switch; the release text, #206, waits for the owner's reading (the
+bullet "Spending's Phase 3…").**
+**Later that evening the calendar's month grid gained each day's spending under its date,
+the owner's pick of the design canvas's "The calendar month, both at once"; Trends keeps
+its bars by month while the owner weighs the other charts (the same bullet).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7027,9 +7034,31 @@ Open items for v1.2:
     the owner's request (the console allowed it; after a reload `CD_SpendingEntry` has the
     eight fields the app writes, `CD_date` among them). The deploy review then listed only
     spending: create the record type, its 21 indexes, and three security roles updated.
-    Production is not deployed; that waits for the owner's word.
-  - **Merge only after the CloudKit Production deploy.** Xcode Cloud archives every merge
-    to `main` for TestFlight, and this is the first build that can save an entry.
+  - **Deployed to CloudKit Production the same evening, and merged.** The owner: *"Yes,
+    deploy it"*. The console's review listed the same three changes and nothing else; it
+    reported "Changes Deployed", and Production's `CD_SpendingEntry` then held the eight
+    fields with their types (the amount and scale `Int(64)`, `CD_recordedAt` a date, the
+    rest strings). #205 merged as 715525a under the standing rule, its CI green, and
+    #206, stacked on it, now targets `main`. Xcode Cloud archives `main` for TestFlight, so
+    a TestFlight build from 715525a on can save an entry, which Production now accepts.
+  - **The calendar month, both at once (2026-12-14, later that evening).** The owner
+    kept Trends' bars by month (*"I can't decide at the moment and need some more time to
+    think it through"*) and picked the canvas's "The calendar month, both at once" (*"I
+    really like that design"*). While Track spending is on, a day with spending shows its
+    sum under the date on a plate of the page's ground in the label's ink, and the shade
+    stays the drinks'. One currency's sum, the reader's own first, "+" for another
+    currency that day, never added in; exact, smaller when too wide, and shortened only
+    past half size, marked by its letter from a thousand up ("$1.2K") and by "≈" below
+    ("≈ KWD 16", since Foundation's compact form rounds there with no letter, the
+    independent review's find; the owner kept the "≈", *"Keep ≈"*; ADR-0067's note); a
+    key under the legend; VoiceOver adds
+    "spent" and every sum, and says "no drinks logged" in place of "nothing logged" on a
+    day with spending only. Found on the way and fixed: the cards' "Spending recorded"
+    line broke its sum mid-number at accessibility sizes. With the switch off the month is pixel-identical to
+    main's build; the plan's Phase 3 note has the checks. **Tooling:** a probe copy that
+    prints a cell's composed `accessibilityLabel` as visible text under the legend reads
+    the spoken label with no VoiceOver and no accessibility tree. The device-interaction
+    skill needs `DeviceInteraction…` tools this session did not have.
 - **1.7 is approved and live (2026-12-14; records only).** The owner: *"1.7 is approved
   and live in the app store, congrats!"* The store's version history and the lookup API
   date it 14:43 UTC on 2026-12-14, the morning of the 14th at the owner's UTC−5. The build

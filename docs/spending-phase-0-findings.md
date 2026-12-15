@@ -293,6 +293,13 @@ range's grain (ADR-0059) in a neutral ink; the calendar cards' line, from the sa
 per-currency fold as Trends, one line per currency. The Today label change is already
 built.
 
+**Rows 5 and 6 (2026-12-14).** After the owner's phone test asked for other ways to show
+spending over time and drinks with spending, the canvas gained two rows of options. The
+owner kept Trends' bars by month for now and picked one board, "The calendar month, both
+at once": the month grid's shade stays the drinks' and the day's spending goes under its
+date as a figure on a neutral plate. Built the same day (the plan's Phase 3 note). The
+other options, a line chart among them, stay on the canvas while the owner decides.
+
 ---
 
 ## Item 5: the migration (2026-12-13)

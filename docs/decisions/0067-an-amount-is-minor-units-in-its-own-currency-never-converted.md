@@ -233,3 +233,24 @@ draft that bent the rules above, all closed with tier-1 tests:
   currency for every entry of a long trip.
 - **Chips for every currency**, by a table or by recent amounts, if readers outside the list
   ask for them; either needs its own argument about what a chip may claim.
+
+## Note (2026-12-14): one figure under a date, and the one place a sum is shortened
+
+The calendar's month grid shows a day's spending under its date (the owner's pick of the
+design canvas's "The calendar month, both at once"), and a cell has room for one figure.
+So the cell shows one currency's sum, the reader's own first by this record's ordering,
+and a "+" after it on a day with spending in another currency. The other sums are never
+added in, and VoiceOver says every one ("spent $24 and £10"); the day sheet lists them.
+
+A sum is written as everywhere else, `SpendingMoney.text`, with nothing rounded away. A
+figure too wide for the cell is drawn smaller, never below half its size. Only one that
+fits at none of those sizes is shortened, and the cell marks how. From a thousand up it is
+Foundation's compact name, "$1.2K", "₩154K", "Rp 250K", whose letter says so. Below a
+thousand it is whole units after "≈", "≈ KWD 16", the app's mark for an approximate
+figure, because the compact name rounds there with no letter at all: the review of the
+same evening found "KWD 16" for KWD 15.500 and "AED 512" for AED 512.50. The owner kept
+the "≈" that evening (*"Keep ≈"*) over the other way out, the exact sum drawn at whatever
+size fits, however small. That is the one place a sum is shortened. It meets won, rupiah and dong sums on most days, and a sum
+written with a currency's code and its cents on a small phone. A sum already whole, or
+one that would round to nothing, is written exactly. The cell measures each size itself,
+so an exact figure is never cut short.

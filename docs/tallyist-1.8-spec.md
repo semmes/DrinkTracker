@@ -55,7 +55,10 @@ The owner decided on 2026-12-13 to build it and to ship it in 1.8, after 1.7.
 the owner deploys the schema to Production before the first TestFlight build that can save
 a spending entry, which is Phase 3's, and before the App Store build. Check Development's
 `CD_SpendingEntry` first, as the plan's Phase 2 note says: it has one field from Phase 0's
-probe that no build writes.
+probe that no build writes. *(Done 2026-12-14, at the owner's word: `CD_spentOn` deleted from
+Development, then the record type, its 21 indexes and three security roles deployed to
+Production, which holds the eight fields the app writes. Phase 3 merged after it, as
+715525a.)*
 
 **What it must not become** (ADR-0066): a budget, a limit or a target; money saved; a cost
 per drink; a colour; a figure on a share image; anything on Today's count, the watch, the

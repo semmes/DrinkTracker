@@ -54,6 +54,33 @@ enum SpendingMoney {
       .formatted(.list(type: .and, width: .narrow))
   }
 
+  /// An amount shortened for a space a few characters wide, the calendar
+  /// cell's last resort when the exact text fits at no size it may take, and
+  /// always marked as shortened. From a thousand up, Foundation's
+  /// abbreviation, whose letter says so: "$1.2K", "₩154K", "Rp 250K", "₹2.5L".
+  /// Below that the abbreviation would round with no letter ("KWD 16" for
+  /// KWD 15.500, found by the review of 2026-12-14), so whole units after
+  /// "≈", the app's mark for an approximate figure: "≈ KWD 16". A sum that
+  /// is already whole, or would round to nothing, is written exactly, never
+  /// "≈ 0". VoiceOver still says the exact amount.
+  static func shortened(_ value: Decimal, currencyCode: String) -> String {
+    if value >= 1_000 {
+      return value.formatted(.currency(code: currencyCode).notation(.compactName))
+    }
+    var source = value
+    var whole = Decimal()
+    NSDecimalRound(&whole, &source, 0, .plain)
+    guard whole > 0, whole != value else { return text(value, currencyCode: currencyCode) }
+    return "≈ " + text(whole, currencyCode: currencyCode, fractionDigits: 0)
+  }
+
+  /// The same sums for VoiceOver, joined with a word: "$24 and £10".
+  static func spokenList(_ totals: [SpendingTotal]) -> String {
+    ordered(totals)
+      .map { text($0.total, currencyCode: $0.currencyCode) }
+      .formatted(.list(type: .and))
+  }
+
   /// The reader's own currency first, then the rest by code, as the domain
   /// orders them (ADR-0067: "the app may put the reader's own currency first").
   static func ordered(_ totals: [SpendingTotal]) -> [SpendingTotal] {
@@ -118,6 +145,52 @@ enum SpendingDefaults {
       name: { Locale.current.localizedString(forCurrencyCode: $0) ?? "" }
     )
   }
+}
+
+// MARK: - The figure under a date
+
+/// What a day of the calendar's month grid shows of its spending, the owner's
+/// pick of the design's "The calendar month, both at once" (2026-12-14): one
+/// currency's sum under the date, the reader's own first, with a "+" when the
+/// day has spending in another currency too, which is never added in
+/// (ADR-0067); and every currency's sum for VoiceOver.
+///
+/// It keeps the sums and writes them only when asked, in the cell: the page
+/// builds one of these for every day with spending on each pass, a press and
+/// drag on the grid included, and a cell's text is written when its body is.
+struct CalendarDaySpending: Equatable {
+  /// The day's sums, one per currency, the reader's own first.
+  let totals: [SpendingTotal]
+
+  /// Nil for a day with nothing recorded: no figure, never a zero.
+  init?(_ totals: [SpendingTotal]) {
+    let ordered = SpendingMoney.ordered(totals)
+    guard !ordered.isEmpty else { return nil }
+    self.totals = ordered
+  }
+
+  /// The day has spending in a currency the figure leaves out.
+  var hasOtherCurrencies: Bool { totals.count > 1 }
+
+  /// The figure under the date: "$24", or "$24+" on a day spent in two
+  /// currencies. Written by `SpendingMoney`, so it is the amount the day sheet
+  /// and the card write, with nothing rounded away.
+  var figure: String {
+    SpendingMoney.text(totals[0].total, currencyCode: totals[0].currencyCode) + mark
+  }
+
+  /// The same figure shortened and marked as such, "₩154K+" or "≈ KWD 16",
+  /// for a cell the exact one cannot fit even at half size: a won, rupiah or
+  /// dong sum on most days, a sum written with a currency's code and cents on
+  /// a small phone.
+  var shortened: String {
+    SpendingMoney.shortened(totals[0].total, currencyCode: totals[0].currencyCode) + mark
+  }
+
+  /// Every currency's sum: "$24 and £10".
+  var spoken: String { SpendingMoney.spokenList(totals) }
+
+  private var mark: String { hasOtherCurrencies ? "+" : "" }
 }
 
 // MARK: - The two glyphs
