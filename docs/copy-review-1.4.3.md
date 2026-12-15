@@ -3299,3 +3299,13 @@ with another period or another person, no exclamation mark and no em dash in a s
   you choose one", and its export bullet "a CSV file of your drinks and no-alcohol days,
   and a second file of spending if you recorded any", since the second file is made only
   when there is spending. The same facts, no new claim. Pass.
+- *(The same evening, an /impeccable polish of that text against the page's own
+  conventions:)* "on Today" is "on the Today screen", as "How do I log a drink?" names it;
+  "In the calendar's month" is "In the Calendar's month view", since the page capitalizes
+  the Calendar where it means the tab; "Export log puts" is "Settings → Export log puts",
+  the page's path style; "Turning the switch off" is "Turning Track spending off", since
+  the switch is now a paragraph away; and "Can I get my log out?" ends "Each file is
+  created on your device and sent only where you send it.", where "created … it" followed
+  two files. The three paths in this text take a no-break space before each arrow, so on a
+  phone a line never starts with "→" (rendered at 375pt and 320pt); the page's five older
+  paths are as they were. No fact changed. Pass.
