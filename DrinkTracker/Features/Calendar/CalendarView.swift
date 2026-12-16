@@ -722,8 +722,9 @@ struct CalendarView: View {
     monthGrid(spending: daySpending ?? [:])
       .padding(.horizontal, -gridBleed)
     IntensityLegend()
-    if settings.tracksSpending, let daySpending {
-      spendingKey(showsOtherCurrencies: daySpending.values.contains(where: \.hasOtherCurrencies))
+    if settings.tracksSpending, let daySpending,
+       daySpending.values.contains(where: \.hasOtherCurrencies) {
+      otherCurrencyKey
     }
     selectionHint
     if includesCard {
@@ -826,22 +827,17 @@ struct CalendarView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// What the figure under a date means, under the legend while Track spending
-  /// is on. "No figure" is said outright, because a day with nothing recorded
-  /// is not a day of no spending (ADR-0066). The second sentence only in a
-  /// month with a day spent in two currencies, whose "+" it explains
-  /// (ADR-0067).
-  private func spendingKey(showsOtherCurrencies: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text("Under a date: the spending recorded that day. No figure: nothing recorded.")
-      if showsOtherCurrencies {
-        Text("A + means spending in another currency too.")
-      }
-    }
-    .font(.caption)
-    .foregroundStyle(.secondaryInk)
-    .fixedSize(horizontal: false, vertical: true)
-    .frame(maxWidth: .infinity, alignment: .leading)
+  /// What a "+" after a day's figure means, under the legend while Track
+  /// spending is on, and only in a month with a day spent in two currencies
+  /// (ADR-0067). The figure itself needs no key: the owner removed the line
+  /// that explained it on 2026-12-16, since the figure under a date reads on
+  /// its own.
+  private var otherCurrencyKey: some View {
+    Text("A + means spending in another currency too.")
+      .font(.caption)
+      .foregroundStyle(.secondaryInk)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   // MARK: - Drag selection
