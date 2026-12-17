@@ -483,3 +483,11 @@ every span reads the range's title or "Since Aug 12" from one function. The sect
 reads the chart card's fold and no longer runs its own queries or clock; the fold
 arrives nil while the record is under the floor, so the heading still cannot outlive
 its content, now for that reason as well as the three switches.
+
+## Note (2026-12-16) — the Settings footnote's first form, shorter
+
+The note of 2026-09-23 describes the footnote's two forms. Since the owner's copy pass of
+Settings (#218), the form shown while the weekly average is on is the first sentence and
+"The other two sources publish figures for all adults only.": the two sentences on what
+Compare with picks are gone, ADR-0039's words among them (that ADR's note of the same day).
+The form shown while it is off is unchanged.

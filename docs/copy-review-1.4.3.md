@@ -3363,3 +3363,48 @@ No new words. Rendered before and after on an iOS 27.2 simulator, in a month wit
 and one with a day in dollars and pounds: everything above the line is pixel-identical, and the
 tip and the month's card move up into its place.
 
+## 2026-12-16 — Settings: the owner's copy edits (#218)
+
+The owner's wording for most of the page's microcopy. Four places where it changed what a
+line says were put to the owner with each option's exact text, and their choices are noted
+below. The owner's text had curly apostrophes; these are straight, as everywhere else in the
+app. "it's own" is "its own".
+
+- **What the counter logs, Standard drink:** "Logs one standard drink. You can add details
+  later. Once a drink has details, each tap repeats it for the rest of the day." Under the
+  section's title, each footnote now starts with its verb. The third sentence keeps the day
+  rule (ADR-0023's revision), without which the first is untrue on a day ＋ repeats a
+  described drink, and "details" is the word the app's "Add details" already uses. Pass.
+- **My usual drink:** "Logs your most frequent drink type at the size and strength you last
+  logged it." "It" kept at the owner's word: the size and strength are the last ones logged
+  for that type (ADR-0009), not for the last drink of any type. "Most frequent" says how
+  often a type is logged. Pass.
+- **"Country"**, the section's title, was "Standard drink size": every choice is a country,
+  and each row's caption names its standard drink. Pass.
+- **The Country footnote:** "Totals are shown by your country's standard drink size.
+  Changing the country also changes how past drinks are measured. What you drank doesn't
+  change though." ADR-0002's lens: every past day is recounted and nothing stored changes.
+  "Though" is the owner's. The skipped-setup form is unchanged. Pass.
+- **Session pace:** "How many drinks you've logged in the current sitting." The owner wrote
+  "had"; "logged" at their word, since the count is what was logged, as the rest of Settings
+  says. A description, not an invitation (ADR-0017). Pass.
+- **Comparisons, with the weekly average on:** "Your figures are compared on this device
+  with published US statistics built into the app, never with data from other Tallyist
+  users. The other two sources publish figures for all adults only." The owner removed
+  "Compare with picks which of the survey's columns your weekly average sits beside." and,
+  asked, "It's a choice of reference, not a question about you, and it stays on this
+  device." too, whose "It" would otherwise have pointed at nothing. The picker's label,
+  "Compare with", still frames the choice as a reference; ADR-0039's note has the cost. The
+  off form is unchanged. Pass.
+- **Spending:** "Turn spending on or off for this device. What you record is kept, syncs
+  with the rest of your log and is exported separately in its own file." "For this device"
+  at the owner's word: the switch is per device while the entries sync (ADR-0066). It is now
+  the one place Settings says spending is exported in a file of its own. Pass.
+- **"Export log as CSV"**, the row, was "Export log", and the section has no footnote. The
+  file's header names its columns, `unit` among them, so "Totals use your current unit" is
+  in the file. The privacy policy and the support page say "Settings → Export log", the
+  row's first words, and keep them. Pass.
+
+Rendered before and after on a throwaway iPhone 18 Pro on iOS 27.2, in light, dark and the
+largest accessibility size: every changed line on screen, and at that size "Export log as
+CSV" wraps to two lines inside its row.

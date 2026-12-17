@@ -40,6 +40,7 @@ Merged after the commit 1.7 (1) was archived from:
 | Settings: statuses read as statuses, and Apple Health can be set up in place | #214 |
 | The calendar month drops the line that explained its spending figure | #216; CLAUDE.md, the bullet "The calendar month stops explaining its figure…" |
 | The contract at 3.2.1 | #217 |
+| Settings: the owner's copy edits, "Country" for "Standard drink size" and "Export log as CSV" | #218; CLAUDE.md, the bullet "The Settings copy edits…" |
 
 The first changes no figure a reader can reach before the next era change. The calendar
 fix changes what a reader on the Japanese calendar sees (the right months, and the year by
@@ -47,6 +48,7 @@ its era's name), and the Settings change adds one button; either fits a generic 
 What's New. #199, #200, #212 and #217 change nothing a reader sees, and #213 is the website's.
 #216 changes a spending surface, which no released build has, so What's New for spending
 covers it.
+#218 rewords Settings' footnotes and two of its labels, which a generic line covers too.
 
 ## Feature A: spending
 

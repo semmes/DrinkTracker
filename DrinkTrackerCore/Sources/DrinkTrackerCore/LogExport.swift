@@ -1,7 +1,7 @@
 import Foundation
 
-/// Renders the complete log as CSV — the export behind Settings' "Export log"
-/// row (ADR-0015).
+/// Renders the complete log as CSV — the export behind Settings' "Export log as
+/// CSV" row (ADR-0015).
 ///
 /// Lives in the domain layer so the file's exact shape is pinned by tier-1
 /// tests: an export that silently drifts is worse than none, because the one

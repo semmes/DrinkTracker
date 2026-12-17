@@ -166,3 +166,21 @@ taps-versus-drags observation, seen from the injection side. Still for the
 owner's pass: dark appearance, accessibility sizes (the three segment labels
 in a card 16pt narrower than the old block), and VoiceOver reading the switch
 and then the picker as two elements of one card.
+
+## Note (2026-12-16) — the Settings footnote no longer says what Compare with is
+
+The owner's copy pass of Settings (#218) removed "Compare with picks which of the survey's
+columns your weekly average sits beside." from the Comparisons footnote. Asked whether to
+keep the next sentence with the picker named ("Compare with is a choice of reference, not a
+question about you, and it stays on this device."), they chose to remove it too. So the
+Decision's "The footnote says what it is" no longer holds: with the weekly average on, the
+footnote is the sentence on where the comparing happens and "The other two sources publish
+figures for all adults only."
+
+What still carries the decision: the type and its stored value, unchanged; the picker's
+label, "Compare with", over "All adults · Men · Women"; and the sentence on Trends and the
+calendar's Year page, which names the column it read ("…of US men who drink"). What no
+longer appears anywhere is that the choice is not a question about the reader, or that it
+stays on the device, which it still does (`AppSettings.comparisonColumn` is device-local).
+
+**To reopen:** put the sentence back with the picker named, the option the owner was shown.
