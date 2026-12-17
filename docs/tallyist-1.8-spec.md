@@ -93,6 +93,9 @@ test; whether it ships in 1.8 is the owner's call when it merges.
 - **For everyone, spending on or off**, the bar still in progress, today's, this week's or
   this month's, is outlined over a light fill and keyed under the chart; finished bars are
   filled (ADR-0028's sixth amendment).
+- **Switching the tiles** changes the bars' colour at once and eases each bar up or down to
+  its new height, the outlined one with it; under Reduce Motion it is instant (ADR-0069's
+  amendment of 2026-12-17, after the owner's phone test).
 
 **What it must not become:** a comparison between the two tiles, a line across money, a
 colour on an amount, or a zero where nothing was recorded (ADR-0066, ADR-0069).

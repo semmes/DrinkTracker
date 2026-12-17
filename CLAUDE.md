@@ -576,6 +576,10 @@ the Lock Screen's gallery text…", #219).**
 Track spending on, two tiles over one chart, standard drinks or spending, and spending's
 average as a sentence; for everyone, the bar still in progress is outlined (the bullet
 "Trends charts drinks or spending under two tiles…", ADR-0069).**
+**On 2026-12-17 the owner's phone test found the outline redrawing from a circle when the
+tiles switched the chart; now the chart stays one chart, its bars ease up or down to their
+new heights and the outline, drawn as marks, moves with its bar (the same bullet, ADR-0069's
+amendment and ADR-0028's seventh).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7317,6 +7321,43 @@ Open items for v1.2:
     and drag, which synthetic touches do not drive (the bars read here were opened by the
     render copy's hook).
   - **Tooling:** `.annotation(position: .overlay)` on a `BarMark` is proposed the bar's own
-    size, so a `RoundedRectangle().strokeBorder` there outlines the bar exactly, at every
-    width rendered. The render copy reads `SCRATCH_SERIES`, and `SCRATCH_ANCHOR` takes a
-    fraction for `defaultScrollAnchor` to reach the middle of the page.
+    size at rest, so a `RoundedRectangle().strokeBorder` there outlines the bar exactly, at
+    every width rendered; while the chart animates it is not (the next item). The render
+    copy reads `SCRATCH_SERIES`, and `SCRATCH_ANCHOR` takes a fraction for
+    `defaultScrollAnchor` to reach the middle of the page.
+  - **The owner's phone test (2026-12-17):** *"the in progress design treatment seems to
+    re-draw every time you change the segment control from what looks like a circle. Is it
+    possible to adjust the animation so it's more of an ease in/out up and down?"* Filmed on
+    the simulator and read frame by frame, the range picker switches at once; the tiles
+    animated, and two modifiers on the chart wrapped it in an `if` on the series, so SwiftUI
+    cross-faded two charts while the outline, an annotation, was laid out at its ideal size,
+    a 10pt circle. **What changed:** every period has a bar in both series (no spending: a
+    bar of no height), the x domain modifier is gone and the audio graph is attached
+    whatever the series, so VoiceOver gets one for the drinks' bars too; the bar in progress
+    is one mark in its own slot; the outline is marks on its values
+    (`InProgressOutlineMarks`: the bar in white less the bar moved in by the line's width in
+    black, its brightness the mask for the ink, dashed by a stripe mask); a pick changes the
+    ring and the bars' colour at once and eases the heights 0.35 seconds later, because Swift
+    Charts kept a mark's old colour through a move and changed it at the end; the bar read
+    trades its light fill, a solid fill and the outline by opacity, and the outline now dims
+    with its bar while another is read. Under Reduce Motion the switch is instant.
+  - **Verified (2026-12-17):** filmed at normal speed and slowed to two seconds, Year,
+    Quarter and Week both ways, the outline on its bar in every frame; Reduce Motion one
+    frame; a press and a release made by a scratch hook through the chart's binding. At
+    rest, against the PR's head in nineteen states, no pixel off by more than 8 levels
+    outside the bar in progress's box; dark mode; the app catalog synced byte-identical; 161
+    integration tests; the CI-form build with only `TrendsView`'s four old `Text +` warnings.
+  - **What Swift Charts did, so nobody tries it again:** a bar given only `y:` ignores
+    `offset(yStart:yEnd:)` (the span form takes it); a blend mode in `compositingLayer`
+    drew plain black; a chart `.opacity` on a composited pair reaches each mark inside it;
+    bars at one x stack unless spans or `.unstacked`; an animation's completion, used to
+    sequence the colour and the move, fired half a second late or more. And a Metal shader
+    was dropped because Xcode 26 ships the Metal toolchain as a separate download
+    (`xcodebuild -downloadComponent MetalToolchain`), absent on this Mac.
+  - **Tooling:** `simctl io recordVideo` writes frames only when the screen changes; a small
+    AVFoundation reader (`frames.swift` in the session's scratchpad) writes the frames whose
+    chart region changed, named by their time, and a contact sheet reads them. The render
+    copy's `SCRATCH_SLOW=1` slows the switch to two seconds and `SCRATCH_SELECT_LATER`
+    presses a bar three seconds in and lets go two later. Reduce Motion on a simulator is
+    `simctl spawn <udid> defaults write com.apple.Accessibility ReduceMotionEnabled -bool
+    true` and a relaunch. A rapid run of tool taps loses some; tap, look, then tap.

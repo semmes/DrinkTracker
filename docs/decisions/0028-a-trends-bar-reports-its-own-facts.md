@@ -7,9 +7,10 @@ names), ADR-0015 and ADR-0027 (not a share surface), ADR-0026 (the fold and
 the heading), PRD invariants 3, 8, 9, 10, spec constraints 3–4 · **Amended by:**
 its own three amendments below, ADR-0058 (the line at Quarter is the range's
 weekly figure, and every line divides by the days since the first record while
-the log is younger than the range — see the fourth amendment), and ADR-0059 (at
+the log is younger than the range — see the fourth amendment), ADR-0059 (at
 Quarter and Year the reader chooses the bars, and the line follows them — see the
-fifth amendment at the end)
+fifth amendment), and ADR-0069 (the bar in progress is outlined, and its outline
+moves with its bar — see the sixth and seventh amendments at the end)
 
 ## Context
 
@@ -597,3 +598,43 @@ on, the rail and the hairline behind a bar read are gone (ADR-0069); with it off
 main's build against this one at Week, Quarter and Year: the rows above the bar in progress
 are pixel-identical (no pixel more than 8 levels off), the bar is outlined, and the key line
 moves the cards below it down by one line.
+
+## Seventh amendment (2026-12-17): the outline moves with its bar
+
+**Why.** On the owner's phone the outline shrank into a dashed circle whenever the tiles
+switched the chart (ADR-0069's amendment of this date). It was an annotation over the bar,
+and Swift Charts lays an annotation out at its own ideal size while the chart animates: a
+10pt square, whose rounded corners make it a circle. Pressing the bar in progress did the
+same, since the bar read was another mark.
+
+**What changed.** The outline is marks on the bar's own values (`InProgressOutlineMarks`),
+which Swift Charts moves with the bar frame by frame. For the bar's sides, then its top
+and bottom: the bar in white, the bar with those two edges moved in by the line's width in
+black over it, the pair's brightness taken as the mask where the bar's ink shows, dashed
+by a mask of stripes. The measures are the swatch's: a 1.5pt line, 3pt dashes, 2pt gaps,
+the bars' corner radius. The dashes are fixed to the plot rather than to the bar's corner,
+so along an edge they fall a little differently from the stroked outline they replace.
+
+- **The bar read** is three layers trading places by opacity, which Swift Charts animates:
+  the light fill, a solid fill and the outline. A press fades the outline out as the solid
+  fades in, at the selection's own pace, and a release the reverse.
+- **The outline dims with its bar** while another bar is read. The annotation kept its
+  full strength over a bar dimmed to 35%; every other bar dims whole.
+
+**What Swift Charts did, for whoever tries another way.** A bar given only `y:` ignores an
+offset of its ends; the span form, `yStart:` and `yEnd:`, takes it. A blend mode inside a
+compositing layer drew plain black where it should have cut out. A chart opacity on a
+composited pair applies to each mark inside it, which tinted the bar's inside, so the
+outline's opacity is set on the composited view with its own animation. Bars at one x
+stack unless they are spans or unstacked. A Metal shader drawing the outline from the fill
+was built first and dropped: since Xcode 26 the Metal toolchain is a separate download,
+which this Mac does not have, and CI's runners and Xcode Cloud may not either.
+
+**Verified.** On the throwaway iPhone 17 Pro (iOS 27.2): at rest, against the PR's head in
+nineteen states, both series at every range, a weekly and a daily grain, the bar in
+progress read and another bar read, every changed pixel inside the bar in progress's box,
+where the dashes fall differently, and in the dimmed states the outline now at 35%; zoomed,
+the same line, dashes and corners down to daily bars a few points wide; dark mode in both
+series. Filmed: the tiles' switch at three ranges with the outline on its bar in every
+frame, and a press and a release made by a scratch hook through the chart's own binding,
+since synthetic touches do not drive the selection. Not verified: hardware.

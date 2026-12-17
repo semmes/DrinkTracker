@@ -2,7 +2,7 @@
 
 **Status:** proposed, built on a draft PR for the owner's phone test · **Date:** 2026-12-16 ·
 **Relates to:** ADR-0028 (the chart and its selection; amended the same day for the bar
-in progress); ADR-0058 (one window); ADR-0059 (the grain menu); ADR-0066 to ADR-0068
+in progress, and on 2026-12-17 for how its outline is drawn); ADR-0058 (one window); ADR-0059 (the grain menu); ADR-0066 to ADR-0068
 (spending); the design canvas "Tallyist Trends chart iterations" on claude.ai
 
 ## Context
@@ -122,6 +122,45 @@ splitting with the tiles in the chart's pane; and with spending off, main's buil
 this one at Week, Quarter and Year, every row above the bar in progress identical. Not
 verified: hardware, VoiceOver, and a press and drag, which synthetic touches do not drive.
 
+## Amendment, 2026-12-17 — switching the tiles moves the bars
+
+**Why.** The owner's test of D on their phone: *"the in progress design treatment seems
+to re-draw every time you change the segment control from what looks like a circle. Is it
+possible to adjust the animation so it's more of an ease in/out up and down?"* Filmed on
+the simulator, the range picker changes the chart at once, as it always has; the tiles
+were what animated. Two modifiers on the chart, the spending x domain and the spending
+audio graph, were wrapped in an `if` on the series, so a switch made a new chart, and
+SwiftUI cross-faded the two for a quarter of a second, their axes and bars overlapping.
+The outline, an annotation on the bar, shrank into a dashed circle, the next amendment's
+subject (ADR-0028's seventh).
+
+**What changed.**
+
+- **One chart through a switch.** Every period of the range has a bar in both series,
+  a period with no spending in the tile's currency a bar of no height, which draws
+  nothing, so the axis spans the range with no domain of its own. The audio graph is
+  attached whatever the series, so VoiceOver now has one for the drinks' bars too: the
+  chart's own spoken title ("Standard drinks per month"), "Standard drinks" or "Units"
+  for the values and each bar's figure, all strings the catalog already holds.
+- **Each bar eases up or down to its new height** in 0.35 seconds, the bar in progress
+  and its outline with it, the axis and the key changing with them. The bar in progress
+  is one mark in a slot of its own, whatever it shows.
+- **The colour goes first.** Swift Charts does not animate a mark's colour: inside the
+  move it kept the old one and changed it at the end, gray bars turning blue once they
+  had stopped. So the tile's ring and the bars' colour change at once, and the heights
+  follow about a frame later. Sequenced by an animation's completion, the heights waited
+  half a second or more.
+- **Under Reduce Motion** the chart switches at once, as it does for the range picker.
+
+**Verified.** On the throwaway iPhone 17 Pro (iOS 27.2), filmed and read frame by frame,
+at normal speed and slowed to two seconds: Year, Quarter and Week in both directions, the
+colour changing in the first frame and the heights easing after it, the outline on its
+bar in every frame; under Reduce Motion one frame. At rest, this build against the PR's
+head in nineteen states (both series at every range, a weekly and a daily grain, the bar
+in progress read, another bar read): no pixel off by more than 8 levels outside the bar in
+progress's own box. The app catalog synced from this build is byte-identical; 161
+integration tests pass. Not verified: hardware, VoiceOver's audio graph for the drinks.
+
 ## How to reopen
 
 - **A, the switch**, if the tiles read as two buttons too many, or the owner wants the
@@ -134,3 +173,5 @@ verified: hardware, VoiceOver, and a press and drag, which synthetic touches do 
 - **The tile picked kept across visits**, if a reader who tracks spending wants Trends to
   open on it.
 - **The spending card's own sum**, dropped, if the duplicate reads as noise.
+- **The colour moving with the heights**, if Swift Charts comes to animate a mark's
+  colour; or the switch made at once, if the move reads as slow (one line in `pick`).
