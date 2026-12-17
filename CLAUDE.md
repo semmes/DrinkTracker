@@ -558,6 +558,11 @@ was fixed under the Japanese calendar, the contract reached 3.2.0 and the app ru
 the support page's spending question moved up and its wrapped questions line up, and
 Settings' statuses stopped looking like buttons, with Apple Health set up in place (the
 bullet "The overnight list…").**
+**On 2026-12-16 the calendar's month dropped the line under its legend that explained the
+spending figure, at the owner's word, leaving the "+" line alone in a month with a day in two
+currencies; the contract's copy deck followed as a draft, semmes/tallyist-product#14. The same
+day the owner picked D on the Trends chart canvas (the bullet "The calendar month stops
+explaining its figure…", #216).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7164,3 +7169,33 @@ Open items for v1.2:
   - **Open, the owner's:** the Trends spending chart; 1.8's release steps (the TestFlight
     check on Production, the archive from an up-to-date checkout, What's New and the
     reviewer notes); ADR-0055's watch check.
+- **The calendar month stops explaining its figure (2026-12-16; #216).** The owner, after a
+  design session that day: the figure under a date reads on its own, so "Under a date: the
+  spending recorded that day. No figure: nothing recorded." leaves the month, and "A + means
+  spending in another currency too." stays, alone, in a month with a day spent in two
+  currencies. A session with no toolchain opened the PR; this one finished it, at the owner's
+  word.
+  - **Rendered** before and after on a throwaway iPhone 17 Pro on iOS 27.2, its store seeded
+    with `sqlite3`, in a month with dollars only and one with a day in dollars and pounds
+    ("$38.50+"): pixel-identical down to the removed line, at 679 pt, with the tip and the
+    month's card moving up into its place. Frames in `Claude outputs/calendar-key-216/`.
+  - **The catalog,** edited by hand in the PR, is byte-identical to a sync from a fresh full
+    generic build's x86_64 strings data: 625 keys, 468 app (`docs/localization-status.md`).
+    Both builds carry the same 128 warning lines, none in the changed file.
+  - **The copy review** has the entry. Trends keeps "No bar: nothing recorded that month.":
+    in a bar chart a missing bar reads as zero, which a blank under a date does not.
+  - **The contract:** a draft, semmes/tallyist-product#14, takes `spending.calendar.key` out
+    of the copy deck, 3.2.1 proposed (PATCH). Its number and merge are the owner's, and the
+    app's `contract/` pin moves after it merges.
+  - **The Trends chart, the owner's pick so far.** The same day's design canvas, "Tallyist
+    Trends chart iterations" on claude.ai (five ways to add spending, with a competitive
+    audit), was reviewed against the records. The owner likes D, two summary tiles over one
+    chart, with the month in progress marked, and decided the Spending tile shows their own
+    currency's sum with a "+" when there is another, as the calendar does. A corrected D sits
+    beside D's row: "Standard drinks" and "Last 12 months", no last-year line (ADR-0026),
+    "Dec, through today" (ADR-0026), a dash and "Nothing recorded" for an empty month, no
+    column behind a tapped month, and the app's dashed average line. Kept when built, though
+    not drawn: the daily, weekly and monthly menu and the cards below. Still open: whether
+    spending gets an average, an ADR-0028 amendment for the outlined in-progress bar (an
+    outline means "recorded as no alcohol" on the calendar), and whether the tiles replace
+    the total card.
