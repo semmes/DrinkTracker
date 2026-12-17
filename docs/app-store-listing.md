@@ -1257,12 +1257,18 @@ the next era (the 1.8 spec).
 ```
 Track what you spend on drinks, if you want to: turn it on in Settings, then add an amount from Today, History or the calendar.
 
-Trends and the calendar show what you recorded, day by day, month by month and year by year.
+Trends and the calendar show what you recorded, day by day, month by month and year by year. On Trends, tap Standard drinks or Spending to chart either one.
+
+On Trends, the bar still in progress is outlined until its day, week or month is over.
 ```
+
+*(2026-12-16: the second paragraph's last sentence and the third paragraph added with
+Trends' tiles and the outlined bar, ADR-0069 and ADR-0028's sixth amendment, if they ship
+in 1.8; 373 characters.)*
 
 ## Reviewer notes (1.8) — paste into App Review notes
 
-Drafted 2026-12-13, overnight; the currency sentence and the calendar's line 2026-12-14. 1,312 bytes, all ASCII; count with `wc -c` after any
+Drafted 2026-12-13, overnight; the currency sentence and the calendar's line 2026-12-14; Trends' tiles, the average and the outlined bar 2026-12-16 (ADR-0069), if they ship in 1.8. 1,700 bytes, all ASCII; count with `wc -c` after any
 change, since the field holds 4,000 bytes. It names the one new kind of record and says
 what it is not, since an alcohol app recording money is the change a reviewer will ask
 about.
@@ -1279,14 +1285,21 @@ no accounts; no external services.
   spending": an amount, in the device's currency or another picked for that
   entry, the day it belongs to, and optionally Out or Home. No note field, no
   location, no receipt photo.
-- Trends and the calendar's Month and Year cards show what was recorded: a
-  total per currency, entry counts, and a split by Out, Home and not tagged.
-  The calendar's month also shows each day's amount under its date.
+- Trends shows standard drinks or spending on one chart, picked by two
+  tiles over it. Spending's average is a sentence under the chart: the mean
+  of the finished months (or weeks, or days) with something recorded.
+- A card under the chart, and the calendar's Month and Year cards, show what
+  was recorded: a total per currency, entry counts, and a split by Out, Home
+  and not tagged. The calendar's month also shows each day's amount under
+  its date.
 - It is a record, never a budget: no limits, no targets, no "money saved",
   no cost per drink, and no colour or comparison on any amount. Currencies
   are never converted or added together, so the app needs no network.
 - Entries are stored like the drink log: on the device and in the user's
   own private iCloud. Export log adds them as a second CSV file.
+
+2. Trends, for everyone: the bar still in progress (today's, this week's or
+this month's) is outlined until its period ends; finished bars are filled.
 
 No new permissions, entitlements, background modes, third-party code,
 accounts or servers. App Privacy stays Data Not Collected: the developer

@@ -80,6 +80,23 @@ per drink; a colour; a figure on a share image; anything on Today's count, the w
 widgets, the complications, the Lock Screen, the control, Siri or App Shortcuts; a zero
 where nothing was recorded.
 
+## Feature B: Trends charts drinks or spending, and outlines the bar in progress
+
+ADR-0069, the owner's option D of 2026-12-16, built on a draft PR for the owner's phone
+test; whether it ships in 1.8 is the owner's call when it merges.
+
+- **With Track spending on**, two tiles stand where the chart card's header was, standard
+  drinks and spending, and the one picked is what the chart draws. Reading a bar fills both
+  with its period. Spending's average is a sentence under the chart, the mean of the finished
+  bars with something recorded, never a line. The first stat card goes, the drinks tile
+  carrying the total; the spending card below keeps the currencies and the Out/Home split.
+- **For everyone, spending on or off**, the bar still in progress, today's, this week's or
+  this month's, is outlined over a light fill and keyed under the chart; finished bars are
+  filled (ADR-0028's sixth amendment).
+
+**What it must not become:** a comparison between the two tiles, a line across money, a
+colour on an amount, or a zero where nothing was recorded (ADR-0066, ADR-0069).
+
 ## App Review consistency
 
 The 1.7 spec's claims hold, with spending's added. Drafted 2026-12-13 with Phase 4's text,
@@ -87,7 +104,10 @@ for the owner's review; each claim, where it is said, and where it is true:
 
 | Claim | Said in | True because |
 |---|---|---|
-| Spending is off by default, and off the app is exactly as before | Reviewer notes; the policy ("if you turn on Track spending") | `AppSettings.tracksSpending` defaults to false; with it off, Phase 3's renders are pixel-identical to Phase 2's build (the plan's Phase 3 note) |
+| Spending is off by default, and off the app is exactly as before | Reviewer notes; the policy ("if you turn on Track spending") | `AppSettings.tracksSpending` defaults to false; with it off, Phase 3's renders are pixel-identical to Phase 2's build (the plan's Phase 3 note). Feature B's outlined bar is for everyone, and the notes list it on its own (item 2) |
+| Trends shows standard drinks or spending on one chart, picked by two tiles | Reviewer notes; What's New | ADR-0069: `TrendTile`, `TrendsView.tiles`, shown only while `tracksSpending` is on; with it off the chart card is the one that shipped |
+| Spending's average is a sentence, the mean of the finished bars with something recorded | Reviewer notes | `SpendingFold.average`, pinned by `TrendSeriesTests`: the bar in progress and empty bars are not in it, and under two bars there is none; never drawn as a line (ADR-0066's note of 2026-12-16) |
+| The bar still in progress is outlined until its period ends, for everyone | Reviewer notes; What's New | `TrendSummary.inProgressStart`, the chart's last bar, pinned by `TrendSeriesTests`; ADR-0028's sixth amendment; rendered with spending off against main's build, every other row identical |
 | An entry is an amount, its currency, the day, Out or Home if chosen, and when it was entered | The policy's "What Tallyist stores" | `SpendingEntry`'s seven stored properties (`Shared/DrinkEntry.swift`), pinned by `SchemaMigrationTests` |
 | No note, no location, no receipt photo | Reviewer notes | The model has no such field; Out and Home are the reader's word, never inferred (ADR-0068) |
 | Never a budget, money saved, or a cost per drink; no colour or comparison on an amount | Reviewer notes | ADR-0066; no figure is computed against a target or another period; the bars take `secondaryInk`, and the calendar's figures sit on a plate of the page's ground in the label's ink |

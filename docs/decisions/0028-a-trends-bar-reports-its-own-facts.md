@@ -564,3 +564,36 @@ Nothing else here moves: the readout's two states and its floor, the rail and
 hairline, release-to-clear, the stepped block, and the rule that a bar is never
 reported against the line. A grain change clears the selection, as a range change
 always has.
+
+## Sixth amendment (2026-12-16): the bar still in progress is outlined
+
+**Why.** On the design canvas for spending on Trends (ADR-0069), the owner picked the
+month in progress marked as such. An outline already means "recorded as no alcohol" on the
+calendar, so the owner was asked, and answered: *"Only outline drinks logged that month
+since it's still in progress it can go up or down and we use the fill as the 'final total'
+for that month."* Asked where, the owner chose every range, with Track spending on or off.
+
+**What changed.** The bar holding today, today's on a daily chart and this week's or this
+month's otherwise (`TrendSummary.inProgressStart`, the chart's last bar), is drawn as a
+light fill, the bar's ink at 18%, under a 1.5pt dashed outline in the bar's ink, at the
+bars' own corner radius; every other bar keeps its fill. Read, it is drawn solid like any
+bar read. A line under the chart keys it, its swatch drawn as the bar is: "Today is still
+in progress.", "This week is still in progress." or "December is still in progress.",
+shown only while that bar has something in it, since a bar of nothing is not drawn. With
+spending off, the line sits under the chart and the header above is untouched; with it on,
+it joins the chart's key (ADR-0069). Spending's bar in progress is outlined the same way in
+its neutral ink.
+
+**The two outlines.** The calendar's is a solid ring around a day recorded as no alcohol;
+this is a dashed outline around a bar whose total can still change. They are on different
+screens and say different things, and the key line names this one where it is drawn.
+
+**Not changed.** The drinks' dashed average line, its value and the rules for what it
+averages (ADR-0058, ADR-0059): at Year it is still the mean of complete months, so on a
+month's last day that month joins the line while its bar is still outlined. With spending
+on, the rail and the hairline behind a bar read are gone (ADR-0069); with it off, both stay.
+
+**Verified.** On a throwaway iPhone 17 Pro on iOS 27.2 over a seeded year, spending off,
+main's build against this one at Week, Quarter and Year: the rows above the bar in progress
+are pixel-identical (no pixel more than 8 levels off), the bar is outlined, and the key line
+moves the cards below it down by one line.

@@ -232,3 +232,10 @@ drop `.day` and keep the per-day card as the year's daily average. If the button
 missed, the owner's first answer, a segmented control under the range picker, was built
 and rendered on 2026-10-01 but never committed; restoring it is a segmented `Picker`
 bound to `grainBinding` under `rangePicker`, shown when `range.grains.count > 1`.
+
+## Note (2026-12-16): the grain menu follows the legend under the chart
+
+While Track spending is on, the chart card's header gives way to two tiles and the legend
+moves under the chart with the rest of the chart's key (ADR-0069). The grain menu moves with
+it, to the trailing end of the key's first line, still beside the average it changes. Its
+glyph, its target, its menu and its reset are unchanged; with spending off it is where it was.

@@ -572,6 +572,10 @@ lines collapse repeats, the Lock Screen widget's gallery says "See how many drin
 logged today.", Xcode's watch scheme rewrite is committed, two stale records say what
 merged, and the main checkout's `contract/` is on 3.2.1 again (the bullet "Small fixes, and
 the Lock Screen's gallery text…", #219).**
+**The same night Trends' option D was built on a draft PR for the owner's phone test: with
+Track spending on, two tiles over one chart, standard drinks or spending, and spending's
+average as a sentence; for everyone, the bar still in progress is outlined (the bullet
+"Trends charts drinks or spending under two tiles…", ADR-0069).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7270,3 +7274,39 @@ Open items for v1.2:
     changed files); 161 integration tests on an iPhone 17 Pro simulator on iOS 27.2,
     nothing slow at 25ms. **Not verified:** the collapsed lines and the gallery text on a
     device.
+- **Trends charts drinks or spending under two tiles, and outlines the bar in progress
+  (2026-12-16; ADR-0069, ADR-0028's sixth amendment, notes on ADR-0058, 0059 and 0066; a
+  draft PR).** The owner picked D on the Trends chart canvas and answered its four
+  questions: spending gets an average; the month in progress is outlined, *"we use the fill
+  as the 'final total'"*, and asked where, every range, spending on or off; the tiles replace
+  the first stat card; *"Let's try them below"* for the other currencies and the split.
+  - **What shipped on the branch:** `TrendSummary.inProgressStart` and
+    `SpendingFold.average` in the core package (`TrendSeries.swift`, nine tier-1 tests,
+    the board's own year among them: $152.25 a month over eight months, December left
+    out); `TrendTile`, `TrendTileCaption`, the outline and its swatch, and
+    `SpendingChartCache` (`Trends/TrendTiles.swift`); `TrendsView` drawing the tiles, the
+    spending series, the outlined bar and the key under the chart; `SpendingTrendsSection`
+    leaving the charted currency's chart to the card above. App catalog 466 → 476, ten in.
+  - **Choices the boards left open, made here and named in the ADR:** a pressed bar's
+    period in the tiles' captions, or a dash and why where there is no figure; no rail and
+    no hairline while the tiles show (the corrected board), both kept with spending off;
+    the grain menu beside the key's first line; the tip kept; the average over two or more
+    finished bars, rounded to the currency's digits; the tiles on the card's ground, since
+    on the system's grey fill the caption measured 3.24:1 in light; the tile picked reset
+    each visit; the spending card's own sum kept as the header of its split.
+  - **Verified (Xcode 27.2):** 559 domain tests under both SwiftPM build systems; 161
+    integration tests; the CI-form build, nothing new slower than 25ms to type-check. On a
+    throwaway iPhone 17 Pro on iOS 27.2 over a seeded year (drinks, markers, dollars from
+    3 March with August empty, euros in October), through an instrumented scratch copy
+    opening Trends on a range, a tile and a pressed bar: Year in both series, August and
+    December pressed, Week, Month and Quarter, the card below, dark mode and
+    accessibility-extra-large; every figure checked against the seed ($2,486+, $290.13 over
+    eight months, $165 for December so far). **With spending off, main's build against this
+    one** at Week, Quarter and Year: every row above the bar in progress identical, the bar
+    outlined, one key line added. Contrast: tile captions 3.44:1 light and 6.36:1 dark.
+  - **Not verified:** hardware; VoiceOver over the tiles and the spending chart; a UK region;
+    an iPad or the open Duo, where the chart and the cards split; Increase Contrast.
+  - **Tooling:** `.annotation(position: .overlay)` on a `BarMark` is proposed the bar's own
+    size, so a `RoundedRectangle().strokeBorder` there outlines the bar exactly, at every
+    width rendered. The render copy reads `SCRATCH_SERIES`, and `SCRATCH_ANCHOR` takes a
+    fraction for `defaultScrollAnchor` to reach the middle of the page.
