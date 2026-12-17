@@ -7304,8 +7304,18 @@ Open items for v1.2:
     eight months, $165 for December so far). **With spending off, main's build against this
     one** at Week, Quarter and Year: every row above the bar in progress identical, the bar
     outlined, one key line added. Contrast: tile captions 3.44:1 light and 6.36:1 dark.
-  - **Not verified:** hardware; VoiceOver over the tiles and the spending chart; a UK region;
-    an iPad or the open Duo, where the chart and the cards split; Increase Contrast.
+  - **Checked the next morning (2026-12-17), by taps on the same iPhone:** one tap on each
+    tile switches the chart; the grain menu under the chart opens on one tap and Weekly
+    redraws both series ("Average $66.49 a week, from 37 weeks with spending."); leaving
+    Trends and coming back puts back standard drinks and monthly bars. **Where a control
+    moved:** the top right of the card, where the grain menu was, is the Spending tile now,
+    so a habit tap there switches the chart instead of opening the menu. Rendered too: an
+    iPad Air 11-inch (M3) in landscape and the open iPhone Duo, each splitting with the
+    tiles in the chart's pane; a UK region ("Units", 689.5, August's 61.3); Increase
+    Contrast, spending on and off.
+  - **Not verified:** hardware; VoiceOver over the tiles and the spending chart; a press
+    and drag, which synthetic touches do not drive (the bars read here were opened by the
+    render copy's hook).
   - **Tooling:** `.annotation(position: .overlay)` on a `BarMark` is proposed the bar's own
     size, so a `RoundedRectangle().strokeBorder` there outlines the bar exactly, at every
     width rendered. The render copy reads `SCRATCH_SERIES`, and `SCRATCH_ANCHOR` takes a

@@ -109,6 +109,19 @@ but for the bar in progress.
   two ways sit under two tiles; each says what it is.
 - **The spending card below repeats the tile's sum** as the header of its split.
 
+## Verification
+
+Tier 1: nine tests in `TrendSeriesTests`, the bar in progress at every range and grain and
+spending's average, the design's own year among them ($152.25 a month over eight months,
+December left out). Tier 3, on throwaway simulators on iOS 27.2 over a seeded year, through
+a scratch copy that opens Trends on a range, a tile and a pressed bar: an iPhone 17 Pro at
+every range in both series, pressed bars, dark mode, accessibility-extra-large, a UK region
+and Increase Contrast; by taps, each tile switching the chart in one tap, the grain menu
+under the chart, and a visit's reset; an iPad Air in landscape and the open iPhone Duo, each
+splitting with the tiles in the chart's pane; and with spending off, main's build against
+this one at Week, Quarter and Year, every row above the bar in progress identical. Not
+verified: hardware, VoiceOver, and a press and drag, which synthetic touches do not drive.
+
 ## How to reopen
 
 - **A, the switch**, if the tiles read as two buttons too many, or the owner wants the
