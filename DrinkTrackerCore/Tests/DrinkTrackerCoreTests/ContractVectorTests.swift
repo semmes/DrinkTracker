@@ -4,7 +4,7 @@ import Testing
 @testable import DrinkTrackerCore
 
 /// The contract's own cases, read from the `contract/` submodule this checkout
-/// pins (semmes/tallyist-product, 3.2.0): the spending vectors every platform's
+/// pins (semmes/tallyist-product, 3.2.1): the spending vectors every platform's
 /// implementation must agree with, and the population table iOS bundles, which
 /// the contract keeps byte for byte.
 ///

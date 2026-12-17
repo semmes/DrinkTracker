@@ -560,9 +560,9 @@ Settings' statuses stopped looking like buttons, with Apple Health set up in pla
 bullet "The overnight list…").**
 **On 2026-12-16 the calendar's month dropped the line under its legend that explained the
 spending figure, at the owner's word, leaving the "+" line alone in a month with a day in two
-currencies; the contract's copy deck followed as a draft, semmes/tallyist-product#14. The same
-day the owner picked D on the Trends chart canvas (the bullet "The calendar month stops
-explaining its figure…", #216).**
+currencies; the contract's copy deck followed as 3.2.1 that night, at the owner's word, and the
+app's pin moved to it. The same day the owner picked D on the Trends chart canvas (the bullet
+"The calendar month stops explaining its figure…", #216).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7169,12 +7169,12 @@ Open items for v1.2:
   - **Open, the owner's:** the Trends spending chart; 1.8's release steps (the TestFlight
     check on Production, the archive from an up-to-date checkout, What's New and the
     reviewer notes); ADR-0055's watch check.
-- **The calendar month stops explaining its figure (2026-12-16; #216).** The owner, after a
-  design session that day: the figure under a date reads on its own, so "Under a date: the
-  spending recorded that day. No figure: nothing recorded." leaves the month, and "A + means
-  spending in another currency too." stays, alone, in a month with a day spent in two
-  currencies. A session with no toolchain opened the PR; this one finished it, at the owner's
-  word.
+- **The calendar month stops explaining its figure (2026-12-16; #216, merged as 25e179f).**
+  The owner, after a design session that day: the figure under a date reads on its own, so
+  "Under a date: the spending recorded that day. No figure: nothing recorded." leaves the
+  month, and "A + means spending in another currency too." stays, alone, in a month with a
+  day spent in two currencies. A session with no toolchain opened the PR; this one finished
+  it, at the owner's word.
   - **Rendered** before and after on a throwaway iPhone 17 Pro on iOS 27.2, its store seeded
     with `sqlite3`, in a month with dollars only and one with a day in dollars and pounds
     ("$38.50+"): pixel-identical down to the removed line, at 679 pt, with the tip and the
@@ -7184,9 +7184,11 @@ Open items for v1.2:
     Both builds carry the same 128 warning lines, none in the changed file.
   - **The copy review** has the entry. Trends keeps "No bar: nothing recorded that month.":
     in a bar chart a missing bar reads as zero, which a blank under a date does not.
-  - **The contract:** a draft, semmes/tallyist-product#14, takes `spending.calendar.key` out
-    of the copy deck, 3.2.1 proposed (PATCH). Its number and merge are the owner's, and the
-    app's `contract/` pin moves after it merges.
+  - **The contract:** semmes/tallyist-product#14 takes `spending.calendar.key` out of the
+    copy deck. The owner let it merge the same night as 3.2.1 (PATCH by `VERSIONING.md`: copy
+    only, no figure, rule or vector changes), as 929500f, tagged `v3.2.1` with its checker
+    re-run on the merged head; the app's `contract/` pin moved from 0255c5d to it in a change
+    of its own.
   - **The Trends chart, the owner's pick so far.** The same day's design canvas, "Tallyist
     Trends chart iterations" on claude.ai (five ways to add spending, with a competitive
     audit), was reviewed against the records. The owner likes D, two summary tiles over one
