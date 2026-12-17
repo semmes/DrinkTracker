@@ -3344,3 +3344,22 @@ request, since Tallyist is not in that list until it has asked.
   first sentence and its last clause, and names the button in place of the Health app's
   Sharing list. The denied form is unchanged. Pass.
 
+## 2026-12-16 — The calendar month stops explaining its figure (#216)
+
+The owner's call: the figure under a date reads on its own, so the line under the legend that
+explained it goes.
+
+- **"Under a date: the spending recorded that day. No figure: nothing recorded."** Removed.
+  Every figure carries its currency's mark ("$24", "$1.2K", "≈ KWD 16") and VoiceOver says
+  "spent", so the first sentence repeated what the figure already shows. The entry of
+  2026-12-14 passed the second sentence because it "keeps an empty cell from reading as no
+  money spent"; that now rests on the empty cell, which claims nothing, and on the app never
+  drawing $0 for spending. Trends keeps "No bar: nothing recorded that month.", since in a
+  bar chart a missing bar reads as zero, which a blank under a date does not.
+- **"A + means spending in another currency too."** Unchanged, and now the only line under
+  the legend, in a month with a day spent in two currencies. Pass.
+
+No new words. Rendered before and after on an iOS 27.2 simulator, in a month with dollars only
+and one with a day in dollars and pounds: everything above the line is pixel-identical, and the
+tip and the month's card move up into its place.
+
