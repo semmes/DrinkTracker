@@ -4,8 +4,8 @@ import Foundation
 import SwiftData
 import UniformTypeIdentifiers
 
-/// The whole log as a shareable CSV file — what Settings' "Export log" row
-/// hands to the share sheet (ADR-0015) — and, where spending was recorded, its
+/// The whole log as a shareable CSV file — what Settings' "Export log as CSV"
+/// row hands to the share sheet (ADR-0015) — and, where spending was recorded, its
 /// second file beside it (the spending plan's decision 9). One type for both,
 /// because a share of several items takes items of one type.
 ///

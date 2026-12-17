@@ -184,17 +184,19 @@ struct SettingsView: View {
     .glassSurface(cornerRadius: GlassTokens.Radius.control)
   }
 
-  /// The owner's wording (2026-09-23), its run-on sentences tightened with
-  /// the same meaning at the owner's word (2026-12-14). The standard-drink
-  /// line keeps a third sentence for the day rule (`DrinkDraft.dayTemplate`):
+  /// The owner's wording (2026-12-16), under the section's title, "What the
+  /// counter logs", so each starts with the verb. The standard-drink line
+  /// keeps its third sentence for the day rule (`DrinkDraft.dayTemplate`):
   /// without it the first would be untrue on any day ＋ is repeating a drink
-  /// the reader described.
+  /// the reader described. The usual drink's ends on "it", at the owner's
+  /// word, because the size and strength are the last ones logged for that
+  /// type, not for the last drink of any type.
   private var counterSeedFootnote: LocalizedStringKey {
     switch settings.counterSeed {
     case .standardDrink:
-      return "One tap records a standard drink. You can add its type later, or leave it as is. Once you describe a drink, one tap repeats it for the rest of the day."
+      return "Logs one standard drink. You can add details later. Once a drink has details, each tap repeats it for the rest of the day."
     case .usualDrink:
-      return "One tap records the type you log most often, at the size and strength you last logged it."
+      return "Logs your most frequent drink type at the size and strength you last logged it."
     }
   }
 
@@ -202,11 +204,12 @@ struct SettingsView: View {
 
   /// Off by default (1.2 spec: every new behavioral surface ships optional
   /// and off). The footnote is the whole sales pitch — a description, not an
-  /// invitation (ADR-0017).
+  /// invitation (ADR-0017). "Logged", not "had": the count is what was
+  /// logged in the sitting (the owner's choice, 2026-12-16).
   private var sessionPaceSection: some View {
     SettingsSection(
       title: "Session pace",
-      footnote: "Shows how many drinks you've logged in the current sitting."
+      footnote: "How many drinks you've logged in the current sitting."
     ) {
       @Bindable var settings = settings
       Toggle("Show session pace", isOn: $settings.showsSessionPace)
@@ -351,13 +354,15 @@ struct SettingsView: View {
 
   /// "Track spending" (ADR-0066), off by default and per device: the
   /// design's Settings board (2026-12-13), between Comparisons and Apple
-  /// Health on Trends. The switch's caption is its own; the footnote says
-  /// what off does and does not do, since turning it off keeps what was
-  /// recorded.
+  /// Health on Trends. The switch's caption is its own. The footnote, the
+  /// owner's wording (2026-12-16), says the switch is this device's, since
+  /// entries sync and the switch does not, and that what was recorded is
+  /// kept, syncs and is exported in a file of its own. Export has no
+  /// footnote since that pass, so this is where that file is named.
   private var spendingSection: some View {
     SettingsSection(
       title: "Spending",
-      footnote: "The switch is for this device only. Off hides spending everywhere, Today's Add spending included. What you recorded is kept, syncs with the rest of your log and is in the export."
+      footnote: "Turn spending on or off for this device. What you record is kept, syncs with the rest of your log and is exported separately in its own file."
     ) {
       @Bindable var settings = settings
       ComparisonToggle(
@@ -369,23 +374,32 @@ struct SettingsView: View {
   }
 
   /// One footnote for the section, in two forms: with the column picker on
-  /// screen it says what the picker is and is not; without it, what turning
-  /// a comparison off does. Neither recommends a setting.
+  /// screen it says that only the weekly average's source has columns to
+  /// pick from; without it, what turning a comparison off does. Neither
+  /// recommends a setting.
   ///
   /// Plainer since the owner's copy pass of 2026-09-23. The first sentence says
   /// where the comparing happens rather than "nothing about your log leaves this
   /// device", which on its own reads as untrue of a log that syncs to iCloud.
+  /// The owner's pass of 2026-12-16 removed the two sentences on what Compare
+  /// with picks, ADR-0039's "a choice of reference, not a question about you"
+  /// among them (that ADR's note); the picker's own label, "Compare with",
+  /// still frames it as a reference, and the result's sentence names the
+  /// column it read.
   private var comparisonsFootnote: LocalizedStringKey {
     settings.showsWeeklyAverageComparison
-      ? "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. Compare with picks which of the survey's columns your weekly average sits beside. It's a choice of reference, not a question about you, and it stays on this device. The other two sources publish figures for all adults only."
+      ? "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. The other two sources publish figures for all adults only."
       : "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. A comparison that's off doesn't appear on Trends or the calendar's Year page."
   }
 
   // MARK: - Region
 
+  /// Titled "Country" since the owner's pass of 2026-12-16 (it was "Standard
+  /// drink size"): every choice is one, and each row's caption names its
+  /// country's standard drink.
   private var regionSection: some View {
     SettingsSection(
-      title: "Standard drink size",
+      title: "Country",
       footnote: regionFootnote
     ) {
       VStack(spacing: GlassTokens.Spacing.tight) {
@@ -405,9 +419,9 @@ struct SettingsView: View {
     if settings.isUsingFallbackRegion {
       return "You skipped this during setup, so totals use the US definition until you pick one."
     }
-    // ADR-0002's lens in three short sentences: every day is recounted, the
-    // stored facts are not touched.
-    return "Totals are shown in this unit. Changing it recounts past days too. What you drank doesn't change."
+    // ADR-0002's lens in three short sentences, the owner's wording of
+    // 2026-12-16: every day is recounted, the stored facts are not touched.
+    return "Totals are shown by your country's standard drink size. Changing the country also changes how past drinks are measured. What you drank doesn't change though."
   }
 
   // MARK: - iCloud
@@ -566,22 +580,18 @@ struct SettingsView: View {
   private var exportSection: some View {
     SettingsSection(
       title: "Export",
-      // No per-type clause: since ADR-0037 a cocktail's two columns are the
-      // whole drink's volume and its mixed strength, the same shape as every
-      // other typed drink, so the sentence ADR-0035 added for the spirit-pour
-      // model is gone again. The owner's copy pass of 2026-09-23 shortened the
-      // 2026-09-02 wording; "for drinks you described" is what still says an
-      // untyped standard drink and a Health import carry only their count.
-      footnote: exportsSpending
-        ? "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described. Spending you recorded comes as a second file."
-        : "Saves your whole log as a CSV file that spreadsheets can open, including drinks from Apple Health and days recorded as no alcohol. Totals use your current unit. Size and strength appear for drinks you described."
+      // No footnote since the owner's pass of 2026-12-16: the button says the
+      // file is a CSV, the file's own `unit` and `source` columns say what
+      // its totals are and where each row came from, and the Spending
+      // footnote says spending comes in a file of its own.
+      footnote: nil
     ) {
       // Two files where spending was recorded, in one share (decision 9):
       // a second file rather than rows in the first, whose header other
       // readers already parse (ADR-0015).
       ShareLink(items: exportFiles, preview: { SharePreview($0.fileName) }) {
         HStack {
-          Label("Export log", systemImage: "square.and.arrow.up")
+          Label("Export log as CSV", systemImage: "square.and.arrow.up")
             .font(.body)
             .foregroundStyle(.primary)
           Spacer()
