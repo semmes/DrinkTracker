@@ -38,11 +38,15 @@ Merged after the commit 1.7 (1) was archived from:
 | The contract at 3.2.0, and the domain suite runs its cases | #212 |
 | The support page's spending question sits with the other how-to questions | #213 |
 | Settings: statuses read as statuses, and Apple Health can be set up in place | #214 |
+| The calendar month drops the line that explained its spending figure | #216; CLAUDE.md, the bullet "The calendar month stops explaining its figure…" |
+| The contract at 3.2.1 | #217 |
 
 The first changes no figure a reader can reach before the next era change. The calendar
 fix changes what a reader on the Japanese calendar sees (the right months, and the year by
 its era's name), and the Settings change adds one button; either fits a generic line in
-What's New. #199, #200 and #212 change nothing a reader sees, and #213 is the website's.
+What's New. #199, #200, #212 and #217 change nothing a reader sees, and #213 is the website's.
+#216 changes a spending surface, which no released build has, so What's New for spending
+covers it.
 
 ## Feature A: spending
 
