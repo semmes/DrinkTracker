@@ -563,6 +563,10 @@ spending figure, at the owner's word, leaving the "+" line alone in a month with
 currencies; the contract's copy deck followed as a draft, semmes/tallyist-product#14. The same
 day the owner picked D on the Trends chart canvas (the bullet "The calendar month stops
 explaining its figure…", #216).**
+**The same day Settings took the owner's copy edits: shorter footnotes in their words,
+"Country" for "Standard drink size", and "Export log as CSV" with no footnote; four lines
+whose new wording changed what they said went back to the owner first (the bullet "The
+Settings copy edits…", #218).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7199,3 +7203,32 @@ Open items for v1.2:
     spending gets an average, an ADR-0028 amendment for the outlined in-progress bar (an
     outline means "recorded as no alcohol" on the calendar), and whether the tiles replace
     the total card.
+- **The Settings copy edits (2026-12-16; #218, notes on ADR-0039 and ADR-0038).** The owner
+  pasted new wording for Settings' microcopy and asked for a review and a before-and-after
+  render. What changed: the counter's two footnotes ("Logs one standard drink. …", "Logs
+  your most frequent drink type …"), the region section's title, now "Country", and its
+  footnote, Session pace's footnote, Spending's, the Comparisons footnote's form while the
+  weekly average is on, and Export's row, now "Export log as CSV" with no footnote. The copy
+  review has every string.
+  - **Four went back to the owner first**, each option with its exact text, because the new
+    wording changed what the line says. They chose "last logged it" (the usual drink's size
+    and strength are that type's), "logged" over "had" for Session pace, "for this device"
+    in Spending (the switch is per device while entries sync), and removing ADR-0039's "a
+    choice of reference, not a question about you" with the sentence its "It" pointed at.
+    No line now says the picker is not a question about the reader (that ADR's note).
+  - **Left as they were:** the Country section's skipped-setup footnote, the Comparisons
+    footnote's other form, the status labels, and the privacy policy's and support page's
+    "Settings → Export log", the row's first words. The support page's "under Standard drink
+    size" becomes "under Country" when 1.8 is live (the listing's "For 1.8 specifically").
+  - **Rendered with no taps** on a throwaway iPhone 18 Pro on iOS 27.2, before and after, in
+    light, dark and the largest accessibility size; the boards are in
+    `Claude outputs/settings-copy-2026-12-16/`. A scratch copy gives Settings' sections ids
+    in a `ScrollViewReader` and scrolls the one `SCRATCH_SECTION` names to the top after
+    launch, or its bottom to the bottom with `@bottom`, which is how a footnote longer than
+    the screen at accessibility sizes was shown whole.
+  - **The catalog:** 469 → 467 app keys from this change, ten out and eight in; #216 merged
+    to main mid-way and took one more, so 466, and the merged catalog matched a fresh
+    extraction byte for byte. **Not verified:** VoiceOver, hardware.
+  - **Tooling:** a worktree made with `git worktree add` outside the sandbox stays read-only
+    to sandboxed git (`index.lock`: "Operation not permitted"), so its git steps run with the
+    sandbox off.

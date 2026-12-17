@@ -38,6 +38,7 @@ Merged after the commit 1.7 (1) was archived from:
 | The contract at 3.2.0, and the domain suite runs its cases | #212 |
 | The support page's spending question sits with the other how-to questions | #213 |
 | Settings: statuses read as statuses, and Apple Health can be set up in place | #214 |
+| Settings: the owner's copy edits, "Country" for "Standard drink size" and "Export log as CSV" | #218; CLAUDE.md, the bullet "The Settings copy edits…" |
 
 The first changes no figure a reader can reach before the next era change. The calendar
 fix changes what a reader on the Japanese calendar sees (the right months, and the year by

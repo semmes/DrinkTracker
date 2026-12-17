@@ -1640,7 +1640,9 @@ submission.*
 - **Going back from 1.8 is not clean**: a 1.7 build cannot open a store a 1.8 build has
   migrated (`docs/tallyist-1.8-spec.md`). Test a 1.7 fix on a device that never ran 1.8.
 - **When 1.8 is live,** remove "In version 1.8 and later, " from the support page's
-  spending answer, capitalizing what follows.
+  spending answer, capitalizing what follows. In its answer to "How do I change the
+  standard drink size?", change "In Settings, under Standard drink size:" to "In
+  Settings, under Country:", the section's title since #218 (2026-12-16).
 - **The description:** if spending goes in the feature list, one line such as "— Keep a
   record of what you spend on drinks, if you want to, totalled by month and year" (a
   suggestion, for the 1.4.3 review when the owner decides); it is off by default, so the
