@@ -3408,3 +3408,17 @@ app. "it's own" is "its own".
 Rendered before and after on a throwaway iPhone 18 Pro on iOS 27.2, in light, dark and the
 largest accessibility size: every changed line on screen, and at that size "Export log as
 CSV" wraps to two lines inside its row.
+
+## 2026-12-16 — The Lock Screen widget's gallery text
+
+- **"See how many drinks you've logged today."**, the Lock Screen widget's description in
+  its gallery, was the Home Screen widget's "See today's count and log a drink in one
+  tap.", which that widget keeps. One description serves the Lock Screen's three shapes,
+  and only the rectangle has ＋ and −: the circle shows the count, and the inline line the
+  count's words. The new text is true of every shape and promises nothing one lacks; the
+  rectangle's buttons show in its own preview. "Drinks you've logged" is the counter's own
+  count, of drinks and not standard drinks, in the reader's terms. The owner's pick of
+  three, 2026-12-16. No judgment, no exclamation mark, no em dash. Pass.
+- **Not changed:** the watch complication's gallery uses the Home Screen widget's text too,
+  and its circle, corner and inline families have no ＋ either. Whether it follows is the
+  owner's call.
