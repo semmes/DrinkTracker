@@ -16,8 +16,10 @@ Phase 0 item, and "What I could not verify" lists them.
 dated block under "Decisions this plan needs"), and Phase 1 is built: the domain, ADR-0066
 to ADR-0068 and the contract's draft (the done-note under Phase 1). Phase 2, the schema
 and the repository, is built and opened 1.8 (the done-note under Phase 2). Phase 3, the
-surfaces, is built on a draft PR for the owner's look on a phone, with Phase 4's export
-(the done-notes under Phases 3 and 4); Phase 4's release text is next. This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
+surfaces, merged as 715525a after the CloudKit deploy of 2026-12-14, with Phase 4's export,
+and Phase 4's release text merged as 8ff4624 (#206); what is left for 1.8 is the TestFlight
+pass on Production, and the App Store description's line if the owner wants one (the
+done-notes under Phases 3 and 4). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of
@@ -833,7 +835,8 @@ stored fact, and the export's second file), the support page's question (with "F
 version 1.8" until it is live, and Android's no), What's New (1.8), the reviewer notes
 (1.8), the 1.8 spec's claims table and App Privacy reasoning (still Data Not Collected),
 and the listing's "For 1.8 specifically", CloudKit deploy first. Left: the owner's
-review, the deploy, and the TestFlight pass on Production.
+review, the deploy, and the TestFlight pass on Production. *(The review and the deploy were
+done on 2026-12-14, and #206 merged as 8ff4624; the TestFlight pass is left.)*
 
 The second CSV file and its footnote, the privacy policy's three copies ("What Tallyist
 stores" gains a line, which names the tag; the date in all three), the support page,

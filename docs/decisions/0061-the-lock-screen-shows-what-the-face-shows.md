@@ -164,7 +164,7 @@ the others are read from the system's table. No iPad hardware has been seen.
   to do, since it adds an intent of its own; the review that found this is on PR #176.
 - The gallery's description, "See today's count and log a drink in one tap.", is the
   face's, and as on the face only the rectangle logs; the circle and the inline line show
-  the count.
+  the count. *(Changed on 2026-12-16: the amendment of that date.)*
 - Lock Screen widgets do not follow Dynamic Type (Phase 0), so the fixed sizes lose
   nothing to a reader's text size, and gain nothing either.
 
@@ -258,6 +258,20 @@ amendment merged (#187), so 1.6's inline line still reads "Recorded as no alcoho
 shipped widget extension holds that string) while its card reads "No alcohol today". The
 match ships with 1.7, by the owner's decision of 2026-12-13 (CLAUDE.md, the bullet "1.6 is live,
 and three changes go to 1.7…").
+
+## Amendment, 2026-12-16 — the gallery says what every shape shows
+
+**Why.** A status check found the gallery's description promising what two of the three
+shapes cannot do: "log a drink in one tap" is the rectangle's alone. The owner chose the
+wording from three: *"See how many drinks you've logged today."*
+
+**What changed.** `LockScreenCounter`'s `.description` only. The Home Screen widget keeps
+"See today's count and log a drink in one tap.", which is true of both its families, and
+the watch complication, which reads the same key, is unchanged. The widget catalog gains
+the one key (40 → 41). No pixel on any Lock Screen changes; the text shows in the gallery.
+
+**Not changed, and the owner's:** the watch face's gallery has the same mismatch, its
+circle, corner and inline families showing the count with no ＋.
 
 ## How to reopen
 

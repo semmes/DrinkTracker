@@ -567,6 +567,11 @@ app's pin moved to it. The same day the owner picked D on the Trends chart canva
 "Country" for "Standard drink size", and "Export log as CSV" with no footnote; four lines
 whose new wording changed what they said went back to the owner first (the bullet "The
 Settings copy edits…", #218).**
+**That night the small fixes the owner asked for landed: the Home Screen widget's timeline
+lines collapse repeats, the Lock Screen widget's gallery says "See how many drinks you've
+logged today.", Xcode's watch scheme rewrite is committed, two stale records say what
+merged, and the main checkout's `contract/` is on 3.2.1 again (the bullet "Small fixes, and
+the Lock Screen's gallery text…", #219).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7234,3 +7239,34 @@ Open items for v1.2:
   - **Tooling:** a worktree made with `git worktree add` outside the sandbox stays read-only
     to sandboxed git (`index.lock`: "Operation not permitted"), so its git steps run with the
     sandbox off.
+- **Small fixes, and the Lock Screen's gallery text (2026-12-16; #219, ADR-0061's
+  amendment).** A status check that night listed small things, and the owner asked for them
+  fixed:
+  - **The Home Screen widget's timeline lines collapse repeats**, as the Lock Screen's and
+    the control's already did (`Diagnostics.appendTimelineCollapsingRepeats`): one reload
+    wrote four identical `widget: read N` lines, which pushed a tap's `intent:` lines out of
+    Settings' twenty-line timeline (the Lock Screen's Phase 2 had found it). A source-scan
+    test in `WidgetIntentTests` holds the widget extension and the Lock Screen's provider to
+    the collapsing writer.
+  - **The Lock Screen widget's gallery says "See how many drinks you've logged today."**,
+    the owner's pick of three: one text serves its three shapes, and only the rectangle has
+    ＋ and −. The Home Screen widget keeps "See today's count and log a drink in one tap.",
+    and so does the watch complication, whose circle, corner and inline families have no ＋
+    either; whether it follows is the owner's call. Widget catalog 40 → 41.
+  - **Xcode 27.2's rewrite of the watch scheme** (two `BlueprintName` lines gone from its
+    runnables) is committed as Xcode wrote it.
+  - **Two stale records**: the spending plan's status and the 1.8 spec still said Phase 3
+    was on a draft PR. It merged as 715525a, and the release text as 8ff4624 (#206).
+  - **The main checkout's `contract/` had been stuck at v1.9.0 (f8c0fd1) since September**:
+    a zero-byte `index.lock` dated 2026-09-19 in `.git/modules/contract`, held by no process,
+    made every `git submodule update` fail, so the domain tests there read a contract with
+    no spending cases. Removed, and the submodule is on 929500f (3.2.1). A worktree inits its
+    own submodule, which is why no session saw it. When `M contract` shows in the main
+    checkout's status, look for that lock first.
+  - **Kept out of the repo, by the owner's rule that creative assets stay local:** the owner
+    reported the App Store header and search art uploaded, the dark pair; the local README in
+    `Claude outputs/app-store-creative-1.7/` says so.
+  - **Verified:** the CI-form generic build (128 warning lines, as main's, none in the
+    changed files); 161 integration tests on an iPhone 17 Pro simulator on iOS 27.2,
+    nothing slow at 25ms. **Not verified:** the collapsed lines and the gallery text on a
+    device.

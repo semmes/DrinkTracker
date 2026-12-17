@@ -39,7 +39,9 @@ struct LockScreenCounter: Widget {
       CounterComplicationView(entry: entry, metrics: .lockScreen)
     }
     .configurationDisplayName("Tallyist")
-    .description("See today's count and log a drink in one tap.")
+    // One text for all three shapes, and only the rectangle has ＋ and −, so it
+    // promises only what every shape shows (the owner's choice, 2026-12-16).
+    .description("See how many drinks you've logged today.")
     .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }
