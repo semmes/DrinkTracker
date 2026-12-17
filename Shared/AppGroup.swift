@@ -173,8 +173,10 @@ enum Diagnostics {
   /// `appendTimeline`, except that a line which only repeats a recent one —
   /// the same event from the same process in the same minute, among the last
   /// eight — is not written again (`Breadcrumb.repeatsRecent`). For writers
-  /// that fire in bursts: one Lock Screen reload wrote four to eight identical
-  /// read lines in a second.
+  /// that fire in bursts, every widget timeline build among them: one Lock
+  /// Screen reload wrote four to eight identical read lines in a second, and
+  /// one Home Screen widget reload four (`WidgetIntentTests` holds the widget
+  /// extension to this writer).
   static func appendTimelineCollapsingRepeats(_ event: String) {
     let line = Breadcrumb.stamped(event, process: processLabel, at: .now)
     let lines = AppGroup.defaults.stringArray(forKey: timelineKey) ?? []

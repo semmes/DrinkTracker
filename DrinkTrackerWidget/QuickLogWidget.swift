@@ -128,7 +128,7 @@ struct QuickLogProvider: TimelineProvider {
     do {
       opened = try SharedModelContainer.open()
     } catch {
-      Diagnostics.appendTimeline("widget: store did not open — \(error)")
+      Diagnostics.appendTimelineCollapsingRepeats("widget: store did not open — \(error)")
       return .unavailable(at: now, region: region)
     }
 
@@ -136,13 +136,16 @@ struct QuickLogProvider: TimelineProvider {
       let repository = DrinkRepository(context: ModelContext(opened.container))
       let todays = try repository.drinksOrThrow(on: now)
       let total = todays.reduce(0) { $0 + $1.standardDrinks(in: region) }
-      Diagnostics.appendTimeline("widget: read \(todays.count) · \(opened.mode)")
+      // Collapsed, as the Lock Screen's and the control's lines are: one reload
+      // builds the timeline about four times in a second, and four identical
+      // lines pushed a tap's intent lines out of the twenty-line timeline.
+      Diagnostics.appendTimelineCollapsingRepeats("widget: read \(todays.count) · \(opened.mode)")
       return QuickLogEntry(
         date: now, drinkCount: todays.count, total: total, region: region,
         canRemove: LoggedDrink.removableNewest(in: todays, on: now) != nil
       )
     } catch {
-      Diagnostics.appendTimeline("widget: read failed — \(error)")
+      Diagnostics.appendTimelineCollapsingRepeats("widget: read failed — \(error)")
       return .unavailable(at: now, region: region)
     }
   }

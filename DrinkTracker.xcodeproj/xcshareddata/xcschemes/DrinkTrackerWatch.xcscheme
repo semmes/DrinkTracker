@@ -46,7 +46,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A8402E8A30578E8E00F34E9E"
             BuildableName = "DrinkTrackerWatch.app"
-            BlueprintName = "DrinkTrackerWatch"
             ReferencedContainer = "container:DrinkTracker.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -63,7 +62,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A8402E8A30578E8E00F34E9E"
             BuildableName = "DrinkTrackerWatch.app"
-            BlueprintName = "DrinkTrackerWatch"
             ReferencedContainer = "container:DrinkTracker.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

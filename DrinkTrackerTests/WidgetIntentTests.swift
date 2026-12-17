@@ -20,6 +20,9 @@ import Testing
 /// - **Every widget reload reaches the control** (ADR-0063's amendment): the
 ///   control keeps the count it last read until it is asked, so a write that
 ///   redraws the widgets must go through `CounterSurfaces`, which asks it too.
+/// - **A timeline build writes collapsed lines.** One reload builds a widget's
+///   timeline several times in a second, and a line written each time pushed a
+///   tap's intent lines out of Settings' twenty-line timeline.
 @Suite("Widget and control intents")
 struct WidgetIntentTests {
   private var repository: URL {
@@ -197,5 +200,27 @@ struct WidgetIntentTests {
       let source = try code(of: repository.appendingPathComponent(path))
       #expect(source.contains("CounterSurfaces.reloadControlIfStale("), "\(path) no longer asks the control after midnight")
     }
+  }
+
+  @Test("The widgets' timeline builds write collapsed lines")
+  func timelineBuildsCollapseRepeats() throws {
+    // Nothing in the widget extension, nor the Lock Screen's provider in
+    // `Shared/`, writes the timeline without collapsing repeats
+    // (`Diagnostics.appendTimelineCollapsingRepeats`).
+    let provider: URL = repository.appendingPathComponent("Shared/CounterProvider.swift")
+    let files: [URL] = try swiftFiles(in: "DrinkTrackerWidget") + [provider]
+    var plain: [String] = []
+    var collapsed = 0
+    for url in files {
+      let source = try code(of: url)
+      let writes: Int = source.components(separatedBy: "Diagnostics.appendTimeline").count - 1
+      let collapsing: Int = source.components(separatedBy: "Diagnostics.appendTimelineCollapsingRepeats(").count - 1
+      if writes > collapsing { plain.append(url.lastPathComponent) }
+      collapsed += collapsing
+    }
+    #expect(plain.isEmpty, "Writes the timeline without collapsing repeats: \(plain)")
+    // The scan found the writers: the Home Screen widget's three lines, the
+    // control's two and the Lock Screen's one.
+    #expect(collapsed == 6)
   }
 }
