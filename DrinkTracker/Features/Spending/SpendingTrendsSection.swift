@@ -503,7 +503,7 @@ private struct SpendingCurrencyBlock: View {
     .accessibilityValue(Text(verbatim: spokenBars))
     // Every drawn bar for VoiceOver's audio graph, which reads a long chart
     // one point at a time (Phase 3's review).
-    .accessibilityChartDescriptor(SpendingChartDescriptor(
+    .accessibilityChartDescriptor(BarChartDescriptor.spending(
       title: chartTitleString,
       points: bars.compactMap { bar in
         bar.total.map { (period: bar.start.formatted(spokenFormat), value: Self.double($0)) }
@@ -571,27 +571,58 @@ private struct SpendingCurrencyBlock: View {
   }
 }
 
-/// The spending chart for VoiceOver's audio graph: one point per drawn bar,
-/// its period and its sum, in the order the chart draws them. The Trends
-/// chart card reads it too while it draws spending (ADR-0069).
-struct SpendingChartDescriptor: AXChartDescriptorRepresentable {
+/// A bar chart for VoiceOver's audio graph: one point per drawn bar, its
+/// period and its value, in the order the chart draws them. The spending
+/// card's chart reads it, and the Trends chart card for whichever series it
+/// draws (ADR-0069).
+struct BarChartDescriptor: AXChartDescriptorRepresentable {
   let title: String
-  let points: [(period: String, value: Double)]
-  let currencyCode: String
+  /// The value axis's name: "Spent", or the region's unit.
+  let valueTitle: String
+  /// Each drawn bar's period and value, worked out only when VoiceOver asks for
+  /// the graph: a chart's body runs on every frame of a scrub, and Trends' can
+  /// hold 365 bars.
+  let points: () -> [(period: String, value: Double)]
+  /// A value as VoiceOver speaks it.
+  let describe: (Double) -> String
+
+  init(
+    title: String,
+    valueTitle: String,
+    points: @escaping @autoclosure () -> [(period: String, value: Double)],
+    describe: @escaping (Double) -> String
+  ) {
+    self.title = title
+    self.valueTitle = valueTitle
+    self.points = points
+    self.describe = describe
+  }
+
+  /// Spending's: each bar's sum in its currency.
+  static func spending(
+    title: String,
+    points: @escaping @autoclosure () -> [(period: String, value: Double)],
+    currencyCode: String
+  ) -> Self {
+    Self(title: title, valueTitle: String(localized: "Spent"), points: points()) { value in
+      SpendingAxis.label(value, currencyCode: currencyCode)
+    }
+  }
 
   func makeChartDescriptor() -> AXChartDescriptor {
+    let points = points()
     let top = max(points.map(\.value).max() ?? 0, 1)
-    let currencyCode = currencyCode
+    let describe = describe
     let periods = AXCategoricalDataAxisDescriptor(
       title: String(localized: "Period"),
       categoryOrder: points.map(\.period)
     )
     let amounts = AXNumericDataAxisDescriptor(
-      title: String(localized: "Spent"),
+      title: valueTitle,
       range: 0...top,
       gridlinePositions: []
     ) { value in
-      SpendingAxis.label(value, currencyCode: currencyCode)
+      describe(value)
     }
     let series = AXDataSeriesDescriptor(
       name: title,

@@ -1,3 +1,4 @@
+import Charts
 import DrinkTrackerCore
 import SwiftUI
 
@@ -109,16 +110,128 @@ enum TrendTileCaption {
   }
 }
 
-/// The bar still in progress: a light fill under a dashed outline, the key's
-/// swatch and the bar's own overlay (ADR-0028's amendment of 2026-12-16). A
-/// fill is a final total; an outline is a total that can still change.
+/// The bar still in progress: a light fill under a dashed outline (ADR-0028's
+/// amendment of 2026-12-16). A fill is a final total; an outline is a total
+/// that can still change. Stroked here for the key's swatch; on the chart the
+/// outline is drawn as marks to these same measures (`InProgressOutlineMarks`),
+/// so it moves with its bar.
 struct InProgressOutline: View {
   let color: Color
   var cornerRadius: CGFloat = 3
 
+  /// The fill under the outline, as a share of the bar's colour.
+  static let fillOpacity: Double = 0.18
+  static let lineWidth: CGFloat = 1.5
+  static let dash: CGFloat = 3
+  static let gap: CGFloat = 2
+
   var body: some View {
     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-      .strokeBorder(color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+      .strokeBorder(color, style: StrokeStyle(lineWidth: Self.lineWidth, dash: [Self.dash, Self.gap]))
+  }
+}
+
+/// The outline of the chart's bar in progress, as marks on the bar's own
+/// values: its two sides, then its top and bottom, each the bar less the bar
+/// again with those two edges moved in by the line's width, dashed along them,
+/// in the bar's colour.
+///
+/// Swift Charts strokes no mark, and an annotation over the bar is laid out at
+/// its own ideal size while the chart animates: on the owner's phone the
+/// outline shrank into a dashed circle whenever the tiles switched the chart
+/// (2026-12-17). Marks on the bar's values are moved with it, frame by frame,
+/// so the outline goes up and down with its bar.
+///
+/// Each pair of edges is drawn as a mask, the bar white and the bar moved in
+/// black over it, and the mask's brightness is where the colour shows: Swift
+/// Charts drew a cut-out's blend mode as plain black. The marks span the bar
+/// from its foot (`yStart`) to its top (`yEnd`), the form whose ends Swift
+/// Charts moves by points; a span is not stacked, so they lie over the bar.
+///
+/// The opacity is set on the composited pair, never as the chart's: Swift
+/// Charts applies a chart opacity to each mark inside a pair, which tinted the
+/// bar's inside. A change to it eases with `opacityAnimation`, the selection's.
+struct InProgressOutlineMarks: ChartContent {
+  let x: PlottableValue<Date>
+  let yStart: PlottableValue<Double>
+  let yEnd: PlottableValue<Double>
+  let color: Color
+  let cornerRadius: CGFloat
+  let opacity: Double
+  let opacityAnimation: Animation?
+
+  var body: some ChartContent {
+    InProgressOutlineEdges(x: x, yStart: yStart, yEnd: yEnd, cornerRadius: cornerRadius, isSides: true)
+      .compositingLayer { edges in
+        color
+          .mask { edges.luminanceToAlpha() }
+          .mask { InProgressDashes(axis: .vertical) }
+          .opacity(opacity)
+          .animation(opacityAnimation, value: opacity)
+      }
+    InProgressOutlineEdges(x: x, yStart: yStart, yEnd: yEnd, cornerRadius: cornerRadius, isSides: false)
+      .compositingLayer { edges in
+        color
+          .mask { edges.luminanceToAlpha() }
+          .mask { InProgressDashes(axis: .horizontal) }
+          .opacity(opacity)
+          .animation(opacityAnimation, value: opacity)
+      }
+  }
+}
+
+/// Two edges of the bar in progress at the line's width, as a mask: the bar in
+/// white, and over it in black the bar with those edges moved in. The white and
+/// the black are a mask's values, turned into opacity and never drawn; the
+/// colour on screen is the bar's ink.
+private struct InProgressOutlineEdges: ChartContent {
+  let x: PlottableValue<Date>
+  let yStart: PlottableValue<Double>
+  let yEnd: PlottableValue<Double>
+  let cornerRadius: CGFloat
+  /// The left and right edges, or the top and bottom.
+  let isSides: Bool
+
+  var body: some ChartContent {
+    let inset = InProgressOutline.lineWidth
+    BarMark(x: x, yStart: yStart, yEnd: yEnd)
+      .foregroundStyle(Color.white)
+      .cornerRadius(cornerRadius)
+    BarMark(x: x, yStart: yStart, yEnd: yEnd)
+      .foregroundStyle(Color.black)
+      .cornerRadius(max(cornerRadius - inset, 0))
+      .offset(
+        xStart: isSides ? inset : 0,
+        xEnd: isSides ? -inset : 0,
+        yStart: isSides ? 0 : inset,
+        yEnd: isSides ? 0 : -inset
+      )
+  }
+}
+
+/// The outline's dashes as a mask over the plot: `dash` points shown in every
+/// `dash + gap`, in rows for the sides (`.vertical`, dashes running down) or in
+/// columns for the top and bottom. Fixed to the plot, so the dashes hold still
+/// while a bar's edge moves past them.
+private struct InProgressDashes: View {
+  let axis: Axis
+
+  var body: some View {
+    Canvas { context, size in
+      let period = InProgressOutline.dash + InProgressOutline.gap
+      var dashes = Path()
+      switch axis {
+      case .vertical:
+        for y in stride(from: 0, to: size.height, by: period) {
+          dashes.addRect(CGRect(x: 0, y: y, width: size.width, height: InProgressOutline.dash))
+        }
+      case .horizontal:
+        for x in stride(from: 0, to: size.width, by: period) {
+          dashes.addRect(CGRect(x: x, y: 0, width: InProgressOutline.dash, height: size.height))
+        }
+      }
+      context.fill(dashes, with: .color(.black))
+    }
   }
 }
 
@@ -132,7 +245,7 @@ struct InProgressSwatch: View {
 
   var body: some View {
     ZStack {
-      RoundedRectangle(cornerRadius: 2, style: .continuous).fill(color.opacity(0.18))
+      RoundedRectangle(cornerRadius: 2, style: .continuous).fill(color.opacity(InProgressOutline.fillOpacity))
       InProgressOutline(color: color, cornerRadius: 2)
     }
     .frame(width: side, height: side)

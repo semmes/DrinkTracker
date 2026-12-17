@@ -43,7 +43,11 @@ struct TrendsView: View {
   /// option D): standard drinks or spending, picked by the tiles over it.
   /// View state, never stored, and it lasts the visit as the grain does; with
   /// spending off the chart is the drinks' and the card the one that shipped.
+  /// The tile picked: its ring and the bars' colour follow it at once.
   @State private var chosenSeries: TrendSeries = .drinks
+  /// The series the chart has drawn: its bars' heights, its axis, its key.
+  /// It follows `chosenSeries` an update later, eased (`pick`).
+  @State private var drawnSeries: TrendSeries = .drinks
   /// The reader's spending, for the tile and the chart (ADR-0069). The
   /// spending card below the chart keeps its own query.
   @Query private var spendingEntries: [SpendingEntry]
@@ -224,6 +228,7 @@ struct TrendsView: View {
           askedPairingMetrics = []
           // The tile picked lasts the visit too (ADR-0069).
           chosenSeries = .drinks
+          drawnSeries = .drinks
           // A visit, as for the pairing's ask: the grain the reader chose
           // lasts while they stay on Trends, and the next visit opens on the
           // range's own bars (ADR-0059, the owner's "Reset each visit"). A
@@ -422,8 +427,12 @@ struct TrendsView: View {
   /// (ADR-0069); with it off the card is the one that shipped.
   private var showsTiles: Bool { settings.tracksSpending }
 
-  /// What the chart draws: the tile picked, or standard drinks with spending off.
-  private var series: TrendSeries { showsTiles ? chosenSeries : .drinks }
+  /// What the chart draws: the tile picked, or standard drinks with spending
+  /// off. A switch reaches it an update after `pickedSeries` (`pick`).
+  private var series: TrendSeries { showsTiles ? drawnSeries : .drinks }
+
+  /// The tile picked, which the tiles' rings and the bars' colour follow.
+  private var pickedSeries: TrendSeries { showsTiles ? chosenSeries : .drinks }
 
   // MARK: - Apple Health pairing (ADR-0050)
 
@@ -896,90 +905,68 @@ struct TrendsView: View {
     // (`Color.chartAxisInk`).
     let axisInk = Color.chartAxisInk(colorScheme, contrast: colorSchemeContrast)
 
-    // The bar still in progress is outlined over a light fill, every other
-    // bar filled: a fill is a final total (the owner, 2026-12-16; ADR-0028's
-    // amendment). The one being read is drawn solid, in progress or not.
-    func isOutlined(_ start: Date) -> Bool {
-      start == snapshot.inProgressStart && selectedStart != start
-    }
+    // Drinks in the accent; spending, one currency's bars, the tile's
+    // (ADR-0067), in a neutral ink: money never gets a colour (ADR-0066). The
+    // colour is the tile picked's, ahead of the heights (`pick`).
+    let ink: Color = pickedSeries == .spending ? .secondaryInk : .accentColor
+    let solid = pickedSeries == .spending ? AnyShapeStyle(Color.secondaryInk) : AnyShapeStyle(Color.accentColor.gradient)
+    // A bar per day, or per calendar week or month — Quarter's and Year's own,
+    // or the reader's choice (ADR-0059). The trailing bar is the one still in
+    // progress, drawn in a slot of its own so it stays one mark whatever it
+    // shows: switching between the tiles then moves it up or down to its new
+    // height, its outline with it, where swapping it for another mark drew the
+    // outline shrinking into a circle (the owner's phone, 2026-12-17).
+    let bars = chartBars(snapshot)
+    let current = bars.last.flatMap { $0.start == snapshot.inProgressStart ? $0 : nil }
+    let finished = current == nil ? bars[...] : bars.dropLast()
 
     return Chart {
-      if series == .spending, let spending = snapshot.spending {
-        // One currency's bars, the tile's (ADR-0067), in a neutral ink: money
-        // never gets a colour (ADR-0066). A bar with nothing recorded is not
-        // drawn, and never as zero.
-        ForEach(spending.bars.filter { $0.total != nil }, id: \.start) { bar in
-          let value = Self.double(bar.total ?? 0)
-          if isOutlined(bar.start) {
-            BarMark(
-              x: .value("Period", bar.start, unit: grain.component),
-              y: .value("Spent", value)
-            )
-            .foregroundStyle(Color.secondaryInk.opacity(0.18))
-            .cornerRadius(barCornerRadius)
-            .opacity(isDimmed(bar.start) ? 0.35 : 1)
-            .annotation(position: .overlay, alignment: .center, spacing: 0) {
-              InProgressOutline(color: .secondaryInk, cornerRadius: barCornerRadius)
-            }
-          } else {
-            BarMark(
-              x: .value("Period", bar.start, unit: grain.component),
-              y: .value("Spent", value)
-            )
-            .foregroundStyle(Color.secondaryInk)
-            .cornerRadius(barCornerRadius)
-            .opacity(isDimmed(bar.start) ? 0.35 : 1)
-          }
-        }
-      } else if isBucketed {
-        // A bar per calendar week or month — Quarter's and Year's own, or the
-        // reader's choice (ADR-0059); the trailing bucket is the one still in
-        // progress, outlined.
-        ForEach(snapshot.buckets) { period in
-          if isOutlined(period.start) {
-            BarMark(
-              x: .value("Period", period.start, unit: grain.component),
-              y: .value(unitNounPlural, period.standardDrinks)
-            )
-            .foregroundStyle(Color.accentColor.opacity(0.18))
-            .cornerRadius(barCornerRadius)
-            .opacity(isDimmed(period.start) ? 0.35 : 1)
-            .annotation(position: .overlay, alignment: .center, spacing: 0) {
-              InProgressOutline(color: .accentColor, cornerRadius: barCornerRadius)
-            }
-          } else {
-            BarMark(
-              x: .value("Period", period.start, unit: grain.component),
-              y: .value(unitNounPlural, period.standardDrinks)
-            )
-            .foregroundStyle(Color.accentColor.gradient)
-            .cornerRadius(barCornerRadius)
-            .opacity(isDimmed(period.start) ? 0.35 : 1)
-          }
-        }
-      } else {
-        ForEach(snapshot.totals) { day in
-          if isOutlined(day.date) {
-            BarMark(
-              x: .value("Day", day.date, unit: .day),
-              y: .value(unitNounPlural, day.standardDrinks)
-            )
-            .foregroundStyle(Color.accentColor.opacity(0.18))
-            .cornerRadius(barCornerRadius)
-            .opacity(isDimmed(day.date) ? 0.35 : 1)
-            .annotation(position: .overlay, alignment: .center, spacing: 0) {
-              InProgressOutline(color: .accentColor, cornerRadius: barCornerRadius)
-            }
-          } else {
-            BarMark(
-              x: .value("Day", day.date, unit: .day),
-              y: .value(unitNounPlural, day.standardDrinks)
-            )
-            .foregroundStyle(Color.accentColor.gradient)
-            .cornerRadius(barCornerRadius)
-            .opacity(isDimmed(day.date) ? 0.35 : 1)
-          }
-        }
+      ForEach(finished, id: \.start) { bar in
+        BarMark(
+          x: .value("Period", bar.start, unit: grain.component),
+          y: .value(Self.barValueLabel, bar.value)
+        )
+        .foregroundStyle(solid)
+        .cornerRadius(barCornerRadius)
+        .opacity(isDimmed(bar.start) ? 0.35 : 1)
+      }
+
+      // The bar still in progress is outlined over a light fill, every other
+      // bar filled: a fill is a final total (the owner, 2026-12-16; ADR-0028's
+      // amendment). The one being read is drawn solid. Its light fill, its solid
+      // fill and its outline trade places by opacity, which Swift Charts
+      // animates, never by colour, which it changes only once an animation has
+      // ended. The outline is marks on the bar's own values, so it is wherever
+      // the bar is mid-animation (`InProgressOutlineMarks`); the marks lie over
+      // one another, unstacked.
+      if let current {
+        let isRead = selectedStart == current.start
+        let opacity = isDimmed(current.start) ? 0.35 : 1
+        BarMark(
+          x: .value("Period", current.start, unit: grain.component),
+          y: .value(Self.barValueLabel, current.value),
+          stacking: .unstacked
+        )
+        .foregroundStyle(ink.opacity(InProgressOutline.fillOpacity))
+        .cornerRadius(barCornerRadius)
+        .opacity(isRead ? 0 : opacity)
+        BarMark(
+          x: .value("Period", current.start, unit: grain.component),
+          y: .value(Self.barValueLabel, current.value),
+          stacking: .unstacked
+        )
+        .foregroundStyle(solid)
+        .cornerRadius(barCornerRadius)
+        .opacity(isRead ? 1 : 0)
+        InProgressOutlineMarks(
+          x: .value("Period", current.start, unit: grain.component),
+          yStart: .value(Self.barValueLabel, 0.0),
+          yEnd: .value(Self.barValueLabel, current.value),
+          color: ink,
+          cornerRadius: barCornerRadius,
+          opacity: isRead ? 0 : opacity,
+          opacityAnimation: .smooth(duration: 0.22)
+        )
       }
 
       // The line matches the bars' scale: per day over daily bars, the
@@ -1127,9 +1114,11 @@ struct TrendsView: View {
         }
       }
     }
-    // Spending's axis spans the range's bars, the empty ones too, so its bars
-    // stand where the drinks' bars for the same periods stand.
-    .modifier(XDomain(domain: series == .spending ? spendingDomain(snapshot) : nil))
+    // No modifier here may be added for one series alone: wrapping the chart
+    // in an `if` makes the switch between the tiles a different chart, which
+    // SwiftUI cross-fades with the old one instead of moving the bars. Both
+    // series draw a bar for every period, so the axis spans the range either
+    // way.
     .frame(height: GlassTokens.Layout.chartHeight)
     // A tick as the selection crosses a bar, as the calendar drag does.
     // At the range's own grain, whatever the bars are cut into (ADR-0059): a
@@ -1145,9 +1134,10 @@ struct TrendsView: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(series == .spending ? spendingChartLabel : Text(chartAccessibilityLabel))
     .accessibilityValue(series == .spending ? spokenSpendingSelection(snapshot) : spokenSelection(snapshot.selection))
-    // Every drawn spending bar for VoiceOver's audio graph, as the spending
-    // card's chart had before it moved here (Phase 3's review).
-    .modifier(SpendingAudioGraph(descriptor: series == .spending ? spendingDescriptor(snapshot) : nil))
+    // Every drawn bar for VoiceOver's audio graph, as the spending card's
+    // chart had before it moved here (Phase 3's review): the drinks' bars too,
+    // since the graph stays attached whatever the series.
+    .accessibilityChartDescriptor(audioGraph(snapshot, bars: bars))
     .accessibilityAdjustableAction { direction in step(direction) }
     .accessibilityAction(.escape) { clearSelection() }
     .accessibilityAction(named: Text("Clear selection")) { clearSelection() }
@@ -1339,6 +1329,10 @@ struct TrendsView: View {
       drinksTile(snapshot)
       spendingTile(snapshot, spending: spending)
     }
+    // The ring moves to the tile picked in its own short ease: the pick's
+    // first update carries no animation, so the bars change colour at once
+    // (`pick`).
+    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: chosenSeries)
   }
 
   /// The range's total and its span, or the bar read and its period. A day
@@ -1377,7 +1371,7 @@ struct TrendsView: View {
       title: unitTitle,
       value: figure,
       caption: Text(verbatim: caption),
-      isSelected: series == .drinks,
+      isSelected: pickedSeries == .drinks,
       spokenValue: Text(verbatim: spoken)
     ) { pick(.drinks) }
   }
@@ -1418,7 +1412,7 @@ struct TrendsView: View {
       title: Text("Spending"),
       value: figure,
       caption: Text(verbatim: caption),
-      isSelected: series == .spending,
+      isSelected: pickedSeries == .spending,
       spokenValue: Text(verbatim: spoken)
     ) { pick(.spending) }
   }
@@ -1441,9 +1435,27 @@ struct TrendsView: View {
       .formatted(.list(type: .and))
   }
 
+  /// The tile picked takes its ring and the bars their colour at once, then
+  /// the chart eases in and out of the other series, each bar moving up or
+  /// down to its new height, the outlined one with it (the owner's ask of
+  /// 2026-12-17). Swift Charts does not animate a mark's colour: inside the
+  /// move it kept the old one and changed it at the end, so the colour goes
+  /// first, in an update of its own, and the heights follow in the next.
+  /// Movement, so under Reduce Motion the chart switches at once, as it does
+  /// for the range picker.
   private func pick(_ picked: TrendSeries) {
     guard chosenSeries != picked else { return }
-    withAnimation(.smooth(duration: 0.25)) { chosenSeries = picked }
+    chosenSeries = picked
+    guard !reduceMotion else {
+      drawnSeries = picked
+      return
+    }
+    // A frame later, when the colour has been drawn. An animation's completion
+    // came half a second late or more, which read as the chart not answering.
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(20))
+      withAnimation(.easeInOut(duration: 0.35)) { drawnSeries = chosenSeries }
+    }
   }
 
   private func isToday(_ selection: PeriodDetail) -> Bool {
@@ -1577,14 +1589,6 @@ struct TrendsView: View {
     }
   }
 
-  /// Spending's x axis: the range's bars, empty ones included.
-  private func spendingDomain(_ snapshot: Snapshot) -> ClosedRange<Date>? {
-    guard let bars = snapshot.spending?.bars, let first = bars.first?.start, let last = bars.last?.start,
-      let end = calendar.date(byAdding: grain.component, value: 1, to: last)
-    else { return nil }
-    return first...end
-  }
-
   private var spendingChartLabel: Text {
     switch grain {
     case .day: Text("Spending by day")
@@ -1603,22 +1607,76 @@ struct TrendsView: View {
     return Text(verbatim: "\(title), \(spokenAmounts(periodAmounts(spending, at: selection.start)))")
   }
 
-  private func spendingDescriptor(_ snapshot: Snapshot) -> SpendingChartDescriptor? {
-    guard let spending = snapshot.spending, let code = spending.currencyCode else { return nil }
+  /// The chart's audio graph, whichever series it draws: every spending bar
+  /// with something recorded in the tile's currency, or every drinks bar.
+  /// With nothing recorded the spending graph has no points, as the chart has
+  /// no bars.
+  private func audioGraph(_ snapshot: Snapshot, bars: [ChartBar]) -> BarChartDescriptor {
     let format: Date.FormatStyle = grain == .month ? .dateTime.month(.wide) : .dateTime.month(.abbreviated).day()
+    if series == .spending, let spending = snapshot.spending {
+      let title: String
+      switch grain {
+      case .day: title = String(localized: "Spending by day")
+      case .week: title = String(localized: "Spending by week")
+      case .month: title = String(localized: "Spending by month")
+      }
+      let code = spending.currencyCode ?? Locale.current.currency?.identifier ?? "USD"
+      return .spending(
+        title: title,
+        points: spending.currencyCode == nil ? [] : spending.bars.compactMap { bar in
+          bar.total.map { (period: bar.start.formatted(format), value: Self.double($0)) }
+        },
+        currencyCode: code
+      )
+    }
     let title: String
     switch grain {
-    case .day: title = String(localized: "Spending by day")
-    case .week: title = String(localized: "Spending by week")
-    case .month: title = String(localized: "Spending by month")
+    case .day: title = String(localized: "\(unitNounPlural) per day")
+    case .week: title = String(localized: "\(unitNounPlural) per week")
+    case .month: title = String(localized: "\(unitNounPlural) per month")
     }
-    return SpendingChartDescriptor(
+    let valueTitle: String
+    switch settings.effectiveRegion {
+    case .unitedKingdom: valueTitle = String(localized: "Units")
+    case .unitedStates, .australia: valueTitle = String(localized: "Standard drinks")
+    }
+    return BarChartDescriptor(
       title: title,
-      points: spending.bars.compactMap { bar in
-        bar.total.map { (period: bar.start.formatted(format), value: Self.double($0)) }
-      },
-      currencyCode: code
-    )
+      valueTitle: valueTitle,
+      points: bars.map { (period: $0.start.formatted(format), value: $0.value) }
+    ) { value in
+      StandardDrink.formatted(value)
+    }
+  }
+
+  /// One bar of the chart, whichever series it draws: the period it covers
+  /// and its height.
+  private struct ChartBar {
+    let start: Date
+    let value: Double
+  }
+
+  /// The y value's name inside the chart. Never shown or spoken: the chart is
+  /// one VoiceOver element with its own label and audio graph. One name for
+  /// both series, so a switch between the tiles reads as the same bars moving.
+  private static let barValueLabel: String = "Value"
+
+  /// The bars the chart draws: one for every period of the range, in both
+  /// series, so switching between the tiles moves each bar up or down to its
+  /// new height rather than swapping one chart for another. A period with no
+  /// spending in the tile's currency gets a bar of no height, which draws
+  /// nothing: a bar with nothing recorded is still never drawn as zero
+  /// (ADR-0066), and the axis still spans the range, as the drinks' does.
+  private func chartBars(_ snapshot: Snapshot) -> [ChartBar] {
+    let periods: [ChartBar] = isBucketed
+      ? snapshot.buckets.map { ChartBar(start: $0.start, value: $0.standardDrinks) }
+      : snapshot.totals.map { ChartBar(start: $0.date, value: $0.standardDrinks) }
+    guard series == .spending, let spending = snapshot.spending else { return periods }
+    var totals: [Date: Decimal] = [:]
+    for bar in spending.bars {
+      if let total = bar.total { totals[bar.start] = total }
+    }
+    return periods.map { ChartBar(start: $0.start, value: totals[$0.start].map(Self.double) ?? 0) }
   }
 
   private static func double(_ value: Decimal) -> Double {
@@ -1735,33 +1793,6 @@ struct TrendsView: View {
 
   private var unitNounPlural: String {
     settings.effectiveRegion.unitNamePlural
-  }
-}
-
-/// The chart's x domain, set only where one is passed: spending's, whose
-/// empty bars are not drawn and would otherwise narrow the axis.
-private struct XDomain: ViewModifier {
-  let domain: ClosedRange<Date>?
-
-  func body(content: Content) -> some View {
-    if let domain {
-      content.chartXScale(domain: domain)
-    } else {
-      content
-    }
-  }
-}
-
-/// Spending's audio graph, on the chart while it draws spending.
-private struct SpendingAudioGraph: ViewModifier {
-  let descriptor: SpendingChartDescriptor?
-
-  func body(content: Content) -> some View {
-    if let descriptor {
-      content.accessibilityChartDescriptor(descriptor)
-    } else {
-      content
-    }
   }
 }
 
