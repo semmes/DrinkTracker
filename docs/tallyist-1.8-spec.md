@@ -43,15 +43,18 @@ Merged after the commit 1.7 (1) was archived from:
 | Settings: the owner's copy edits, "Country" for "Standard drink size" and "Export log as CSV" | #218; CLAUDE.md, the bullet "The Settings copy edits…" |
 | The Lock Screen widget's gallery text, and the Home Screen widget's timeline lines collapse repeats | #219; CLAUDE.md, the bullet "Small fixes, and the Lock Screen's gallery text…" |
 | The day sheet's spending rows swipe to Remove and Edit, with Undo, as Today's drink rows do | #221; CLAUDE.md, the bullet "The day sheet's spending rows swipe…"; the spending plan's Phase 3 note of 2026-12-17 |
+| The day sheet's own drinks swipe as Today's do, a Health import never | CLAUDE.md, the bullet "The day sheet's drink rows swipe too…"; ADR-0013's amendment of 2026-12-17 |
 
 The first changes no figure a reader can reach before the next era change. The calendar
 fix changes what a reader on the Japanese calendar sees (the right months, and the year by
 its era's name), and the Settings change adds one button; either fits a generic line in
 What's New. #199, #200, #212 and #217 change nothing a reader sees, and #213 is the website's.
 #216 changes a spending surface, which no released build has, so What's New for spending
-covers it, and so does the day sheet's swipe. #219's gallery text is shown only in the Lock Screen's widget gallery, and its timeline
+covers it, and so does the day sheet's spending swipe (#221). #219's gallery text is shown only in the Lock Screen's widget gallery, and its timeline
 lines only in Diagnostics; neither needs a line.
 #218 rewords Settings' footnotes and two of its labels, which a generic line covers too.
+The day sheet's drink swipe adds a gesture to a screen 1.7 already has, beside the ways it
+already had to remove a drink, so a generic line covers it as well.
 
 ## Feature A: spending
 

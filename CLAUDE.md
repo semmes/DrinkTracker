@@ -586,6 +586,9 @@ with Undo and leading "Edit", after the owner found an entry opened from "Spent 
 be removed only through its own sheet; on iOS 27 through `swipeActionsContainer()`, and
 VoiceOver gets the two as actions on every version (the bullet "The day sheet's spending
 rows swipe…", #221).**
+**The same evening, at the owner's word, the day sheet's own drinks took Today's swipes
+too, "Remove" through the presenter's chain and "Edit" or "Add details", a Health import
+never (the bullet "The day sheet's drink rows swipe too…", ADR-0013's amendment).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7390,7 +7393,8 @@ Open items for v1.2:
     themselves; on iOS 27 the swipes give VoiceOver the same two, so never both. A removal
     or an Undo that writes nothing now says so on the Diagnostics timeline ("spending
     removal not written: …"), as a drink's does. No string, catalog, schema, setting or
-    project-file change. The day sheet's drink rows are untouched and still do not swipe.
+    project-file change. The day sheet's drink rows were untouched here; they followed
+    the same day (the next bullet).
   - **Verified** on two throwaway iPhone 17 Pro simulators, iOS 27.2 and 26.5, entries
     logged through the app and read back with `sqlite3`: from "Spent today", a swipe that
     showed Remove and a tap, and a full swipe, each removed the entry with "Removed $10 ·
@@ -7421,8 +7425,9 @@ Open items for v1.2:
     reads "Remove", and an icon-only label at those sizes is the one lever, the owner's
     call.
   - **Left alone:** the day sheet's drink rows, which never swiped (the same container
-    would let them, a change to drinks this one excluded), and Trends' "Not tagged" list,
-    which opens entries to tag them and has no removal by design.
+    would let them, a change to drinks this one excluded; the owner asked for it the
+    same day, the next bullet), and Trends' "Not tagged" list, which opens entries to
+    tag them and has no removal by design.
   - **Tooling:** (a) a probe copy that walks the window's accessibility elements and
     prints each one's `accessibilityCustomActions` shows what VoiceOver would offer without
     VoiceOver, after one `inspect` from the simulator tool; calling an action's
@@ -7432,3 +7437,51 @@ Open items for v1.2:
     and the Undo tap, or find the bar with `inspect`. (c) To make a read fail in a live
     simulator store, checkpoint it first (`PRAGMA wal_checkpoint(TRUNCATE)`, sandbox off)
     and then zero the main file in place, so no page can come from the WAL.
+- **The day sheet's drink rows swipe too (2026-12-17; ADR-0013's amendment).** Asked
+  whether the day sheet's drinks should swipe like its spending, the owner answered
+  *"Yes, add it"*. The sheet was Today for another day (ADR-0013) everywhere but its rows,
+  where a drink came off only by minus, which takes the newest, or through its own sheet.
+  - **What changed:** the app's own drinks in the day sheet take Today's swipes in Today's
+    words: trailing "Remove" (destructive, the trash, a full swipe removes), and leading
+    "Edit", or "Add details" for an untyped drink, opening what the tap opens. The
+    removal is the presenter's: `DayLogSheet` takes `onRemoveDrink`, and Today and the
+    calendar each pass `removeDrink`, which removes that drink through
+    `DeletionCoordinator` behind their counter's chain, as the sheet's minus is. Its
+    Undo is the sheet's bar, then the presenter's once the sheet closes. The rows' stack
+    takes `.id(deletion.failedRemovals)`. A Health import never swipes, as it has no tap
+    there (ADR-0014); the sheet still offers no adoption. Where rows outside a List cannot
+    swipe, the rows offer VoiceOver "Remove" and "Edit" or "Add details" themselves.
+    Today's own list is unchanged.
+  - **Verified** on two throwaway iPhone 17 Pro simulators (iOS 27.2 and 26.5), over a
+    day seeded with `sqlite3` with a beer, an untyped standard drink and an adoptable
+    import:
+    - from "Spent today", the beer removed by a swipe and a tap, and by a full swipe,
+      with "Removed beer · Undo" in the sheet and on Today after it closed, each Undo
+      putting it back;
+    - "Add details" opened the standard drink's sheet, and "Edit" showed on the beer;
+    - the calendar's sheet removed the standard drink and undid it;
+    - the import did not swipe;
+    - a swipe on a store zeroed in place kept the beer, offered no Undo and wrote "app
+      removal not written: … Code=259";
+    - VoiceOver's actions, read off a probe copy: "Edit, Remove" and "Add details,
+      Remove", from the swipes on 27.2 and from the row on 26.5, and "Remove" invoked
+      through each removed and offered Undo;
+    - at rest, Today is pixel-identical to #221's build, and so is the sheet but for its
+      glass controls and the beer's glyph, drawn one device pixel higher with its row's
+      swipes on every launch.
+
+    168 integration tests pass (7 in `RowSwipeTests`). Both CI-form builds pass, as
+    written and with the container compiled out, with 128 warning lines each, none in
+    the changed files.
+  - **Tests:** `RowSwipeTests` now lets a view mark its own scroll view (the day sheet
+    does) or be placed only in marked ones. It requires every view whose rows swipe
+    outside a List to offer VoiceOver each swiped action where it cannot swipe. It also
+    checks the day sheet's drink swipes, no swipe on an import, and `removeDrink` chained
+    in both presenters. Eight mutations each failed the test they should.
+  - **Not verified:** VoiceOver itself, hardware, iPad.
+  - **Tooling:** a probe that acts on the first matching label hits Today's own row
+    first, since the sheet's rows repeat Today's labels. Anchor it on an element inside
+    the sheet that comes before its rows in the tree, such as the counter ("Drinks on
+    this day"). The sheet's title is a navigation bar label that comes after them. A
+    seeded drink needs a region: `regionRawValue` is not optional, and a row without one
+    never appears.
