@@ -82,8 +82,47 @@ struct SpendingDaySection: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            // The swipes Today's drink rows and History's spending rows have,
+            // in their words (the owner, 2026-12-17: an entry opened from
+            // "Spent today" could be removed only through its own sheet). They
+            // swipe here because the day sheet's scroll view is their container
+            // (`rowSwipesContainer`); the removal's Undo is the bar below.
+            .swipeActions(edge: .trailing) {
+              Button(role: .destructive) {
+                removal.remove(record.id, using: repository)
+              } label: {
+                Label("Remove", systemImage: "trash")
+              }
+            }
+            .swipeActions(edge: .leading) {
+              Button {
+                request = .edit(record)
+              } label: {
+                Label("Edit", systemImage: "pencil")
+              }
+              .tint(.accentColor)
+            }
+            // VoiceOver reads the swipes as the row's actions, "Edit" then
+            // "Remove", as it reads a drink row's (iOS 27.2 simulator,
+            // 2026-12-17). Where rows outside a List cannot swipe (`RowSwipes`)
+            // it has nothing to read, so the row offers the same two itself;
+            // never both, or VoiceOver would list each twice. Written in the
+            // reverse of the order VoiceOver gives them, which on the iOS 26.5
+            // simulator is last written first.
+            .accessibilityActions {
+              if !RowSwipes.workOutsideLists {
+                Button("Remove") {
+                  removal.remove(record.id, using: repository)
+                }
+                Button("Edit") {
+                  request = .edit(record)
+                }
+              }
+            }
           }
         }
+        // Rebuilt from the data after a removal that wrote nothing, whose swipe
+        // had already slid its row away (`DeletionCoordinator.failedRemovals`).
         .id(removal.failedRemovals)
 
         if let date {

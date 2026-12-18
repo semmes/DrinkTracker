@@ -361,6 +361,9 @@ final class SpendingRemoval {
       recentlyRemoved = removed
       startExpiry()
     } catch {
+      // As a drink's removal that wrote nothing: the timeline says why
+      // (`DrinkStore.delete`), and the list is rebuilt with the entry in it.
+      Diagnostics.appendTimeline("spending removal not written: \(error)")
       failedRemovals += 1
     }
   }
@@ -374,7 +377,9 @@ final class SpendingRemoval {
       try repository.saveSpendingOrThrow(
         removed.record, recordedAt: removed.recordedAt, unknownPlace: removed.unknownPlace)
     } catch {
-      // Nothing was written: offer it again rather than drop it.
+      // Nothing was written: offer it again rather than drop it, and say why,
+      // as a drink's Undo does through `DrinkStore.save`.
+      Diagnostics.appendTimeline("spending Undo not written: \(error)")
       recentlyRemoved = removed
       startExpiry()
     }
