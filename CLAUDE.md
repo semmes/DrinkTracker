@@ -572,6 +572,11 @@ lines collapse repeats, the Lock Screen widget's gallery says "See how many drin
 logged today.", Xcode's watch scheme rewrite is committed, two stale records say what
 merged, and the main checkout's `contract/` is on 3.2.1 again (the bullet "Small fixes, and
 the Lock Screen's gallery text…", #219).**
+**On 2026-12-17 the day sheet's spending rows took the drink rows' swipes, trailing "Remove"
+with Undo and leading "Edit", after the owner found an entry opened from "Spent today" could
+be removed only through its own sheet; on iOS 27 through `swipeActionsContainer()`, and
+VoiceOver gets the two as actions on every version (the bullet "The day sheet's spending
+rows swipe…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7270,3 +7275,57 @@ Open items for v1.2:
     changed files); 161 integration tests on an iPhone 17 Pro simulator on iOS 27.2,
     nothing slow at 25ms. **Not verified:** the collapsed lines and the gallery text on a
     device.
+- **The day sheet's spending rows swipe (2026-12-17; the spending plan's Phase 3 note of
+  that date).** The owner, after logging spending on their phone: *"when logging spending,
+  you can't swipe to delete an entry the same way you can swipe to delete a drink. I had to
+  go into the sheet and delete it manually."* Today lists no spending rows of its own:
+  "Spent today" opens the day sheet, a scroll view, where a row's `swipeActions` do nothing
+  before iOS 27, so an entry came off only through its own sheet's Remove. History's
+  spending rows already swiped.
+  - **What changed:** the day sheet's spending rows take History's swipes in the drink
+    rows' words, trailing "Remove" (destructive, the trash, a full swipe removes) through the
+    existing `SpendingRemoval`, so the Undo is the one the sheet, then Today or the
+    calendar, already showed; and leading "Edit", the pencil. A tap still opens the entry.
+    The scroll view takes `rowSwipesContainer()` (`DesignSystem/RowSwipes.swift`), iOS 27's
+    `swipeActionsContainer()`, behind `#if compiler(>=6.4)`, because CI's runner still
+    builds with Xcode 26.6 (its run on `main` that morning). The calendar's day sheet is
+    the same view, so it swipes too. Where rows outside a List cannot swipe (iOS 26, or a
+    build without the Xcode 27 SDK), the rows offer VoiceOver "Edit" and "Remove"
+    themselves; on iOS 27 the swipes give VoiceOver the same two, so never both. A removal
+    or an Undo that writes nothing now says so on the Diagnostics timeline ("spending
+    removal not written: …"), as a drink's does. No string, catalog, schema, setting or
+    project-file change. The day sheet's drink rows are untouched and still do not swipe.
+  - **Verified** on two throwaway iPhone 17 Pro simulators, iOS 27.2 and 26.5, entries
+    logged through the app and read back with `sqlite3`: from "Spent today", a swipe that
+    showed Remove and a tap, and a full swipe, each removed the entry with "Removed $10 ·
+    Undo" under the section; Undo there, and Undo on Today's bar after the sheet closed,
+    each put it back with its place and day; the leading swipe opened "Edit spending"; the
+    calendar's day sheet the same. With the store zeroed in place under the open app, a
+    swipe kept both rows, offered no Undo and wrote "spending removal not written: …
+    Code=259", as a drink's swipe on Today did ("app removal not written: … Code=259"); the
+    store was put back and the app relaunched. VoiceOver's actions, read off a probe copy:
+    "Edit", "Remove" on the spending rows on both versions, once each, and invoking "Remove"
+    removed and offered Undo on both. On iOS 26.5 a sideways drag opens the entry, on
+    `main`'s build as on this one. At rest Today is pixel-identical to `main`'s build and so
+    are the day sheet's rows; its glass controls (Done, −, ＋) differ by as much as `main`
+    differs from itself across two launches. 166 integration tests (five new), nothing new
+    slow at 25ms; the build has no warning in the changed files.
+  - **Tests:** `RowSwipeTests` (tier 2, a source scan): every swipe in the app says
+    "Remove" with the trash or "Edit"/"Add details", every file whose rows remove by
+    swiping keys a list on `failedRemovals`, every view whose rows swipe outside a List is
+    placed only in a marked scroll view, and the day sheet's swipes and VoiceOver fallback.
+    Seven mutations each failed the test they should; relabelling only the "Edit" half of
+    Today's drink row passed until the vocabulary check read every label in a swipe.
+  - **Not verified:** VoiceOver itself, hardware, iPad, the Duo's split page.
+  - **Left alone:** the day sheet's drink rows, which never swiped (the same container
+    would let them, a change to drinks this one excluded), and Trends' "Not tagged" list,
+    which opens entries to tag them and has no removal by design.
+  - **Tooling:** (a) a probe copy that walks the window's accessibility elements and
+    prints each one's `accessibilityCustomActions` shows what VoiceOver would offer without
+    VoiceOver, after one `inspect` from the simulator tool; calling an action's
+    `actionHandler` runs it. On iOS 26.5 it shows none for `List` rows, whose swipe
+    actions UIKit's cells hold, so there it proves only actions a view adds itself. (b) The
+    10-second Undo window is shorter than a screenshot, a look and a tap: chain the swipe
+    and the Undo tap, or find the bar with `inspect`. (c) To make a read fail in a live
+    simulator store, checkpoint it first (`PRAGMA wal_checkpoint(TRUNCATE)`, sandbox off)
+    and then zero the main file in place, so no page can come from the WAL.
