@@ -596,6 +596,11 @@ the drinks tile reads "Units" in the UK (`docs/app-store-listing.md`, the copy r
 2026-12-17). Left before 1.8 is archived, all the owner's: pull the main checkout, archive
 with Xcode 27.1 or later (the 1.8 spec's archive rule, which now names the day sheet's
 swipes too), and the TestFlight pass on Production.**
+**That night the owner submitted 1.8 for review as build 1.8 (2), archived from the main
+checkout at 878d32c. A 1.8 (1) uploaded first came from an old worktree Xcode still had
+open, without the day sheet's swipes; it is not the submitted build, and 31 merged
+worktrees were removed so Xcode cannot reopen one (the bullet "1.8 is submitted for
+review…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7492,3 +7497,46 @@ Open items for v1.2:
     this day"). The sheet's title is a navigation bar label that comes after them. A
     seeded drink needs a region: `regionRawValue` is not optional, and a row without one
     never appears.
+- **1.8 is submitted for review (2026-12-17).** The owner: *"1.8 is submitted for review"*,
+  and, asked which build the version page shows, *"Build 2"*.
+  - **The submitted build** is 1.8 (2): archived at 22:08 EST with Xcode 27.2 (27B52) and
+    the iOS 27.2 SDK from the main checkout, which had pulled #223's merge (878d32c) at
+    21:51 (`.git/logs/HEAD`); #223 changed only records, so the code is cfa08e1's.
+    Uploaded at 22:11. The archive itself says 1.8 (1): its `Info.plist` records the
+    upload with `"uploadedBuildNumber" => "2"`, because Xcode's distribution renumbers a
+    build whose number App Store Connect already has.
+  - **Checked in that archive:** all four dSYMs (app, watch app, both extensions) name
+    sources under `~/DrinkTracker` only, and `RowSwipes.swift`, `TrendTiles.swift` and
+    `SpendingDaySection.swift` are among them.
+  - **App Store Connect also holds 1.8 (1), not submitted.** The owner's first archive,
+    at 21:52, was built from `.claude/worktrees/trends-d` (3cb9c08, #220's branch tip),
+    still open in Xcode from the Trends D phone test: every one of its source paths is
+    there, and it has no `RowSwipes.swift`. Against `main` it lacks #221 and #222 and
+    nothing else. It was validated at 21:53 and uploaded at 21:55. A check made between
+    those two read its `Info.plist` and reported it not uploaded, which was wrong a
+    minute later; read the archive again right before saying it has not gone up. Expire
+    1.8 (1) in TestFlight so no tester installs it.
+  - **So nothing like it happens again:** at the owner's word, 31 merged worktrees were
+    removed (`git worktree remove --force`, needed for a worktree with the `contract`
+    submodule), about 2.8 GB, `~/DrinkTracker-watch` among them. Before removal each was
+    checked: none held work that was not on `main` (three carried Xcode's watch scheme
+    rewrite, already committed in #219; `~/DrinkTracker-watch` carried Xcode's re-save of
+    the project and Info.plist from 2026-09-18, and an untracked copy byte-identical to
+    `docs/design/watch/circular-complication-handoff.md`). Two critique notes that
+    existed only in one worktree were copied to the main checkout's `.impeccable/critique/`.
+    Kept: `beautiful-bouman-ecaf9f` and `beautiful-hypatia-35d569`, the folders of two
+    idle, unarchived sessions (Lock Screen Phases 2 and 3); archiving those sessions
+    would remove them. **Before the owner uploads an archive, read its dSYM's source
+    paths**: one root, the main checkout, is the pass.
+  - **Also that night:** PR #223 corrected the reviewer notes (the calendar cards show the
+    total per currency only; the export row is "Export log as CSV") and What's New's tile
+    sentence, and the light iPhone screenshots were retaken with Track spending on, kept
+    local in `Claude outputs/1.8-screenshots/` (its README). Whether the corrected text
+    and those screenshots went into the submission was not reported.
+  - **What follows:** a fix 1.8 needs is cut from 878d32c, not from `main`. When 1.8 is
+    approved: record the release date and What's New from the store, make the support
+    page's two edits (the listing's "For 1.8 specifically"), and 1.9 opens by bumping
+    `MARKETING_VERSION` in its first change.
+  - **Tooling:** an archive's `Info.plist` `Distributions` entries carry
+    `uploadedBuildNumber`, the number App Store Connect actually received, which can
+    differ from the archive's own `CFBundleVersion`.
