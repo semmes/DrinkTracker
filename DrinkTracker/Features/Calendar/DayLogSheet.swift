@@ -42,6 +42,9 @@ struct DayLogSheet: View {
   /// drink for ＋ to follow (ADR-0023 revision) — records one, dated this day.
   var onAddStandardDrink: () -> Void
   var onRemoveMostRecent: () -> Void
+  /// A drink's swipe: removes that drink, by the same path as minus, so the
+  /// presenter chains it with the counter and the undo bar appears.
+  var onRemoveDrink: (LoggedDrink) -> Void
   var onUndoDelete: () -> Void
   var onMarkAlcoholFree: () -> Void
   var onClearAlcoholFree: () -> Void
@@ -81,9 +84,8 @@ struct DayLogSheet: View {
           .screenMargin()
           .padding(.vertical, GlassTokens.Spacing.section)
         }
-        // The spending rows' swipes (`SpendingDaySection`), which outside a
+        // The rows' swipes, the drinks' and the spending's, which outside a
         // List take effect only in a scroll view marked as their container.
-        // The drink rows above carry none, so they are as they were.
         .rowSwipesContainer()
         .onAppear {
           if opensAtSpending, settings.tracksSpending {
@@ -245,7 +247,8 @@ struct DayLogSheet: View {
         ForEach(existingDrinks) { drink in
           // Imported Health entries are read-only (ADR-0014); only the app's
           // own entries open the editor. No chevron and no button trait on
-          // a row nothing opens.
+          // a row nothing opens, and no swipe: removing one would reach
+          // `health.deleteSample` on another app's sample.
           if drink.isImportedFromHealth {
             TodayDrinkRow(drink: drink, region: settings.effectiveRegion, isTappable: false)
           } else {
@@ -256,9 +259,55 @@ struct DayLogSheet: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            // Today's swipes, in Today's words (the owner, 2026-12-17, once the
+            // spending rows below swiped): they swipe here because this sheet's
+            // scroll view is their container (`rowSwipesContainer`), and the
+            // removal's Undo is the bar at the bottom of the sheet.
+            .swipeActions(edge: .trailing) {
+              Button(role: .destructive) {
+                onRemoveDrink(drink)
+              } label: {
+                Label("Remove", systemImage: "trash")
+              }
+            }
+            .swipeActions(edge: .leading) {
+              Button {
+                onEditDrink(drink)
+              } label: {
+                // Adoption's word for a drink with nothing recorded to
+                // correct, as on Today (ADR-0016, ADR-0023).
+                drink.isTypeUnspecified
+                  ? Label("Add details", systemImage: "square.and.pencil")
+                  : Label("Edit", systemImage: "pencil")
+              }
+              .tint(.accentColor)
+            }
+            // VoiceOver reads the swipes as the row's actions. Where rows
+            // outside a List cannot swipe (`RowSwipes`) the row offers the same
+            // two itself, never both; written in the reverse of the order
+            // VoiceOver gives them (`SpendingDaySection` has why).
+            .accessibilityActions {
+              if !RowSwipes.workOutsideLists {
+                Button("Remove") {
+                  onRemoveDrink(drink)
+                }
+                if drink.isTypeUnspecified {
+                  Button("Add details") {
+                    onEditDrink(drink)
+                  }
+                } else {
+                  Button("Edit") {
+                    onEditDrink(drink)
+                  }
+                }
+              }
+            }
           }
         }
       }
+      // Rebuilt from the data after a removal that wrote nothing, whose swipe
+      // had already slid its row away (`DeletionCoordinator.failedRemovals`).
+      .id(deletion.failedRemovals)
     }
   }
 }

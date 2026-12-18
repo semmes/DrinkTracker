@@ -9,7 +9,7 @@ import Testing
 ///   the trash, and every leading swipe "Edit" with the pencil, or "Add
 ///   details" where a drink has nothing recorded to correct (ADR-0016,
 ///   ADR-0023): Today's drink rows, History's drinks and spending, and the day
-///   sheet's spending.
+///   sheet's drinks and spending.
 /// - **A removal that writes nothing rebuilds its list.** A destructive swipe
 ///   slides its row away before the removal runs, so a removal that then fails
 ///   left a row missing with the data unchanged (`DeletionCoordinator`). A
@@ -18,12 +18,15 @@ import Testing
 ///   `swipeActions` take effect only in a scroll view marked as the container
 ///   of its rows' swipes (`RowSwipes`), and without the mark nothing fails: the
 ///   rows simply stop swiping. So a view whose rows swipe, with no `List` of its
-///   own, is placed only in files that mark their scroll view with
-///   `rowSwipesContainer()`.
-/// - **The day sheet's spending rows swipe** (the owner, 2026-12-17: an entry
-///   opened from Today's "Spent today" could be removed only through its own
-///   sheet), and where rows outside a List cannot swipe they offer VoiceOver
-///   the same two actions themselves.
+///   own, marks its own scroll view with `rowSwipesContainer()` or is placed
+///   only in files that do.
+/// - **Where they cannot swipe, such rows offer VoiceOver the same actions**
+///   themselves, and only there, so VoiceOver never lists one twice.
+/// - **The day sheet's rows swipe**, its spending first (the owner, 2026-12-17:
+///   an entry opened from Today's "Spent today" could be removed only through
+///   its own sheet) and then its drinks, on the owner's word the same day: the
+///   app's own drinks, never a Health import, and removed through the
+///   presenter's chain, as the sheet's minus is.
 @Suite("Rows that swipe")
 struct RowSwipeTests {
   /// The repository, found from this file's own path, so the test reads the
@@ -183,14 +186,20 @@ struct RowSwipeTests {
     }
   }
 
-  @Test("Rows that swipe outside a List are placed only in a marked scroll view")
-  func swipesOutsideListsHaveAContainer() throws {
-    let sources = try appSources()
+  /// The app's files whose rows swipe with no `List` of their own.
+  private func swipesOutsideLists(in sources: [Source]) throws -> [Source] {
     let swipes = try Regex(#"\.swipeActions\("#)
     let list = try Regex(#"\bList\s*[({]"#)
+    return sources.filter { $0.code.contains(swipes) && !$0.code.contains(list) }
+  }
+
+  @Test("Rows that swipe outside a List are in a marked scroll view")
+  func swipesOutsideListsHaveAContainer() throws {
+    let sources = try appSources()
     let declaration = try Regex(#"struct\s+([A-Z][A-Za-z0-9]*)\s*:\s*View\b"#)
-    var placements = 0
-    for source in sources where source.code.contains(swipes) && !source.code.contains(list) {
+    let outside = try swipesOutsideLists(in: sources)
+    for source in outside where !source.code.contains(".rowSwipesContainer()") {
+      var placements = 0
       for match in source.code.matches(of: declaration) {
         guard let name = match.output[1].substring else { continue }
         let use = try Regex("\\b\(name)\\(")
@@ -202,24 +211,65 @@ struct RowSwipeTests {
           )
         }
       }
+      #expect(placements >= 1, "\(source.name)'s rows swipe outside a List, and nothing marks a container for them")
     }
-    // The day sheet's spending, in the day sheet: without it this test checks
-    // nothing.
-    #expect(placements >= 1, "no view with rows that swipe outside a List was found placed anywhere")
+    // The day sheet, which marks its own, and its spending section, which it
+    // places: without them this test checks nothing.
+    #expect(outside.count >= 2, "found \(outside.count) files whose rows swipe outside a List")
     let rowSwipes = try source(named: "RowSwipes.swift", in: sources)
     #expect(rowSwipes.code.contains("content.swipeActionsContainer()"))
   }
 
-  @Test("The day sheet's spending rows swipe, and offer VoiceOver the same where they cannot")
+  @Test("Rows that swipe outside a List offer VoiceOver the same actions where they cannot swipe")
+  func swipesOutsideListsHaveAVoiceOverFallback() throws {
+    for source in try swipesOutsideLists(in: try appSources()) {
+      #expect(source.code.contains(".accessibilityActions {"), "\(source.name) offers VoiceOver no actions of its own")
+      #expect(
+        source.code.contains("if !RowSwipes.workOutsideLists {"),
+        "\(source.name)'s own actions are not limited to where its rows cannot swipe, so VoiceOver would list them twice"
+      )
+      var words: Set<String> = []
+      for block in swipeBlocks(edge: "trailing", in: source.code) + swipeBlocks(edge: "leading", in: source.code) {
+        for label in try labels(in: block) {
+          if let label { words.insert(label.words) }
+        }
+      }
+      for word in words {
+        #expect(source.code.contains("Button(\"\(word)\") {"), "\(source.name) swipes \"\(word)\" but offers VoiceOver no such action")
+      }
+    }
+  }
+
+  @Test("The day sheet's spending rows swipe")
   func daySheetSpendingRowsSwipe() throws {
     let section = try source(named: "SpendingDaySection.swift", in: appSources())
     let trailing = swipeBlocks(edge: "trailing", in: section.code)
     let leading = swipeBlocks(edge: "leading", in: section.code)
     #expect(trailing.contains { $0.contains("removal.remove(record.id") }, "no trailing swipe removes the entry")
     #expect(leading.contains { $0.contains("request = .edit(record)") }, "no leading swipe opens the entry")
-    // The fallback: the same two actions, only where the swipes are missing.
-    #expect(section.code.contains("if !RowSwipes.workOutsideLists {"))
-    #expect(section.code.contains(#"Button("Remove") {"#))
-    #expect(section.code.contains(#"Button("Edit") {"#))
+  }
+
+  @Test("The day sheet's own drinks swipe, a Health import never, through the presenter's chain")
+  func daySheetDrinkRowsSwipe() throws {
+    let sources = try appSources()
+    let sheet = try source(named: "DayLogSheet.swift", in: sources)
+    let trailing = swipeBlocks(edge: "trailing", in: sheet.code)
+    let leading = swipeBlocks(edge: "leading", in: sheet.code)
+    #expect(trailing.contains { $0.contains("onRemoveDrink(drink)") }, "no trailing swipe removes the drink")
+    #expect(leading.contains { $0.contains("onEditDrink(drink)") }, "no leading swipe opens the drink")
+    // An import's branch, up to the app's own drinks, carries no swipe:
+    // removing one would retract another app's Health sample (ADR-0014).
+    let imports: Substring = try #require(
+      sheet.code.firstMatch(of: try Regex(#"if drink\.isImportedFromHealth \{(.*?)\} else \{"#).dotMatchesNewlines())?.output[0].substring
+    )
+    #expect(!imports.contains(".swipeActions"), "a Health import in the day sheet swipes")
+    // Both presenters remove the swiped drink behind their counter's chain.
+    for name in ["TodayView.swift", "CalendarView.swift"] {
+      let presenter = try source(named: name, in: sources)
+      #expect(presenter.code.contains("onRemoveDrink: removeDrink"), "\(name) does not pass removeDrink")
+      let body: String = try #require(closures(after: "private func removeDrink(", in: presenter.code).first)
+      #expect(body.contains("enqueueCounterOp {"), "\(name)'s removeDrink is not chained with the counter")
+      #expect(body.contains("deletion.delete(drink, using: store)"), "\(name)'s removeDrink does not remove the drink")
+    }
   }
 }

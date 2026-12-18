@@ -171,6 +171,7 @@ struct CalendarView: View {
         onAddDrink: { addOneDrink(on: selection.date) },
         onAddStandardDrink: { addStandardDrink(on: selection.date) },
         onRemoveMostRecent: { removeMostRecent(on: selection.date) },
+        onRemoveDrink: removeDrink,
         onUndoDelete: { Task { await deletion.undo(using: store) } },
         onMarkAlcoholFree: { store.markAlcoholFree(selection.date) },
         onClearAlcoholFree: { store.unmarkAlcoholFree(selection.date) },
@@ -435,6 +436,16 @@ struct CalendarView: View {
       }
       guard let recent = drinks.first(where: { !$0.isImportedFromHealth }) else { return }
       await deletion.delete(recent, using: store)
+    }
+  }
+
+  /// The day sheet's swipe: removes that drink by the swipe-delete's path,
+  /// chained behind any ± still writing, as the minus is.
+  private func removeDrink(_ drink: LoggedDrink) {
+    let store = store
+    let deletion = deletion
+    enqueueCounterOp {
+      await deletion.delete(drink, using: store)
     }
   }
 
