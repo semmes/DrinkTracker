@@ -585,7 +585,7 @@ their word (#220), so D ships in 1.8.**
 with Undo and leading "Edit", after the owner found an entry opened from "Spent today" could
 be removed only through its own sheet; on iOS 27 through `swipeActionsContainer()`, and
 VoiceOver gets the two as actions on every version (the bullet "The day sheet's spending
-rows swipe…").**
+rows swipe…", #221).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7371,13 +7371,13 @@ Open items for v1.2:
     presses a bar three seconds in and lets go two later. Reduce Motion on a simulator is
     `simctl spawn <udid> defaults write com.apple.Accessibility ReduceMotionEnabled -bool
     true` and a relaunch. A rapid run of tool taps loses some; tap, look, then tap.
-- **The day sheet's spending rows swipe (2026-12-17; the spending plan's Phase 3 note of
-  that date).** The owner, after logging spending on their phone: *"when logging spending,
-  you can't swipe to delete an entry the same way you can swipe to delete a drink. I had to
-  go into the sheet and delete it manually."* Today lists no spending rows of its own:
-  "Spent today" opens the day sheet, a scroll view, where a row's `swipeActions` do nothing
-  before iOS 27, so an entry came off only through its own sheet's Remove. History's
-  spending rows already swiped.
+- **The day sheet's spending rows swipe (2026-12-17; #221, the spending plan's Phase 3
+  note of that date).** The owner, after logging spending on their phone: *"when logging
+  spending, you can't swipe to delete an entry the same way you can swipe to delete a
+  drink. I had to go into the sheet and delete it manually."* Today lists no spending rows
+  of its own: "Spent today" opens the day sheet, a scroll view, where a row's
+  `swipeActions` do nothing before iOS 27, so an entry came off only through its own
+  sheet's Remove. History's spending rows already swiped.
   - **What changed:** the day sheet's spending rows take History's swipes in the drink
     rows' words, trailing "Remove" (destructive, the trash, a full swipe removes) through the
     existing `SpendingRemoval`, so the Undo is the one the sheet, then Today or the

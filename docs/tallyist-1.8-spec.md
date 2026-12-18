@@ -42,7 +42,7 @@ Merged after the commit 1.7 (1) was archived from:
 | The contract at 3.2.1 | #217 |
 | Settings: the owner's copy edits, "Country" for "Standard drink size" and "Export log as CSV" | #218; CLAUDE.md, the bullet "The Settings copy edits…" |
 | The Lock Screen widget's gallery text, and the Home Screen widget's timeline lines collapse repeats | #219; CLAUDE.md, the bullet "Small fixes, and the Lock Screen's gallery text…" |
-| The day sheet's spending rows swipe to Remove and Edit, with Undo, as Today's drink rows do | CLAUDE.md, the bullet "The day sheet's spending rows swipe…"; the spending plan's Phase 3 note of 2026-12-17 |
+| The day sheet's spending rows swipe to Remove and Edit, with Undo, as Today's drink rows do | #221; CLAUDE.md, the bullet "The day sheet's spending rows swipe…"; the spending plan's Phase 3 note of 2026-12-17 |
 
 The first changes no figure a reader can reach before the next era change. The calendar
 fix changes what a reader on the Japanese calendar sees (the right months, and the year by
