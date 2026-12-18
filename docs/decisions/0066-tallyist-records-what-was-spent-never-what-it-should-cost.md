@@ -190,3 +190,12 @@ CloudKit Development, so their types match; `date` is new. A row whose stored fa
 entry is left out of every figure, never guessed at. A spending write touches no drink and
 no no-alcohol marker. The plan's Phase 2 note has the rest, including the CloudKit step.
 
+
+## Note, 2026-12-16 — an average of what was recorded (ADR-0069)
+
+The owner chose an average for spending on Trends. It is a mean of what was recorded, not a
+figure to aim at: the finished bars with something recorded, in one currency, never the bar
+in progress and never a bar with nothing in it, which would count unknown as zero. It is
+printed as a sentence under the chart ("Average $290.13 a month, from 8 months with
+spending.") and never drawn as a line across the bars, where on money it could read as the
+limit this ADR refuses. No comparison is made against it, and no colour.

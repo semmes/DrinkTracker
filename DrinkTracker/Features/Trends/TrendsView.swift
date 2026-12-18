@@ -1,3 +1,4 @@
+import Accessibility
 import Charts
 import ComponentsKit
 import DrinkTrackerCore
@@ -38,6 +39,19 @@ struct TrendsView: View {
   /// clears it, so every range opens on its own default, and so does leaving
   /// Trends, so each visit opens on the range's own bars.
   @State private var chosenGrain: TrendGrain?
+  /// What the chart shows while Track spending is on (ADR-0069, the owner's
+  /// option D): standard drinks or spending, picked by the tiles over it.
+  /// View state, never stored, and it lasts the visit as the grain does; with
+  /// spending off the chart is the drinks' and the card the one that shipped.
+  /// The tile picked: its ring and the bars' colour follow it at once.
+  @State private var chosenSeries: TrendSeries = .drinks
+  /// The series the chart has drawn: its bars' heights, its axis, its key.
+  /// It follows `chosenSeries` an update later, eased (`pick`).
+  @State private var drawnSeries: TrendSeries = .drinks
+  /// The reader's spending, for the tile and the chart (ADR-0069). The
+  /// spending card below the chart keeps its own query.
+  @Query private var spendingEntries: [SpendingEntry]
+  @State private var spendingCache = SpendingChartCache()
   @Query(sort: \DrinkEntry.loggedAt, order: .reverse) private var allEntries: [DrinkEntry]
   // Read here for the first time: a zero bar has to say whether it is a day
   // recorded as no alcohol or a day with nothing logged, the distinction
@@ -107,6 +121,9 @@ struct TrendsView: View {
   /// on: footnote's 18pt line at the default size, scaled with it (ADR-0059).
   @ScaledMetric(relativeTo: .footnote) private var grainGlyphSize: CGFloat = 20
   @ScaledMetric(relativeTo: .footnote) private var titleLineHeight: CGFloat = 18
+  /// The first line of the chart's key, where the grain menu sits while the
+  /// tiles stand over the chart: caption2's 13pt line, scaled with it.
+  @ScaledMetric(relativeTo: .caption2) private var keyLineHeight: CGFloat = 13
 
   /// The menu's touch target: 44pt, or the glyph itself once the largest text
   /// sizes draw it bigger than that (51pt at AX4, 58 at AX5), so the whole
@@ -209,6 +226,9 @@ struct TrendsView: View {
         }
         .onDisappear {
           askedPairingMetrics = []
+          // The tile picked lasts the visit too (ADR-0069).
+          chosenSeries = .drinks
+          drawnSeries = .drinks
           // A visit, as for the pairing's ask: the grain the reader chose
           // lasts while they stay on Trends, and the next visit opens on the
           // range's own bars (ADR-0059, the owner's "Reset each visit"). A
@@ -261,6 +281,7 @@ struct TrendsView: View {
         calendar: calendar,
         monthAxisDates: monthAxisDates,
         yearAxisDates: yearAxisDates,
+        chartedCurrency: snapshot.spending?.currencyCode,
         onUntagged: { untaggedSpending = $0 }
       )
     }
@@ -332,6 +353,12 @@ struct TrendsView: View {
     /// months over monthly bars — or nil when there is none to draw (ADR-0028,
     /// ADR-0058, ADR-0059).
     let averageLine: Double?
+    /// The start of the bar still in progress, the one holding today, which
+    /// the chart outlines (ADR-0028's amendment of 2026-12-16).
+    let inProgressStart: Date?
+    /// Spending for the tiles and the chart while Track spending is on, or nil
+    /// with it off, when the card is the one that shipped (ADR-0069).
+    let spending: SpendingChart?
 
     var sum: Double { TrendSummary.sum(totals) }
 
@@ -378,9 +405,34 @@ struct TrendsView: View {
       rangeSummary: parts.rangeSummary,
       longestAlcoholFreeRun: parts.longestAlcoholFreeRun,
       pairing: pairingRequest(drinks: drinks),
-      averageLine: parts.averageLine
+      averageLine: parts.averageLine,
+      inProgressStart: parts.inProgressStart,
+      spending: showsTiles ? spendingChart() : nil
     )
   }
+
+  /// Spending for the chart card, through its cache. Values first, then the
+  /// fetch error (`TodayView.isTodayUnreadable` has why).
+  private func spendingChart() -> SpendingChart {
+    let rows = spendingEntries
+    let isUnreadable = _spendingEntries.fetchError != nil
+    return spendingCache.chart(for: SpendingChartCache.Inputs(
+      range: range, grain: grain, today: today,
+      records: isUnreadable ? [] : rows.compactMap(\.record),
+      isUnreadable: isUnreadable, calendar: calendar
+    ))
+  }
+
+  /// The tiles stand where the header was while Track spending is on
+  /// (ADR-0069); with it off the card is the one that shipped.
+  private var showsTiles: Bool { settings.tracksSpending }
+
+  /// What the chart draws: the tile picked, or standard drinks with spending
+  /// off. A switch reaches it an update after `pickedSeries` (`pick`).
+  private var series: TrendSeries { showsTiles ? drawnSeries : .drinks }
+
+  /// The tile picked, which the tiles' rings and the bars' colour follow.
+  private var pickedSeries: TrendSeries { showsTiles ? chosenSeries : .drinks }
 
   // MARK: - Apple Health pairing (ADR-0050)
 
@@ -603,11 +655,27 @@ struct TrendsView: View {
   private func chartCard(_ snapshot: Snapshot) -> some View {
     SUCard(model: .glass) {
       VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
-        readout(snapshot)
+        // While Track spending is on, two tiles stand where the header was:
+        // the range's standard drinks and its spending, or the bar being
+        // read, the picked one what the chart draws (ADR-0069). The chart's
+        // key moves under it. With spending off, the card that shipped.
+        if let spending = snapshot.spending {
+          tiles(snapshot, spending: spending)
+        } else {
+          readout(snapshot)
 
-        Divider().opacity(0.5)
+          Divider().opacity(0.5)
+        }
 
         chart(snapshot)
+
+        if let spending = snapshot.spending {
+          chartKey(snapshot, spending: spending)
+        } else if hasInProgressBar(snapshot) {
+          // The outline's key, with spending off too: the owner's answer of
+          // 2026-12-16 was every range, always.
+          inProgressKey(color: .accentColor)
+        }
 
         // A stepped selection holds between actions, so it keeps the fuller
         // block: composition rows by kind and the named unlogged count, neither
@@ -615,7 +683,8 @@ struct TrendsView: View {
         // the escape gesture and the chart's named "Clear selection" action are
         // the way out, and both are reachable by anything that can reach the
         // stepper. A touch never arrives here: it ends when the finger lifts.
-        if selectionIsHeld, let selection = snapshot.selection {
+        // The drinks' own: spending's bar is in its tile.
+        if selectionIsHeld, series == .drinks, let selection = snapshot.selection {
           Divider().opacity(0.5)
           PeriodDetailView(
             detail: selection,
@@ -836,30 +905,68 @@ struct TrendsView: View {
     // (`Color.chartAxisInk`).
     let axisInk = Color.chartAxisInk(colorScheme, contrast: colorSchemeContrast)
 
+    // Drinks in the accent; spending, one currency's bars, the tile's
+    // (ADR-0067), in a neutral ink: money never gets a colour (ADR-0066). The
+    // colour is the tile picked's, ahead of the heights (`pick`).
+    let ink: Color = pickedSeries == .spending ? .secondaryInk : .accentColor
+    let solid = pickedSeries == .spending ? AnyShapeStyle(Color.secondaryInk) : AnyShapeStyle(Color.accentColor.gradient)
+    // A bar per day, or per calendar week or month — Quarter's and Year's own,
+    // or the reader's choice (ADR-0059). The trailing bar is the one still in
+    // progress, drawn in a slot of its own so it stays one mark whatever it
+    // shows: switching between the tiles then moves it up or down to its new
+    // height, its outline with it, where swapping it for another mark drew the
+    // outline shrinking into a circle (the owner's phone, 2026-12-17).
+    let bars = chartBars(snapshot)
+    let current = bars.last.flatMap { $0.start == snapshot.inProgressStart ? $0 : nil }
+    let finished = current == nil ? bars[...] : bars.dropLast()
+
     return Chart {
-      if isBucketed {
-        // A bar per calendar week or month — Quarter's and Year's own, or the
-        // reader's choice (ADR-0059); the trailing bucket is simply "so far",
-        // like the current month in the year calendar.
-        ForEach(snapshot.buckets) { period in
-          BarMark(
-            x: .value("Period", period.start, unit: grain.component),
-            y: .value(unitNounPlural, period.standardDrinks)
-          )
-          .foregroundStyle(Color.accentColor.gradient)
-          .cornerRadius(barCornerRadius)
-          .opacity(isDimmed(period.start) ? 0.35 : 1)
-        }
-      } else {
-        ForEach(snapshot.totals) { day in
-          BarMark(
-            x: .value("Day", day.date, unit: .day),
-            y: .value(unitNounPlural, day.standardDrinks)
-          )
-          .foregroundStyle(Color.accentColor.gradient)
-          .cornerRadius(barCornerRadius)
-          .opacity(isDimmed(day.date) ? 0.35 : 1)
-        }
+      ForEach(finished, id: \.start) { bar in
+        BarMark(
+          x: .value("Period", bar.start, unit: grain.component),
+          y: .value(Self.barValueLabel, bar.value)
+        )
+        .foregroundStyle(solid)
+        .cornerRadius(barCornerRadius)
+        .opacity(isDimmed(bar.start) ? 0.35 : 1)
+      }
+
+      // The bar still in progress is outlined over a light fill, every other
+      // bar filled: a fill is a final total (the owner, 2026-12-16; ADR-0028's
+      // amendment). The one being read is drawn solid. Its light fill, its solid
+      // fill and its outline trade places by opacity, which Swift Charts
+      // animates, never by colour, which it changes only once an animation has
+      // ended. The outline is marks on the bar's own values, so it is wherever
+      // the bar is mid-animation (`InProgressOutlineMarks`); the marks lie over
+      // one another, unstacked.
+      if let current {
+        let isRead = selectedStart == current.start
+        let opacity = isDimmed(current.start) ? 0.35 : 1
+        BarMark(
+          x: .value("Period", current.start, unit: grain.component),
+          y: .value(Self.barValueLabel, current.value),
+          stacking: .unstacked
+        )
+        .foregroundStyle(ink.opacity(InProgressOutline.fillOpacity))
+        .cornerRadius(barCornerRadius)
+        .opacity(isRead ? 0 : opacity)
+        BarMark(
+          x: .value("Period", current.start, unit: grain.component),
+          y: .value(Self.barValueLabel, current.value),
+          stacking: .unstacked
+        )
+        .foregroundStyle(solid)
+        .cornerRadius(barCornerRadius)
+        .opacity(isRead ? 1 : 0)
+        InProgressOutlineMarks(
+          x: .value("Period", current.start, unit: grain.component),
+          yStart: .value(Self.barValueLabel, 0.0),
+          yEnd: .value(Self.barValueLabel, current.value),
+          color: ink,
+          cornerRadius: barCornerRadius,
+          opacity: isRead ? 0 : opacity,
+          opacityAnimation: .smooth(duration: 0.22)
+        )
       }
 
       // The line matches the bars' scale: per day over daily bars, the
@@ -869,7 +976,7 @@ struct TrendsView: View {
       // annotated relative to the selection — and no longer annotated at all:
       // its label is the header legend, where it reads at a glance instead of
       // colliding with the bars.
-      if let lineValue = averageLineValue(snapshot) {
+      if series == .drinks, let lineValue = averageLineValue(snapshot) {
         RuleMark(y: .value("Average", lineValue))
           .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
           .foregroundStyle(.secondaryInk)
@@ -890,7 +997,12 @@ struct TrendsView: View {
     // 6pt offset: with it on they jump to the touched bar and only fade.
     .chartBackground { proxy in
       GeometryReader { geo in
-        if let selection = snapshot.selection,
+        // Not while the tiles stand over the chart: on the design's boards a
+        // column behind a tapped month read as a bar, a phantom one over a
+        // month with nothing recorded (the corrected D, ADR-0069). The dimmed
+        // bars and the tiles say which bar is read.
+        if !showsTiles,
+          let selection = snapshot.selection,
           let anchor = proxy.plotFrame,
           let slot = selectedBarSlot(selection, proxy: proxy) {
           let plot = geo[anchor]
@@ -920,7 +1032,8 @@ struct TrendsView: View {
     }
     .chartOverlay { proxy in
       GeometryReader { geo in
-        if let selection = snapshot.selection,
+        if !showsTiles,
+          let selection = snapshot.selection,
           let anchor = proxy.plotFrame,
           let slot = selectedBarSlot(selection, proxy: proxy),
           let barTop = proxy.position(forY: selection.standardDrinks) {
@@ -947,9 +1060,26 @@ struct TrendsView: View {
       // Labels only, plus the zero rule. The zero baseline *is* a y-axis grid
       // line, so dropping the grid wholesale would leave the plot with no
       // floor at all — measured, not assumed.
-      AxisMarks(position: .leading) { value in
-        AxisValueLabel().foregroundStyle(axisInk)
-        if let raw = value.as(Double.self), raw == 0 { AxisGridLine() }
+      if series == .spending, let currencyCode = snapshot.spending?.currencyCode {
+        // Spending's labels in its currency, whole amounts with no decimals
+        // and fewer at the accessibility sizes, as on the spending card.
+        AxisMarks(
+          position: .leading,
+          values: .automatic(desiredCount: dynamicTypeSize.isAccessibilitySize ? 2 : 4)
+        ) { value in
+          AxisValueLabel {
+            if let amount = value.as(Double.self) {
+              Text(verbatim: SpendingAxis.label(amount, currencyCode: currencyCode))
+            }
+          }
+          .foregroundStyle(axisInk)
+          if let raw = value.as(Double.self), raw == 0 { AxisGridLine() }
+        }
+      } else {
+        AxisMarks(position: .leading) { value in
+          AxisValueLabel().foregroundStyle(axisInk)
+          if let raw = value.as(Double.self), raw == 0 { AxisGridLine() }
+        }
       }
     }
     .chartXAxis {
@@ -984,6 +1114,11 @@ struct TrendsView: View {
         }
       }
     }
+    // No modifier here may be added for one series alone: wrapping the chart
+    // in an `if` makes the switch between the tiles a different chart, which
+    // SwiftUI cross-fades with the old one instead of moving the bars. Both
+    // series draw a bar for every period, so the axis spans the range either
+    // way.
     .frame(height: GlassTokens.Layout.chartHeight)
     // A tick as the selection crosses a bar, as the calendar drag does.
     // At the range's own grain, whatever the bars are cut into (ADR-0059): a
@@ -997,8 +1132,12 @@ struct TrendsView: View {
     // users see, so the accessible path never depends on whether a
     // double-tap on a mark reaches the selection gesture.
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(chartAccessibilityLabel)
-    .accessibilityValue(spokenSelection(snapshot.selection))
+    .accessibilityLabel(series == .spending ? spendingChartLabel : Text(chartAccessibilityLabel))
+    .accessibilityValue(series == .spending ? spokenSpendingSelection(snapshot) : spokenSelection(snapshot.selection))
+    // Every drawn bar for VoiceOver's audio graph, as the spending card's
+    // chart had before it moved here (Phase 3's review): the drinks' bars too,
+    // since the graph stays attached whatever the series.
+    .accessibilityChartDescriptor(audioGraph(snapshot, bars: bars))
     .accessibilityAdjustableAction { direction in step(direction) }
     .accessibilityAction(.escape) { clearSelection() }
     .accessibilityAction(named: Text("Clear selection")) { clearSelection() }
@@ -1176,15 +1315,387 @@ struct TrendsView: View {
     }
   }
 
+  // MARK: - Tiles and the chart's key (ADR-0069)
+
+  /// The two tiles where the header was: the range's standard drinks and its
+  /// spending, or the bar being read while a finger is on the chart, the
+  /// picked one what the chart draws. Side by side, and stacked at the
+  /// accessibility sizes, where two half-width figures would shrink to fit.
+  private func tiles(_ snapshot: Snapshot, spending: SpendingChart) -> some View {
+    let layout = dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: GlassTokens.Spacing.tight))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+    return layout {
+      drinksTile(snapshot)
+      spendingTile(snapshot, spending: spending)
+    }
+    // The ring moves to the tile picked in its own short ease: the pick's
+    // first update carries no animation, so the bars change colour at once
+    // (`pick`).
+    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: chosenSeries)
+  }
+
+  /// The range's total and its span, or the bar read and its period. A day
+  /// recorded as no alcohol prints its zero and says so; a day, or a bar,
+  /// with nothing recorded prints a dash, never a zero (ADR-0028's owner
+  /// ruling of 2026-09-05).
+  private func drinksTile(_ snapshot: Snapshot) -> some View {
+    let region = settings.effectiveRegion
+    let figure: String?
+    let caption: String
+    let spoken: String
+    if let selection = snapshot.selection {
+      let period = TrendTileCaption.period(selection, isToday: isToday(selection), calendar: calendar)
+      if case .alcoholFree? = selection.dayRecord {
+        figure = StandardDrink.formatted(0)
+        caption = String(localized: "Recorded as no alcohol")
+        spoken = "\(period), \(DayIntensity.alcoholFree.accessibilityDescription)"
+      } else if selection.summary.daysUnlogged == selection.summary.dayCount {
+        figure = nil
+        // The calendar legend's word, so a blank bar and a blank cell read the same.
+        caption = String(localized: "Not logged")
+        spoken = "\(period), \(DayIntensity.unlogged.accessibilityDescription)"
+      } else {
+        figure = StandardDrink.formatted(selection.standardDrinks)
+        caption = period
+        spoken = "\(StandardDrink.amountPhrase(selection.standardDrinks, region: region)), \(period)"
+      }
+    } else {
+      // Over the range, which a window cut at the first record does not
+      // change; the span says "Since Aug 12" while it is cut (ADR-0058).
+      figure = StandardDrink.formatted(snapshot.sum)
+      caption = spanString(snapshot.fold.window)
+      spoken = "\(StandardDrink.amountPhrase(snapshot.sum, region: region)), \(caption)"
+    }
+    return TrendTile(
+      title: unitTitle,
+      value: figure,
+      caption: Text(verbatim: caption),
+      isSelected: pickedSeries == .drinks,
+      spokenValue: Text(verbatim: spoken)
+    ) { pick(.drinks) }
+  }
+
+  /// One currency's sum, the reader's own first, with "+" when another
+  /// currency has spending too, never added in (ADR-0067; the calendar's
+  /// rule); over the range from spending's first entry, or over the bar read.
+  /// A dash and "Nothing recorded" where there is none, never $0.
+  private func spendingTile(_ snapshot: Snapshot, spending: SpendingChart) -> some View {
+    let figure: String?
+    let caption: String
+    let spoken: String
+    if spending.isUnreadable {
+      figure = nil
+      caption = String(localized: "Couldn't be read")
+      spoken = String(localized: "Spending couldn't be read.")
+    } else if let selection = snapshot.selection {
+      let period = TrendTileCaption.period(selection, isToday: isToday(selection), calendar: calendar)
+      let amounts = periodAmounts(spending, at: selection.start)
+      if let first = amounts.first {
+        figure = SpendingMoney.text(first.amount, currencyCode: first.currencyCode) + (amounts.count > 1 ? "+" : "")
+        caption = period
+      } else {
+        figure = nil
+        caption = String(localized: "Nothing recorded")
+      }
+      spoken = "\(spokenAmounts(amounts)), \(period)"
+    } else if let total = spending.figure {
+      figure = total
+      caption = spanString(spending.fold.window)
+      spoken = "\(spending.spokenTotal ?? total), \(caption)"
+    } else {
+      figure = nil
+      caption = String(localized: "Nothing recorded")
+      spoken = caption
+    }
+    return TrendTile(
+      title: Text("Spending"),
+      value: figure,
+      caption: Text(verbatim: caption),
+      isSelected: pickedSeries == .spending,
+      spokenValue: Text(verbatim: spoken)
+    ) { pick(.spending) }
+  }
+
+  /// A bar's sums, one per currency with something recorded, the tile's
+  /// currency first.
+  private func periodAmounts(_ spending: SpendingChart, at start: Date) -> [(currencyCode: String, amount: Decimal)] {
+    var amounts: [(currencyCode: String, amount: Decimal)] = []
+    if let code = spending.currencyCode, let total = spending.bar(at: start)?.total {
+      amounts.append((code, total))
+    }
+    return amounts + (spending.others[start] ?? [])
+  }
+
+  /// "$24 and £10", or "Nothing recorded".
+  private func spokenAmounts(_ amounts: [(currencyCode: String, amount: Decimal)]) -> String {
+    guard !amounts.isEmpty else { return String(localized: "Nothing recorded") }
+    return amounts
+      .map { SpendingMoney.text($0.amount, currencyCode: $0.currencyCode) }
+      .formatted(.list(type: .and))
+  }
+
+  /// The tile picked takes its ring and the bars their colour at once, then
+  /// the chart eases in and out of the other series, each bar moving up or
+  /// down to its new height, the outlined one with it (the owner's ask of
+  /// 2026-12-17). Swift Charts does not animate a mark's colour: inside the
+  /// move it kept the old one and changed it at the end, so the colour goes
+  /// first, in an update of its own, and the heights follow in the next.
+  /// Movement, so under Reduce Motion the chart switches at once, as it does
+  /// for the range picker.
+  private func pick(_ picked: TrendSeries) {
+    guard chosenSeries != picked else { return }
+    chosenSeries = picked
+    guard !reduceMotion else {
+      drawnSeries = picked
+      return
+    }
+    // A frame later, when the colour has been drawn. An animation's completion
+    // came half a second late or more, which read as the chart not answering.
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(20))
+      withAnimation(.easeInOut(duration: 0.35)) { drawnSeries = chosenSeries }
+    }
+  }
+
+  private func isToday(_ selection: PeriodDetail) -> Bool {
+    selection.unit == .day && calendar.isDate(selection.start, inSameDayAs: today)
+  }
+
+  /// The drinks tile's title: the region's unit, as the chart counts it.
+  private var unitTitle: Text {
+    switch settings.effectiveRegion {
+    case .unitedKingdom: Text("Units")
+    case .unitedStates, .australia: Text("Standard drinks")
+    }
+  }
+
+  /// The span a range's figure covers, as the comparisons' headers name it
+  /// (`PopulationReferenceCopy.spanTitle`), as a string for the tiles.
+  private func spanString(_ window: TrendWindow) -> String {
+    if let since = window.sinceText { return String(localized: "Since \(since)") }
+    switch window.range {
+    case .week: return String(localized: "Last 7 days")
+    case .month: return String(localized: "Last 30 days")
+    case .quarter: return String(localized: "Last 13 weeks")
+    case .year: return String(localized: "Last 12 months")
+    }
+  }
+
+  /// What the chart's marks mean, under it while the tiles stand over it:
+  /// for spending, why a bar is missing; the bar in progress; the average,
+  /// the drinks' dashed line or spending's sentence; and the scrub's tip.
+  /// The grain menu sits at the trailing end of the first line, beside the
+  /// average it changes (ADR-0059's rule, the legend having moved here).
+  private func chartKey(_ snapshot: Snapshot, spending: SpendingChart) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      if series == .spending {
+        if spending.isUnreadable {
+          keyLine(Text("Spending couldn't be read."))
+        } else if spending.currencyCode == nil {
+          keyLine(Text(SpendingTrendsSection.noSpending(in: spending.fold.window)))
+        } else if spending.bars.contains(where: { $0.total == nil }) {
+          keyLine(Text(noBarCaption))
+        }
+        if spending.hasInProgressBar(at: snapshot.inProgressStart) {
+          inProgressKey(color: .secondaryInk)
+        }
+        if let average = spending.average {
+          keyLine(averageSentence(average))
+        }
+      } else {
+        if hasInProgressBar(snapshot) {
+          inProgressKey(color: .accentColor)
+        }
+        if let line = averageLineValue(snapshot) {
+          averageLegend(line)
+        }
+      }
+      // The header's tip, which went with the header: the one place a sighted
+      // reader learns the scrub exists.
+      keyLine(Text("Tip: drag across the bars to see what each one holds"))
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.trailing, grainMenuReserve)
+    .overlay(alignment: .topTrailing) {
+      if offersGrainMenu {
+        grainMenu
+          .offset(
+            x: (grainTargetSide - grainGlyphSize) / 2,
+            y: (keyLineHeight - grainTargetSide) / 2
+          )
+      }
+    }
+  }
+
+  private func keyLine(_ text: Text) -> some View {
+    text
+      .font(.caption2)
+      .foregroundStyle(.secondaryInk)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// The outline's key, its swatch drawn as the bar is: "December is still in
+  /// progress.", "This week…" or "Today…", by the bars' grain.
+  private func inProgressKey(color: Color) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 6) {
+      InProgressSwatch(color: color)
+      keyLine(inProgressText)
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  private var inProgressText: Text {
+    switch grain {
+    case .day: Text("Today is still in progress.")
+    case .week: Text("This week is still in progress.")
+    case .month: Text("\(today.formatted(.dateTime.month(.wide))) is still in progress.")
+    }
+  }
+
+  /// Whether the drinks' bar in progress has a value, which is when it is
+  /// drawn and so when the key names it: the last bar, which holds today.
+  private func hasInProgressBar(_ snapshot: Snapshot) -> Bool {
+    guard let start = snapshot.inProgressStart else { return false }
+    if isBucketed {
+      guard let last = snapshot.buckets.last else { return false }
+      return last.start == start && last.standardDrinks > 0
+    }
+    guard let last = snapshot.totals.last else { return false }
+    return last.date == start && last.standardDrinks > 0
+  }
+
+  /// "Average $152.25 a month, from 8 months with spending.": the finished
+  /// bars with something recorded, never the one in progress, never a bar
+  /// with nothing (ADR-0069). A sentence, never a line across the bars, which
+  /// on money could read as a limit (ADR-0066).
+  private func averageSentence(_ average: SpendingAverage) -> Text {
+    var source = average.amount
+    var rounded = Decimal()
+    NSDecimalRound(&rounded, &source, CurrencyDigits.digits(for: average.currencyCode) ?? 2, .plain)
+    let amount = SpendingMoney.text(rounded, currencyCode: average.currencyCode)
+    switch grain {
+    case .day: return Text("Average \(amount) a day, from \(average.periodCount) days with spending.")
+    case .week: return Text("Average \(amount) a week, from \(average.periodCount) weeks with spending.")
+    case .month: return Text("Average \(amount) a month, from \(average.periodCount) months with spending.")
+    }
+  }
+
+  private var noBarCaption: LocalizedStringKey {
+    switch grain {
+    case .day: "No bar: nothing recorded that day."
+    case .week: "No bar: nothing recorded that week."
+    case .month: "No bar: nothing recorded that month."
+    }
+  }
+
+  private var spendingChartLabel: Text {
+    switch grain {
+    case .day: Text("Spending by day")
+    case .week: Text("Spending by week")
+    case .month: Text("Spending by month")
+    }
+  }
+
+  /// The bar read, spoken: its period, then every currency's sum or
+  /// "Nothing recorded".
+  private func spokenSpendingSelection(_ snapshot: Snapshot) -> Text {
+    guard let selection = snapshot.selection, let spending = snapshot.spending else {
+      return Text("No bar selected")
+    }
+    let title = PeriodDetailView.titleString(for: selection, calendar: calendar)
+    return Text(verbatim: "\(title), \(spokenAmounts(periodAmounts(spending, at: selection.start)))")
+  }
+
+  /// The chart's audio graph, whichever series it draws: every spending bar
+  /// with something recorded in the tile's currency, or every drinks bar.
+  /// With nothing recorded the spending graph has no points, as the chart has
+  /// no bars.
+  private func audioGraph(_ snapshot: Snapshot, bars: [ChartBar]) -> BarChartDescriptor {
+    let format: Date.FormatStyle = grain == .month ? .dateTime.month(.wide) : .dateTime.month(.abbreviated).day()
+    if series == .spending, let spending = snapshot.spending {
+      let title: String
+      switch grain {
+      case .day: title = String(localized: "Spending by day")
+      case .week: title = String(localized: "Spending by week")
+      case .month: title = String(localized: "Spending by month")
+      }
+      let code = spending.currencyCode ?? Locale.current.currency?.identifier ?? "USD"
+      return .spending(
+        title: title,
+        points: spending.currencyCode == nil ? [] : spending.bars.compactMap { bar in
+          bar.total.map { (period: bar.start.formatted(format), value: Self.double($0)) }
+        },
+        currencyCode: code
+      )
+    }
+    let title: String
+    switch grain {
+    case .day: title = String(localized: "\(unitNounPlural) per day")
+    case .week: title = String(localized: "\(unitNounPlural) per week")
+    case .month: title = String(localized: "\(unitNounPlural) per month")
+    }
+    let valueTitle: String
+    switch settings.effectiveRegion {
+    case .unitedKingdom: valueTitle = String(localized: "Units")
+    case .unitedStates, .australia: valueTitle = String(localized: "Standard drinks")
+    }
+    return BarChartDescriptor(
+      title: title,
+      valueTitle: valueTitle,
+      points: bars.map { (period: $0.start.formatted(format), value: $0.value) }
+    ) { value in
+      StandardDrink.formatted(value)
+    }
+  }
+
+  /// One bar of the chart, whichever series it draws: the period it covers
+  /// and its height.
+  private struct ChartBar {
+    let start: Date
+    let value: Double
+  }
+
+  /// The y value's name inside the chart. Never shown or spoken: the chart is
+  /// one VoiceOver element with its own label and audio graph. One name for
+  /// both series, so a switch between the tiles reads as the same bars moving.
+  private static let barValueLabel: String = "Value"
+
+  /// The bars the chart draws: one for every period of the range, in both
+  /// series, so switching between the tiles moves each bar up or down to its
+  /// new height rather than swapping one chart for another. A period with no
+  /// spending in the tile's currency gets a bar of no height, which draws
+  /// nothing: a bar with nothing recorded is still never drawn as zero
+  /// (ADR-0066), and the axis still spans the range, as the drinks' does.
+  private func chartBars(_ snapshot: Snapshot) -> [ChartBar] {
+    let periods: [ChartBar] = isBucketed
+      ? snapshot.buckets.map { ChartBar(start: $0.start, value: $0.standardDrinks) }
+      : snapshot.totals.map { ChartBar(start: $0.date, value: $0.standardDrinks) }
+    guard series == .spending, let spending = snapshot.spending else { return periods }
+    var totals: [Date: Decimal] = [:]
+    for bar in spending.bars {
+      if let total = bar.total { totals[bar.start] = total }
+    }
+    return periods.map { ChartBar(start: $0.start, value: totals[$0.start].map(Self.double) ?? 0) }
+  }
+
+  private static func double(_ value: Decimal) -> Double {
+    NSDecimalNumber(decimal: value).doubleValue
+  }
+
   // MARK: - Summary cards
 
   private func summaryCards(_ snapshot: Snapshot) -> some View {
     VStack(spacing: GlassTokens.Spacing.regular) {
       HStack(spacing: GlassTokens.Spacing.regular) {
-        StatCard(
-          value: StandardDrink.formatted(snapshot.sum),
-          label: sumLabel(snapshot.fold.window)
-        )
+        // The range's total is the drinks tile's while Track spending is on
+        // (ADR-0069, the owner's answer of 2026-12-16).
+        if !showsTiles {
+          StatCard(
+            value: StandardDrink.formatted(snapshot.sum),
+            label: sumLabel(snapshot.fold.window)
+          )
+        }
         // Over the window: a day before the first record is not a day
         // without a drink (ADR-0058).
         StatCard(
@@ -1334,6 +1845,7 @@ private final class TrendsChartCache {
     let rangeSummary: RecentSummary
     let longestAlcoholFreeRun: Int
     let averageLine: Double?
+    let inProgressStart: Date?
   }
 
   private var derived: (inputs: Inputs, parts: Parts)?
@@ -1362,7 +1874,10 @@ private final class TrendsChartCache {
       fold: fold,
       rangeSummary: TrendSummary.summary(of: rangeDays),
       longestAlcoholFreeRun: TrendSummary.longestAlcoholFreeRun(of: rangeDays),
-      averageLine: fold.averageLine(grain: inputs.grain, calendar: inputs.calendar)
+      averageLine: fold.averageLine(grain: inputs.grain, calendar: inputs.calendar),
+      inProgressStart: TrendSummary.inProgressStart(
+        range: inputs.range, grain: inputs.grain, endingOn: inputs.today, calendar: inputs.calendar
+      )
     )
     derived = (inputs, parts)
     return parts

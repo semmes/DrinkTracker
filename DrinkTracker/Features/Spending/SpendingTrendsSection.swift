@@ -34,6 +34,10 @@ struct SpendingTrendsSection: View {
   /// the same days.
   let monthAxisDates: [Date]
   let yearAxisDates: [Date]
+  /// The currency the chart card above draws, whose block here keeps its
+  /// figures and its split but not a second chart (ADR-0069, the owner's
+  /// option D); nil draws every currency's chart.
+  let chartedCurrency: String?
   /// Opens a currency's untagged entries; the page presents them.
   var onUntagged: (UntaggedSpendingRequest) -> Void
 
@@ -46,6 +50,7 @@ struct SpendingTrendsSection: View {
     calendar: Calendar,
     monthAxisDates: [Date],
     yearAxisDates: [Date],
+    chartedCurrency: String? = nil,
     onUntagged: @escaping (UntaggedSpendingRequest) -> Void
   ) {
     self.range = range
@@ -54,6 +59,7 @@ struct SpendingTrendsSection: View {
     self.calendar = calendar
     self.monthAxisDates = monthAxisDates
     self.yearAxisDates = yearAxisDates
+    self.chartedCurrency = chartedCurrency
     self.onUntagged = onUntagged
   }
 
@@ -75,7 +81,7 @@ struct SpendingTrendsSection: View {
               .foregroundStyle(.secondaryInk)
               .fixedSize(horizontal: false, vertical: true)
           } else if fold.isEmpty {
-            Text(records.isEmpty ? "No spending recorded yet." : noSpending(in: fold.window))
+            Text(records.isEmpty ? "No spending recorded yet." : Self.noSpending(in: fold.window))
               .font(.subheadline)
               .foregroundStyle(.secondaryInk)
               .fixedSize(horizontal: false, vertical: true)
@@ -98,6 +104,7 @@ struct SpendingTrendsSection: View {
                 calendar: calendar,
                 monthAxisDates: monthAxisDates,
                 yearAxisDates: yearAxisDates,
+                showsChart: total.currencyCode != chartedCurrency,
                 untagged: bounds.map {
                   UntaggedSpendingRequest(currencyCode: total.currencyCode, first: $0.first, last: $0.last)
                 },
@@ -156,8 +163,9 @@ struct SpendingTrendsSection: View {
     return (first, last)
   }
 
-  /// The range's absence of spending, over its own span.
-  private func noSpending(in window: TrendWindow) -> LocalizedStringKey {
+  /// The range's absence of spending, over its own span. The chart card's key
+  /// says it too, with spending picked and nothing recorded (ADR-0069).
+  static func noSpending(in window: TrendWindow) -> LocalizedStringKey {
     if let since = window.sinceText {
       return "No spending recorded since \(since)."
     }
@@ -194,6 +202,9 @@ private struct SpendingCurrencyBlock: View {
   let calendar: Calendar
   let monthAxisDates: [Date]
   let yearAxisDates: [Date]
+  /// False for the currency the chart card above draws (ADR-0069): its sum,
+  /// entries and split stay here, its bars are up there.
+  let showsChart: Bool
   /// This currency's untagged entries over the window, when it has bounds.
   let untagged: UntaggedSpendingRequest?
   var onUntagged: (UntaggedSpendingRequest) -> Void
@@ -235,12 +246,14 @@ private struct SpendingCurrencyBlock: View {
         }
       }
 
-      chart(pressed: pressed)
-      if bars.contains(where: { $0.total == nil }) {
-        Text(noBarCaption)
-          .font(.caption)
-          .foregroundStyle(.secondaryInk)
-          .fixedSize(horizontal: false, vertical: true)
+      if showsChart {
+        chart(pressed: pressed)
+        if bars.contains(where: { $0.total == nil }) {
+          Text(noBarCaption)
+            .font(.caption)
+            .foregroundStyle(.secondaryInk)
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
 
       VStack(spacing: 0) {
@@ -490,7 +503,7 @@ private struct SpendingCurrencyBlock: View {
     .accessibilityValue(Text(verbatim: spokenBars))
     // Every drawn bar for VoiceOver's audio graph, which reads a long chart
     // one point at a time (Phase 3's review).
-    .accessibilityChartDescriptor(SpendingChartDescriptor(
+    .accessibilityChartDescriptor(BarChartDescriptor.spending(
       title: chartTitleString,
       points: bars.compactMap { bar in
         bar.total.map { (period: bar.start.formatted(spokenFormat), value: Self.double($0)) }
@@ -558,26 +571,58 @@ private struct SpendingCurrencyBlock: View {
   }
 }
 
-/// The spending chart for VoiceOver's audio graph: one point per drawn bar,
-/// its period and its sum, in the order the chart draws them.
-private struct SpendingChartDescriptor: AXChartDescriptorRepresentable {
+/// A bar chart for VoiceOver's audio graph: one point per drawn bar, its
+/// period and its value, in the order the chart draws them. The spending
+/// card's chart reads it, and the Trends chart card for whichever series it
+/// draws (ADR-0069).
+struct BarChartDescriptor: AXChartDescriptorRepresentable {
   let title: String
-  let points: [(period: String, value: Double)]
-  let currencyCode: String
+  /// The value axis's name: "Spent", or the region's unit.
+  let valueTitle: String
+  /// Each drawn bar's period and value, worked out only when VoiceOver asks for
+  /// the graph: a chart's body runs on every frame of a scrub, and Trends' can
+  /// hold 365 bars.
+  let points: () -> [(period: String, value: Double)]
+  /// A value as VoiceOver speaks it.
+  let describe: (Double) -> String
+
+  init(
+    title: String,
+    valueTitle: String,
+    points: @escaping @autoclosure () -> [(period: String, value: Double)],
+    describe: @escaping (Double) -> String
+  ) {
+    self.title = title
+    self.valueTitle = valueTitle
+    self.points = points
+    self.describe = describe
+  }
+
+  /// Spending's: each bar's sum in its currency.
+  static func spending(
+    title: String,
+    points: @escaping @autoclosure () -> [(period: String, value: Double)],
+    currencyCode: String
+  ) -> Self {
+    Self(title: title, valueTitle: String(localized: "Spent"), points: points()) { value in
+      SpendingAxis.label(value, currencyCode: currencyCode)
+    }
+  }
 
   func makeChartDescriptor() -> AXChartDescriptor {
+    let points = points()
     let top = max(points.map(\.value).max() ?? 0, 1)
-    let currencyCode = currencyCode
+    let describe = describe
     let periods = AXCategoricalDataAxisDescriptor(
       title: String(localized: "Period"),
       categoryOrder: points.map(\.period)
     )
     let amounts = AXNumericDataAxisDescriptor(
-      title: String(localized: "Spent"),
+      title: valueTitle,
       range: 0...top,
       gridlinePositions: []
     ) { value in
-      SpendingAxis.label(value, currencyCode: currencyCode)
+      describe(value)
     }
     let series = AXDataSeriesDescriptor(
       name: title,
