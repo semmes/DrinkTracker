@@ -1,6 +1,7 @@
 # 0069 — Trends shows standard drinks or spending on one chart, under two tiles
 
-**Status:** proposed, built on a draft PR for the owner's phone test · **Date:** 2026-12-16 ·
+**Status:** accepted 2026-12-17, merged at the owner's word after their phone test (#220), so
+it ships in 1.8 · **Date:** 2026-12-16 ·
 **Relates to:** ADR-0028 (the chart and its selection; amended the same day for the bar
 in progress, and on 2026-12-17 for how its outline is drawn); ADR-0058 (one window); ADR-0059 (the grain menu); ADR-0066 to ADR-0068
 (spending); the design canvas "Tallyist Trends chart iterations" on claude.ai

@@ -82,8 +82,8 @@ where nothing was recorded.
 
 ## Feature B: Trends charts drinks or spending, and outlines the bar in progress
 
-ADR-0069, the owner's option D of 2026-12-16, built on a draft PR for the owner's phone
-test; whether it ships in 1.8 is the owner's call when it merges.
+ADR-0069, the owner's option D of 2026-12-16, merged on 2026-12-17 at the owner's word
+after their phone test (#220), so it ships in 1.8.
 
 - **With Track spending on**, two tiles stand where the chart card's header was, standard
   drinks and spending, and the one picked is what the chart draws. Reading a bar fills both

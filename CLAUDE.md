@@ -579,7 +579,8 @@ average as a sentence; for everyone, the bar still in progress is outlined (the 
 **On 2026-12-17 the owner's phone test found the outline redrawing from a circle when the
 tiles switched the chart; now the chart stays one chart, its bars ease up or down to their
 new heights and the outline, drawn as marks, moves with its bar (the same bullet, ADR-0069's
-amendment and ADR-0028's seventh). It passed on the owner's phone the same day.**
+amendment and ADR-0028's seventh). It passed on the owner's phone the same day and merged at
+their word (#220), so D ships in 1.8.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7279,8 +7280,8 @@ Open items for v1.2:
     nothing slow at 25ms. **Not verified:** the collapsed lines and the gallery text on a
     device.
 - **Trends charts drinks or spending under two tiles, and outlines the bar in progress
-  (2026-12-16; ADR-0069, ADR-0028's sixth amendment, notes on ADR-0058, 0059 and 0066; a
-  draft PR).** The owner picked D on the Trends chart canvas and answered its four
+  (2026-12-16; ADR-0069, ADR-0028's sixth and seventh amendments, notes on ADR-0058, 0059
+  and 0066; #220, merged 2026-12-17).** The owner picked D on the Trends chart canvas and answered its four
   questions: spending gets an average; the month in progress is outlined, *"we use the fill
   as the 'final total'"*, and asked where, every range, spending on or off; the tiles replace
   the first stat card; *"Let's try them below"* for the other currencies and the split.
@@ -7349,7 +7350,8 @@ Open items for v1.2:
     integration tests; the CI-form build with only `TrendsView`'s four old `Text +` warnings.
     **Passed on the owner's phone the same day,** in their words: *"The tile switch feels
     right on my phone now, great job."* Still unchecked on hardware: a press on the bar in
-    progress, and VoiceOver.
+    progress, and VoiceOver. **Merged at their word the same day (#220),** so D ships in
+    1.8 and ADR-0069 is accepted.
   - **What Swift Charts did, so nobody tries it again:** a bar given only `y:` ignores
     `offset(yStart:yEnd:)` (the span form takes it); a blend mode in `compositingLayer`
     drew plain black; a chart `.opacity` on a composited pair reaches each mark inside it;

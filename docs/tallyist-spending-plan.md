@@ -787,7 +787,8 @@ the widgets, the Lock Screen and the watch unchanged.
   chart canvas, two tiles over one chart, and answered its four questions the same day:
   spending gets an average; the bar in progress is outlined, at every range, spending on or
   off; the tiles replace the first stat card; the other currencies and the split stay in the
-  card below. Built on a draft PR for the owner's phone test, which also decides its train.
+  card below. Merged on 2026-12-17 at the owner's word after their phone test (#220), so it
+  ships in 1.8.
   The card's own chart moved up into the chart card for the reader's first currency; every
   other currency keeps its chart in the card.
 - **The calendar month, both at once (2026-12-14).** The owner looked at the canvas's rows

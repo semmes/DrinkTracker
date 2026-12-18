@@ -1263,12 +1263,12 @@ On Trends, the bar still in progress is outlined until its day, week or month is
 ```
 
 *(2026-12-16: the second paragraph's last sentence and the third paragraph added with
-Trends' tiles and the outlined bar, ADR-0069 and ADR-0028's sixth amendment, if they ship
-in 1.8; 373 characters.)*
+Trends' tiles and the outlined bar, ADR-0069 and ADR-0028's sixth amendment, which ship in
+1.8, merged on 2026-12-17 as #220; 373 characters.)*
 
 ## Reviewer notes (1.8) — paste into App Review notes
 
-Drafted 2026-12-13, overnight; the currency sentence and the calendar's line 2026-12-14; Trends' tiles, the average and the outlined bar 2026-12-16 (ADR-0069), if they ship in 1.8. 1,700 bytes, all ASCII; count with `wc -c` after any
+Drafted 2026-12-13, overnight; the currency sentence and the calendar's line 2026-12-14; Trends' tiles, the average and the outlined bar 2026-12-16 (ADR-0069), which ship in 1.8 (#220). 1,700 bytes, all ASCII; count with `wc -c` after any
 change, since the field holds 4,000 bytes. It names the one new kind of record and says
 what it is not, since an alcohol app recording money is the change a reviewer will ask
 about.
