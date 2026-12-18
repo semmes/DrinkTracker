@@ -637,4 +637,6 @@ where the dashes fall differently, and in the dimmed states the outline now at 3
 the same line, dashes and corners down to daily bars a few points wide; dark mode in both
 series. Filmed: the tiles' switch at three ranges with the outline on its bar in every
 frame, and a press and a release made by a scratch hook through the chart's own binding,
-since synthetic touches do not drive the selection. Not verified: hardware.
+since synthetic touches do not drive the selection. On the owner's phone the same day, the
+tiles' switch with the outline moving with its bar *"feels right"*. Not verified: a press on
+hardware.

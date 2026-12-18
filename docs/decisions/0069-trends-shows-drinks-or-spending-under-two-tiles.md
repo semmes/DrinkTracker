@@ -159,7 +159,9 @@ bar in every frame; under Reduce Motion one frame. At rest, this build against t
 head in nineteen states (both series at every range, a weekly and a daily grain, the bar
 in progress read, another bar read): no pixel off by more than 8 levels outside the bar in
 progress's own box. The app catalog synced from this build is byte-identical; 161
-integration tests pass. Not verified: hardware, VoiceOver's audio graph for the drinks.
+integration tests pass. **The owner, on their phone the same day:** *"The tile switch feels
+right on my phone now."* Not verified: a press on the bar in progress on hardware, and
+VoiceOver's audio graph for the drinks.
 
 ## How to reopen
 

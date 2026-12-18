@@ -579,7 +579,7 @@ average as a sentence; for everyone, the bar still in progress is outlined (the 
 **On 2026-12-17 the owner's phone test found the outline redrawing from a circle when the
 tiles switched the chart; now the chart stays one chart, its bars ease up or down to their
 new heights and the outline, drawn as marks, moves with its bar (the same bullet, ADR-0069's
-amendment and ADR-0028's seventh).**
+amendment and ADR-0028's seventh). It passed on the owner's phone the same day.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7347,6 +7347,9 @@ Open items for v1.2:
     rest, against the PR's head in nineteen states, no pixel off by more than 8 levels
     outside the bar in progress's box; dark mode; the app catalog synced byte-identical; 161
     integration tests; the CI-form build with only `TrendsView`'s four old `Text +` warnings.
+    **Passed on the owner's phone the same day,** in their words: *"The tile switch feels
+    right on my phone now, great job."* Still unchecked on hardware: a press on the bar in
+    progress, and VoiceOver.
   - **What Swift Charts did, so nobody tries it again:** a bar given only `y:` ignores
     `offset(yStart:yEnd:)` (the span form takes it); a blend mode in `compositingLayer`
     drew plain black; a chart `.opacity` on a composited pair reaches each mark inside it;
