@@ -121,7 +121,7 @@ Today's: a drink there could be removed only by minus, which takes the newest, o
 through its own sheet. The owner asked first for the sheet's spending rows to
 swipe, since an entry opened from Today's "Spent today" could be removed only
 through its own sheet (#221). Then, asked whether its drink rows should follow,
-they answered *"Yes, add it"*.
+they answered *"Yes, add it"* (#222).
 
 **The app's own drinks in the day sheet now take Today's swipes, in Today's
 words:**

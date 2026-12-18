@@ -588,7 +588,7 @@ VoiceOver gets the two as actions on every version (the bullet "The day sheet's 
 rows swipe…", #221).**
 **The same evening, at the owner's word, the day sheet's own drinks took Today's swipes
 too, "Remove" through the presenter's chain and "Edit" or "Add details", a Health import
-never (the bullet "The day sheet's drink rows swipe too…", ADR-0013's amendment).**
+never (the bullet "The day sheet's drink rows swipe too…", ADR-0013's amendment, #222).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7437,7 +7437,7 @@ Open items for v1.2:
     and the Undo tap, or find the bar with `inspect`. (c) To make a read fail in a live
     simulator store, checkpoint it first (`PRAGMA wal_checkpoint(TRUNCATE)`, sandbox off)
     and then zero the main file in place, so no page can come from the WAL.
-- **The day sheet's drink rows swipe too (2026-12-17; ADR-0013's amendment).** Asked
+- **The day sheet's drink rows swipe too (2026-12-17; #222, ADR-0013's amendment).** Asked
   whether the day sheet's drinks should swipe like its spending, the owner answered
   *"Yes, add it"*. The sheet was Today for another day (ADR-0013) everywhere but its rows,
   where a drink came off only by minus, which takes the newest, or through its own sheet.
