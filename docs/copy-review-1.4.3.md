@@ -3447,3 +3447,25 @@ CSV" wraps to two lines inside its row.
   and the four "Last…" spans, the comparisons' headers; "%@, through today"; "Today"; the
   three "No bar: nothing recorded that…" lines, "No spending recorded…" sentences and the
   scrub tip, moved, not reworded.
+
+## 2026-12-17 — What's New (1.8) and the reviewer notes (1.8), corrected before pasting
+
+- **What's New, second paragraph:** "On Trends, tap Standard drinks or Spending to chart
+  either one." becomes **"On Trends, tap a tile above the chart to switch between drinks
+  and spending."** The drinks tile is titled by region, "Units" in the UK, so the old
+  sentence named a control a UK reader does not see. The new one names the tiles by where
+  they are and what they do. An instruction to the reader about a control, as What's New
+  (1.8)'s first paragraph is; no judgment, no exclamation mark, no em dash. Pass.
+- **What's New, third paragraph,** added on 2026-12-16 with ADR-0069 and not reviewed
+  then: "On Trends, the bar still in progress is outlined until its day, week or month is
+  over." A fact about the chart, true for everyone (ADR-0028's sixth amendment). Pass.
+- **Reviewer notes, the cards:** the notes said the calendar's Month and Year cards show
+  "a total per currency, entry counts, and a split by Out, Home and not tagged". They show
+  "Spending recorded" and the total per currency only (`RecentSummaryCard`); the counts
+  and the split are the Trends card's (`SpendingTrendsSection`). Now: "A card under the
+  chart shows what was recorded: a total per currency, entry counts, and a split by Out,
+  Home and not tagged. The calendar's Month and Year cards show the total per currency,
+  and the month shows each day's amount under its date." For App Review, never shown in
+  the app. Pass.
+- **Reviewer notes, the export:** "Export log adds them" becomes "Settings > Export log as
+  CSV adds them", the row's label since #218. Pass.
