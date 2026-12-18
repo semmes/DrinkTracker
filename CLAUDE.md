@@ -589,6 +589,13 @@ rows swipe…", #221).**
 **The same evening, at the owner's word, the day sheet's own drinks took Today's swipes
 too, "Remove" through the presenter's chain and "Edit" or "Add details", a Health import
 never (the bullet "The day sheet's drink rows swipe too…", ADR-0013's amendment, #222).**
+**The same day a pre-archive check of 1.8 found the reviewer notes crediting the calendar's
+cards with the Trends card's entry counts and Out/Home split, and naming the export row by
+its old label; both were corrected, and What's New names the Trends tiles by place, since
+the drinks tile reads "Units" in the UK (`docs/app-store-listing.md`, the copy review of
+2026-12-17). Left before 1.8 is archived, all the owner's: pull the main checkout, archive
+with Xcode 27.1 or later (the 1.8 spec's archive rule, which now names the day sheet's
+swipes too), and the TestFlight pass on Production.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for

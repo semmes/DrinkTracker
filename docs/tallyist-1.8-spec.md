@@ -17,7 +17,10 @@ beta.
 
 **The archive rule** (learned from 1.6): 1.8's build comes from a checkout up to date with
 `origin/main`, at or after the bump, made with Xcode 27.1 or later (ADR-0065), or from
-Xcode Cloud's build of `main` once its workflow uses that Xcode.
+Xcode Cloud's build of `main` once its workflow uses that Xcode. 1.8 adds a second reason:
+the day sheet's swipes (#221, #222) compile only with the Xcode 27 SDK
+(`#if compiler(>=6.4)` in `RowSwipes.swift`), and an older Xcode builds without them and
+without a warning.
 
 ## Project constraints
 
