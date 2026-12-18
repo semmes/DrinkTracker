@@ -81,6 +81,10 @@ struct DayLogSheet: View {
           .screenMargin()
           .padding(.vertical, GlassTokens.Spacing.section)
         }
+        // The spending rows' swipes (`SpendingDaySection`), which outside a
+        // List take effect only in a scroll view marked as their container.
+        // The drink rows above carry none, so they are as they were.
+        .rowSwipesContainer()
         .onAppear {
           if opensAtSpending, settings.tracksSpending {
             proxy.scrollTo(Self.spendingAnchor, anchor: .top)

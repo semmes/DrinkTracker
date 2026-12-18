@@ -825,6 +825,54 @@ the widgets, the Lock Screen and the watch unchanged.
     had let through.
   - Not verified: VoiceOver itself, a press and drag over the figures on a device, and the
     Duo's split page (the grid is the same view).
+- **The day sheet's spending rows swipe (2026-12-17).** The owner, after logging spending
+  on their phone: *"when logging spending, you can't swipe to delete an entry the same way
+  you can swipe to delete a drink. I had to go into the sheet and delete it manually."*
+  Today lists no spending rows of its own: "Spent today" opens the day sheet, whose rows
+  sat in a scroll view, where a row's `swipeActions` do nothing before iOS 27, so an entry
+  came off only through its own sheet's Remove. History's rows already swiped.
+  - Built: the day sheet's spending rows take History's swipes, in the drink rows' words
+    (trailing "Remove", destructive, the trash; leading "Edit", the pencil), and the
+    removal is the existing `SpendingRemoval`, so its Undo is the one this phase gave the
+    day sheet and, once it closes, Today and the calendar. The scroll view takes
+    `rowSwipesContainer()`, iOS 27's `swipeActionsContainer()` (`DesignSystem/RowSwipes.swift`,
+    compiled with the Xcode 27 SDK by `SideBySidePage`'s compiler check, since CI's runner
+    still has Xcode 26.6). The calendar's day sheet is the same view, so it swipes too. A
+    removal or Undo that writes nothing now says why on the Diagnostics timeline, as a
+    drink's does. No string, catalog, schema or setting change; the day sheet's drink rows
+    are untouched and still do not swipe.
+  - VoiceOver, read off a probe copy that prints each element's custom actions: on iOS
+    27.2 the spending rows have "Edit" and "Remove" from their swipes, once each, as
+    Today's drink rows have theirs; where rows outside a List cannot swipe (iOS 26, or a
+    build without the Xcode 27 SDK) the row offers the same two itself, read on iOS 26.5
+    as "Edit", "Remove". Invoking "Remove" through each removed the entry and offered Undo
+    on both versions.
+  - Verified on throwaway iPhone 17 Pro simulators (iOS 27.2 and 26.5), entries logged
+    through the app and read back with `sqlite3`: from Today's "Spent today", a partial
+    swipe showing Remove and a tap, and a full swipe, each removed the entry with "Removed
+    $10 · Undo" under the section; Undo in the sheet, and Undo on Today after the sheet
+    closed, each put it back with its place and day; the leading swipe opened "Edit
+    spending"; the calendar's day sheet swiped and undid the same way. With the store
+    zeroed in place under the open app, a swipe left both rows and no Undo and wrote
+    "spending removal not written: … Code=259", as a drink's swipe on Today did beside it
+    ("app removal not written: … Code=259"); the store was restored and the app relaunched.
+    A plain tap on a row still opens the entry, and the sheet still scrolls with the
+    container, at `accessibility-extra-large` in dark mode too. On iOS 26.5 a sideways drag
+    opens the entry, on `main`'s build as on this one. At rest,
+    Today is pixel-identical to `main`'s build and so are the day sheet's rows; only its
+    glass controls (Done, −, ＋) differ, by as much as `main` differs from itself across
+    two launches.
+  - Tests: `RowSwipeTests` (tier 2, a source scan, as `InkTests`): one vocabulary for
+    every swipe, `failedRemovals` keyed wherever a row removes by swiping, every view whose
+    rows swipe outside a List placed only in a marked scroll view, and the day sheet's
+    swipes with their VoiceOver fallback. Seven mutations each failed the test they
+    should, one of them only after the vocabulary check read every label in a swipe.
+  - Found, not fixed: at `accessibility-extra-large` the system draws the day sheet's
+    Remove as the trash over a title cut to "R…", where Today's list, whose rows run to the
+    screen's edge, draws "Remove" in full. VoiceOver reads "Remove"; an icon-only label at
+    those sizes is the one lever, and the owner's call.
+  - Not verified: VoiceOver itself, hardware, iPad, and the iOS 26.5 swipe-less rows read
+    by a device.
 
 ### Phase 4: export and release
 
