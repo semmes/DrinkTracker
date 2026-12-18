@@ -17,9 +17,10 @@ dated block under "Decisions this plan needs"), and Phase 1 is built: the domain
 to ADR-0068 and the contract's draft (the done-note under Phase 1). Phase 2, the schema
 and the repository, is built and opened 1.8 (the done-note under Phase 2). Phase 3, the
 surfaces, merged as 715525a after the CloudKit deploy of 2026-12-14, with Phase 4's export,
-and Phase 4's release text merged as 8ff4624 (#206); what is left for 1.8 is the TestFlight
-pass on Production, and the App Store description's line if the owner wants one (the
-done-notes under Phases 3 and 4). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
+and Phase 4's release text merged as 8ff4624 (#206). **1.8 was submitted for review on
+2026-12-17** as build 1.8 (2), from 878d32c (`docs/tallyist-1.8-spec.md`); the TestFlight
+pass on Production was not reported, and the App Store description's line is the owner's
+if they want one (the done-notes under Phases 3 and 4). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also
 corrects what has gone stale since this plan was written). By decision 0 the next step is
 the owner's: Phase 0's first item, the requester's answers and any other evidence of

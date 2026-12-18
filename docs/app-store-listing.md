@@ -31,7 +31,9 @@ owner's decision of 2026-12-13 ("For 1.7 specifically"). **1.7 is live** since
 2026-12-14 (14:43 UTC, the store's version history, read the same day when the
 owner reported the approval): build 1.7 (1), archived from 92ba3e4, with those
 three changes and Today's lower counter. Its What's New is the owner's own,
-recorded under "What's New (1.7)" ·
+recorded under "What's New (1.7)". **1.8 is submitted** (2026-12-17): build
+1.8 (2), archived from 878d32c; App Store Connect also holds a 1.8 (1) built
+from an old worktree, which is not the one submitted ("For 1.8 specifically") ·
 **Owner:** Shawn · App Store Connect → App Information / the version page.
 Everything here has been through the same 1.4.3 tone review as the app's own
 copy: factual, no celebration, no verdicts — except 1.3's as-shipped What's
@@ -1646,6 +1648,25 @@ submission.*
   specifically", below).
 
 **For 1.8 specifically** (added 2026-12-13; 1.8 opened with spending's Phase 2):
+
+- **Submitted 2026-12-17** as **1.8 (2)**, the owner's report and their reading of the
+  version page's Build section. It was archived at 22:08 EST from the main checkout at
+  878d32c (#223's merge, `main` at the time; #223 changed only records, so the code is
+  cfa08e1's) with Xcode 27.2, and uploaded at 22:11. The archive's version is 1.8 (1);
+  Xcode's upload renumbered it to 2 because a build 1 was already there.
+- **App Store Connect also holds 1.8 (1), which is not the submitted build.** It was
+  archived at 21:52 from an old worktree (`.claude/worktrees/trends-d`, 3cb9c08, #220's
+  branch tip) that Xcode still had open, and uploaded at 21:55. It lacks the day sheet's
+  swipes (#221, #222) and nothing else. Expire it in TestFlight so no tester installs it.
+  Before uploading an archive, read its dSYM's source paths: one root, the main checkout,
+  is the pass (CLAUDE.md, the bullet "1.8 is submitted for review…").
+- **Not reported:** whether What's New (1.8) and the reviewer notes went in as corrected by
+  #223, whether the new screenshots were uploaded, and the TestFlight pass on Production.
+- **When 1.8 is approved:** record the release date from the iTunes lookup API (CLAUDE.md,
+  the bullet "1.3 is approved and live…", has the recipe) and the product page's What's New;
+  make the two support page edits under "When 1.8 is live" below; and 1.9 opens by bumping
+  `MARKETING_VERSION` in its first change. A fix 1.8 needs before then is cut from 878d32c,
+  not from `main`.
 
 - **Deploy the CloudKit schema first.** Before the first TestFlight build that can save a
   spending entry, and before the App Store build: in the CloudKit Console's Development

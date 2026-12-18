@@ -9,6 +9,13 @@ release, is the record of what was said to Apple and why it stays true.
 "1.7 is approved and live…"). `MARKETING_VERSION` is 1.8 on main from this PR's first
 commit. A fix that must ship as a 1.7.1 is cut from 92ba3e4, not from `main`, and says so.
 
+**Submitted for review (2026-12-17).** Build 1.8 (2), archived from the main checkout at
+878d32c, `main` at the time, with Xcode 27.2 (CLAUDE.md, the bullet "1.8 is submitted for
+review…"). Every binary's sources are the main checkout's, and the app carries spending,
+the Trends tiles and outlined bar, and the day sheet's swipes. A 1.8 (1) uploaded 16
+minutes earlier from an old worktree, without the swipes, is in App Store Connect but not
+submitted. A fix 1.8 needs from here is cut from 878d32c, not from `main`.
+
 **Going back from 1.8 is not clean** (the Phase 2 review): a 1.7 build cannot open a store
 that a 1.8 build has migrated, and falls to its in-memory rung until it is updated again.
 So test a 1.7 fix on a device or simulator that has never run a 1.8 build, or delete the
