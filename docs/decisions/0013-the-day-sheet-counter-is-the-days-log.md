@@ -113,3 +113,60 @@ still marks the row ＋ just wrote; on a newest-first list that is the top one.
 faithfully was the right call, but "faithful to the drawing" is not the same as
 "right in the hand" — and a list's direction is exactly the kind of thing that
 only declares itself once you are tapping ＋ repeatedly on a real screen.
+
+## Amendment (2026-12-17) — the sheet's rows swipe
+
+This record made the day sheet Today for another day, but its rows were never
+Today's: a drink there could be removed only by minus, which takes the newest, or
+through its own sheet. The owner asked first for the sheet's spending rows to
+swipe, since an entry opened from Today's "Spent today" could be removed only
+through its own sheet (#221). Then, asked whether its drink rows should follow,
+they answered *"Yes, add it"* (#222).
+
+**The app's own drinks in the day sheet now take Today's swipes, in Today's
+words:**
+- Trailing "Remove" (destructive, the trash, a full swipe removes).
+- Leading "Edit" (the pencil), or "Add details" for a drink with no type
+  (ADR-0016, ADR-0023). It opens what the row's tap opens.
+
+The removal is the presenter's: Today and the calendar each pass `removeDrink`,
+which removes that drink through `DeletionCoordinator` behind their counter's
+chain, as the sheet's minus is. So the Undo is the bar this record gave the sheet,
+then the presenter's once it closes. A removal that writes nothing rebuilds the
+rows (`failedRemovals`) and says why on the timeline.
+
+**A Health import never swipes,** for the reason it has no tap here: removing one
+would reach `health.deleteSample` on another app's sample (ADR-0014). The sheet
+offers no adoption, which Today does; that is unchanged.
+
+**Platform limits.** The rows swipe because the sheet's scroll view is marked as
+their container, iOS 27's `swipeActionsContainer()` (`RowSwipes`). On iOS 26, or
+in a build made without the Xcode 27 SDK, they do not swipe; the rows then offer
+VoiceOver the same actions themselves, and on iOS 27 the swipes provide them, so
+VoiceOver never lists one twice.
+
+**Verified on throwaway iPhone 17 Pro simulators** (iOS 27.2 and 26.5), over a day
+holding a beer, an untyped standard drink and an adoptable Health import:
+- From Today's "Spent today": the beer removed by a swipe and a tap, and by a full
+  swipe. "Removed beer · Undo" appeared in the sheet, and on Today after it closed;
+  each Undo put the beer back.
+- "Add details" on the standard drink opened its sheet, and "Edit" showed on the
+  beer.
+- The calendar's sheet removed the standard drink and undid it the same way.
+- The import did not swipe.
+- With the store zeroed in place, a swipe kept the beer, offered no Undo and wrote
+  "app removal not written: … Code=259".
+- VoiceOver's actions were read off a probe copy:
+  - iOS 27.2 gave "Edit, Remove" and "Add details, Remove" from the swipes, as
+    Today's rows have.
+  - iOS 26.5 gave the same from the row itself.
+  - Invoking "Remove" removed the drink and offered Undo on both.
+- At rest:
+  - Today is pixel-identical to #221's build.
+  - So is the sheet, but for its glass controls and the beer's glyph, which is drawn
+    one device pixel higher with the row's swipes, the same on every launch.
+
+**How to reopen:** adoption from the day sheet (a leading "Add details" on an
+adoptable import, as Today offers) would need the presenters to show the adoption
+sheet. A swipe on iOS 26 would need the sheet to become a `List`, which would change
+its drinks' layout.

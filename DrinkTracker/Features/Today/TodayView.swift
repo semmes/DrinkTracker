@@ -476,6 +476,7 @@ struct TodayView: View {
       onAddDrink: addOneDrink,
       onAddStandardDrink: recordStandardDrink,
       onRemoveMostRecent: removeMostRecent,
+      onRemoveDrink: removeDrink,
       onUndoDelete: { Task { await deletion.undo(using: store) } },
       onMarkAlcoholFree: { store.markAlcoholFree(Date()) },
       onClearAlcoholFree: { store.unmarkAlcoholFree(Date()) },
@@ -670,6 +671,16 @@ struct TodayView: View {
       }
       guard let recent = today.first(where: { !$0.isImportedFromHealth }) else { return }
       await deletion.delete(recent, using: store)
+    }
+  }
+
+  /// A drink the day sheet's swipe removes: that drink, by the swipe-delete's
+  /// path, chained behind any ± still writing, as the sheet's minus is.
+  private func removeDrink(_ drink: LoggedDrink) {
+    let store = store
+    let deletion = deletion
+    enqueueCounterOp {
+      await deletion.delete(drink, using: store)
     }
   }
 

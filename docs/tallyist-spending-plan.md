@@ -839,8 +839,9 @@ the widgets, the Lock Screen and the watch unchanged.
     compiled with the Xcode 27 SDK by `SideBySidePage`'s compiler check, since CI's runner
     still has Xcode 26.6). The calendar's day sheet is the same view, so it swipes too. A
     removal or Undo that writes nothing now says why on the Diagnostics timeline, as a
-    drink's does. No string, catalog, schema or setting change; the day sheet's drink rows
-    are untouched and still do not swipe.
+    drink's does. No string, catalog, schema or setting change. The day sheet's drink rows
+    were untouched here; they followed the same day, at the owner's word (ADR-0013's
+    amendment).
   - VoiceOver, read off a probe copy that prints each element's custom actions: on iOS
     27.2 the spending rows have "Edit" and "Remove" from their swipes, once each, as
     Today's drink rows have theirs; where rows outside a List cannot swipe (iOS 26, or a
