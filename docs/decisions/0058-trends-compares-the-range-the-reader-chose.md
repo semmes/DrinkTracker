@@ -413,3 +413,11 @@ Year's weekly view on the same terms. Daily bars at Quarter and Year take the pe
 average, the per-day card's own figure; monthly bars at Year keep the complete-months
 mean. Everything under the chart still reads the window, whatever the bars are cut
 into.
+
+## Note (2026-12-16): the total moves into a tile while Track spending is on
+
+With spending on, the chart card's header gives way to two tiles (ADR-0069), and the first
+stat card, the range's total with "last 12 months" or "since Aug 12", goes: the drinks tile
+carries the total and the same span, capitalized as the comparisons' headers print it. The
+window and every figure that divides by it are unchanged. With spending off, both are as
+before.

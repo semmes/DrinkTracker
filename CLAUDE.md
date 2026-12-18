@@ -572,6 +572,15 @@ lines collapse repeats, the Lock Screen widget's gallery says "See how many drin
 logged today.", Xcode's watch scheme rewrite is committed, two stale records say what
 merged, and the main checkout's `contract/` is on 3.2.1 again (the bullet "Small fixes, and
 the Lock Screen's gallery text…", #219).**
+**The same night Trends' option D was built on a draft PR for the owner's phone test: with
+Track spending on, two tiles over one chart, standard drinks or spending, and spending's
+average as a sentence; for everyone, the bar still in progress is outlined (the bullet
+"Trends charts drinks or spending under two tiles…", ADR-0069).**
+**On 2026-12-17 the owner's phone test found the outline redrawing from a circle when the
+tiles switched the chart; now the chart stays one chart, its bars ease up or down to their
+new heights and the outline, drawn as marks, moves with its bar (the same bullet, ADR-0069's
+amendment and ADR-0028's seventh). It passed on the owner's phone the same day and merged at
+their word (#220), so D ships in 1.8.**
 **On 2026-12-17 the day sheet's spending rows took the drink rows' swipes, trailing "Remove"
 with Undo and leading "Edit", after the owner found an entry opened from "Spent today" could
 be removed only through its own sheet; on iOS 27 through `swipeActionsContainer()`, and
@@ -7275,6 +7284,93 @@ Open items for v1.2:
     changed files); 161 integration tests on an iPhone 17 Pro simulator on iOS 27.2,
     nothing slow at 25ms. **Not verified:** the collapsed lines and the gallery text on a
     device.
+- **Trends charts drinks or spending under two tiles, and outlines the bar in progress
+  (2026-12-16; ADR-0069, ADR-0028's sixth and seventh amendments, notes on ADR-0058, 0059
+  and 0066; #220, merged 2026-12-17).** The owner picked D on the Trends chart canvas and answered its four
+  questions: spending gets an average; the month in progress is outlined, *"we use the fill
+  as the 'final total'"*, and asked where, every range, spending on or off; the tiles replace
+  the first stat card; *"Let's try them below"* for the other currencies and the split.
+  - **What shipped on the branch:** `TrendSummary.inProgressStart` and
+    `SpendingFold.average` in the core package (`TrendSeries.swift`, nine tier-1 tests,
+    the board's own year among them: $152.25 a month over eight months, December left
+    out); `TrendTile`, `TrendTileCaption`, the outline and its swatch, and
+    `SpendingChartCache` (`Trends/TrendTiles.swift`); `TrendsView` drawing the tiles, the
+    spending series, the outlined bar and the key under the chart; `SpendingTrendsSection`
+    leaving the charted currency's chart to the card above. App catalog 466 → 476, ten in.
+  - **Choices the boards left open, made here and named in the ADR:** a pressed bar's
+    period in the tiles' captions, or a dash and why where there is no figure; no rail and
+    no hairline while the tiles show (the corrected board), both kept with spending off;
+    the grain menu beside the key's first line; the tip kept; the average over two or more
+    finished bars, rounded to the currency's digits; the tiles on the card's ground, since
+    on the system's grey fill the caption measured 3.24:1 in light; the tile picked reset
+    each visit; the spending card's own sum kept as the header of its split.
+  - **Verified (Xcode 27.2):** 559 domain tests under both SwiftPM build systems; 161
+    integration tests; the CI-form build, nothing new slower than 25ms to type-check. On a
+    throwaway iPhone 17 Pro on iOS 27.2 over a seeded year (drinks, markers, dollars from
+    3 March with August empty, euros in October), through an instrumented scratch copy
+    opening Trends on a range, a tile and a pressed bar: Year in both series, August and
+    December pressed, Week, Month and Quarter, the card below, dark mode and
+    accessibility-extra-large; every figure checked against the seed ($2,486+, $290.13 over
+    eight months, $165 for December so far). **With spending off, main's build against this
+    one** at Week, Quarter and Year: every row above the bar in progress identical, the bar
+    outlined, one key line added. Contrast: tile captions 3.44:1 light and 6.36:1 dark.
+  - **Checked the next morning (2026-12-17), by taps on the same iPhone:** one tap on each
+    tile switches the chart; the grain menu under the chart opens on one tap and Weekly
+    redraws both series ("Average $66.49 a week, from 37 weeks with spending."); leaving
+    Trends and coming back puts back standard drinks and monthly bars. **Where a control
+    moved:** the top right of the card, where the grain menu was, is the Spending tile now,
+    so a habit tap there switches the chart instead of opening the menu. Rendered too: an
+    iPad Air 11-inch (M3) in landscape and the open iPhone Duo, each splitting with the
+    tiles in the chart's pane; a UK region ("Units", 689.5, August's 61.3); Increase
+    Contrast, spending on and off.
+  - **Not verified:** hardware; VoiceOver over the tiles and the spending chart; a press
+    and drag, which synthetic touches do not drive (the bars read here were opened by the
+    render copy's hook).
+  - **Tooling:** `.annotation(position: .overlay)` on a `BarMark` is proposed the bar's own
+    size at rest, so a `RoundedRectangle().strokeBorder` there outlines the bar exactly, at
+    every width rendered; while the chart animates it is not (the next item). The render
+    copy reads `SCRATCH_SERIES`, and `SCRATCH_ANCHOR` takes a fraction for
+    `defaultScrollAnchor` to reach the middle of the page.
+  - **The owner's phone test (2026-12-17):** *"the in progress design treatment seems to
+    re-draw every time you change the segment control from what looks like a circle. Is it
+    possible to adjust the animation so it's more of an ease in/out up and down?"* Filmed on
+    the simulator and read frame by frame, the range picker switches at once; the tiles
+    animated, and two modifiers on the chart wrapped it in an `if` on the series, so SwiftUI
+    cross-faded two charts while the outline, an annotation, was laid out at its ideal size,
+    a 10pt circle. **What changed:** every period has a bar in both series (no spending: a
+    bar of no height), the x domain modifier is gone and the audio graph is attached
+    whatever the series, so VoiceOver gets one for the drinks' bars too; the bar in progress
+    is one mark in its own slot; the outline is marks on its values
+    (`InProgressOutlineMarks`: the bar in white less the bar moved in by the line's width in
+    black, its brightness the mask for the ink, dashed by a stripe mask); a pick changes the
+    ring and the bars' colour at once and eases the heights 0.35 seconds later, because Swift
+    Charts kept a mark's old colour through a move and changed it at the end; the bar read
+    trades its light fill, a solid fill and the outline by opacity, and the outline now dims
+    with its bar while another is read. Under Reduce Motion the switch is instant.
+  - **Verified (2026-12-17):** filmed at normal speed and slowed to two seconds, Year,
+    Quarter and Week both ways, the outline on its bar in every frame; Reduce Motion one
+    frame; a press and a release made by a scratch hook through the chart's binding. At
+    rest, against the PR's head in nineteen states, no pixel off by more than 8 levels
+    outside the bar in progress's box; dark mode; the app catalog synced byte-identical; 161
+    integration tests; the CI-form build with only `TrendsView`'s four old `Text +` warnings.
+    **Passed on the owner's phone the same day,** in their words: *"The tile switch feels
+    right on my phone now, great job."* Still unchecked on hardware: a press on the bar in
+    progress, and VoiceOver. **Merged at their word the same day (#220),** so D ships in
+    1.8 and ADR-0069 is accepted.
+  - **What Swift Charts did, so nobody tries it again:** a bar given only `y:` ignores
+    `offset(yStart:yEnd:)` (the span form takes it); a blend mode in `compositingLayer`
+    drew plain black; a chart `.opacity` on a composited pair reaches each mark inside it;
+    bars at one x stack unless spans or `.unstacked`; an animation's completion, used to
+    sequence the colour and the move, fired half a second late or more. And a Metal shader
+    was dropped because Xcode 26 ships the Metal toolchain as a separate download
+    (`xcodebuild -downloadComponent MetalToolchain`), absent on this Mac.
+  - **Tooling:** `simctl io recordVideo` writes frames only when the screen changes; a small
+    AVFoundation reader (`frames.swift` in the session's scratchpad) writes the frames whose
+    chart region changed, named by their time, and a contact sheet reads them. The render
+    copy's `SCRATCH_SLOW=1` slows the switch to two seconds and `SCRATCH_SELECT_LATER`
+    presses a bar three seconds in and lets go two later. Reduce Motion on a simulator is
+    `simctl spawn <udid> defaults write com.apple.Accessibility ReduceMotionEnabled -bool
+    true` and a relaunch. A rapid run of tool taps loses some; tap, look, then tap.
 - **The day sheet's spending rows swipe (2026-12-17; the spending plan's Phase 3 note of
   that date).** The owner, after logging spending on their phone: *"when logging spending,
   you can't swipe to delete an entry the same way you can swipe to delete a drink. I had to

@@ -611,7 +611,15 @@ block with what was logged by type. The average line's own value sits in a
 legend beside the range's — two facts, never a delta — and a bar is never
 reported by its distance from that line
 ([ADR-0028](docs/decisions/0028-a-trends-bar-reports-its-own-facts.md) and
-its amendments). Under the chart, the range's own cards — its total, its
+its amendments). The bar still in progress, the one holding today, is
+outlined over a light fill and keyed under the chart ("December is still in
+progress."); every finished bar is filled, a final total. With Track spending
+on, two tiles take the header's place, standard drinks and spending, and the
+one picked is what the chart draws; reading a bar fills both with its period,
+and spending's chart says its average in words, over the finished bars with
+something recorded
+([ADR-0069](docs/decisions/0069-trends-shows-drinks-or-spending-under-two-tiles.md)).
+Under the chart, the range's own cards — its total, its
 per-day average, days with no drinks logged, and the **longest run with
 none**, counted only from days recorded as alcohol-free, so a day with
 nothing logged ends it, and the card reads "None recorded" at zero, never 0

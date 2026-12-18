@@ -783,6 +783,14 @@ the widgets, the Lock Screen and the watch unchanged.
   from Development at their request, the console's review listed only spending (create
   the record type, its 21 indexes, three security roles updated), and Production then held
   the eight fields. Phase 3 merged as 715525a.
+- **Trends' chart, option D (2026-12-16; ADR-0069).** The owner picked D on the Trends
+  chart canvas, two tiles over one chart, and answered its four questions the same day:
+  spending gets an average; the bar in progress is outlined, at every range, spending on or
+  off; the tiles replace the first stat card; the other currencies and the split stay in the
+  card below. Merged on 2026-12-17 at the owner's word after their phone test (#220), so it
+  ships in 1.8.
+  The card's own chart moved up into the chart card for the reader's first currency; every
+  other currency keeps its chart in the card.
 - **The calendar month, both at once (2026-12-14).** The owner looked at the canvas's rows
   5 and 6 and chose one board from them: *"Let's leave the spending trends to Bars by
   month: today's design, the reference. I can't decide at the moment and need some more

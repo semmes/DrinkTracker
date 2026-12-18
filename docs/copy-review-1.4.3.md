@@ -3422,3 +3422,28 @@ CSV" wraps to two lines inside its row.
 - **Not changed:** the watch complication's gallery uses the Home Screen widget's text too,
   and its circle, corner and inline families have no ＋ either. Whether it follows is the
   owner's call.
+
+## 2026-12-16 — Trends with spending on: two tiles, the bar in progress, spending's average (ADR-0069)
+
+- **"Standard drinks" and "Units"**, the drinks tile's title by region, the unit the chart
+  counts, as the column heads name it; **"Spending"** is the section's existing word. Nouns,
+  no verdict. Pass.
+- **"Couldn't be read"**, the spending tile's caption when its query fails, beside a dash;
+  VoiceOver says the existing "Spending couldn't be read." The words of every other
+  unreadable state. Pass.
+- **"Shows this on the chart"**, the unpicked tile's VoiceOver hint: what a tap does. Pass.
+- **"Today is still in progress.", "This week is still in progress." and "%@ is still in
+  progress."** (a month's name), the key under the outlined bar. A fact about the period,
+  with no instruction and nothing about the reader; "still" because the total can still
+  change, the owner's reason for the outline. Pass.
+- **"Average %@ a day, from %lld days with spending."**, and the week's and month's forms:
+  the figure and what it is the mean of, so a reader can check it against the bars. "With
+  spending" names which bars count, the ones with something recorded, which is why an empty
+  month does not pull the figure down. Always two or more, so the plural only. No
+  comparison to anything, no direction word, never a target (ADR-0066). Pass.
+- **Reused verbatim:** "Nothing recorded" and the dash for a period with no spending (the
+  corrected board's words, never "None" or $0); "Not logged" and "Recorded as no alcohol"
+  for the drinks tile's empty and marked days, the readout's words (ADR-0028); "Since %@"
+  and the four "Last…" spans, the comparisons' headers; "%@, through today"; "Today"; the
+  three "No bar: nothing recorded that…" lines, "No spending recorded…" sentences and the
+  scrub tip, moved, not reworded.
