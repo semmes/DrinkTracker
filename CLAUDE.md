@@ -7401,11 +7401,13 @@ Open items for v1.2:
     Code=259", as a drink's swipe on Today did ("app removal not written: … Code=259"); the
     store was put back and the app relaunched. VoiceOver's actions, read off a probe copy:
     "Edit", "Remove" on the spending rows on both versions, once each, and invoking "Remove"
-    removed and offered Undo on both. On iOS 26.5 a sideways drag opens the entry, on
-    `main`'s build as on this one. At rest Today is pixel-identical to `main`'s build and so
-    are the day sheet's rows; its glass controls (Done, −, ＋) differ by as much as `main`
-    differs from itself across two launches. 166 integration tests (five new), nothing new
-    slow at 25ms; the build has no warning in the changed files.
+    removed and offered Undo on both. A plain tap on a row still opens the entry, and the
+    sheet still scrolls with the container, checked at `accessibility-extra-large` in dark
+    mode too. On iOS 26.5 a sideways drag opens the entry, on `main`'s build as on this
+    one. At rest Today is pixel-identical to `main`'s build and so are the day sheet's
+    rows; its glass controls (Done, −, ＋) differ by as much as `main` differs from itself
+    across two launches. 166 integration tests (five new), nothing new slow at 25ms; the
+    build has no warning in the changed files.
   - **Tests:** `RowSwipeTests` (tier 2, a source scan): every swipe in the app says
     "Remove" with the trash or "Edit"/"Add details", every file whose rows remove by
     swiping keys a list on `failedRemovals`, every view whose rows swipe outside a List is
@@ -7413,6 +7415,11 @@ Open items for v1.2:
     Seven mutations each failed the test they should; relabelling only the "Edit" half of
     Today's drink row passed until the vocabulary check read every label in a swipe.
   - **Not verified:** VoiceOver itself, hardware, iPad, the Duo's split page.
+  - **Found, not fixed:** at `accessibility-extra-large` the system draws the day sheet's
+    Remove as the trash over a title cut to "R…", where Today's list, whose rows run to the
+    screen's edge, draws "Remove" in full. The action's layout is the system's; VoiceOver
+    reads "Remove", and an icon-only label at those sizes is the one lever, the owner's
+    call.
   - **Left alone:** the day sheet's drink rows, which never swiped (the same container
     would let them, a change to drinks this one excluded), and Trends' "Not tagged" list,
     which opens entries to tag them and has no removal by design.

@@ -856,7 +856,9 @@ the widgets, the Lock Screen and the watch unchanged.
     zeroed in place under the open app, a swipe left both rows and no Undo and wrote
     "spending removal not written: … Code=259", as a drink's swipe on Today did beside it
     ("app removal not written: … Code=259"); the store was restored and the app relaunched.
-    On iOS 26.5 a sideways drag opens the entry, on `main`'s build as on this one. At rest,
+    A plain tap on a row still opens the entry, and the sheet still scrolls with the
+    container, at `accessibility-extra-large` in dark mode too. On iOS 26.5 a sideways drag
+    opens the entry, on `main`'s build as on this one. At rest,
     Today is pixel-identical to `main`'s build and so are the day sheet's rows; only its
     glass controls (Done, −, ＋) differ, by as much as `main` differs from itself across
     two launches.
@@ -865,6 +867,10 @@ the widgets, the Lock Screen and the watch unchanged.
     rows swipe outside a List placed only in a marked scroll view, and the day sheet's
     swipes with their VoiceOver fallback. Seven mutations each failed the test they
     should, one of them only after the vocabulary check read every label in a swipe.
+  - Found, not fixed: at `accessibility-extra-large` the system draws the day sheet's
+    Remove as the trash over a title cut to "R…", where Today's list, whose rows run to the
+    screen's edge, draws "Remove" in full. VoiceOver reads "Remove"; an icon-only label at
+    those sizes is the one lever, and the owner's call.
   - Not verified: VoiceOver itself, hardware, iPad, and the iOS 26.5 swipe-less rows read
     by a device.
 
