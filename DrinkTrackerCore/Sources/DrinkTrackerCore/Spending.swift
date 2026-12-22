@@ -38,11 +38,12 @@ public enum SpendingPlace: String, CaseIterable, Identifiable, Sendable {
 /// on every date, so a date here is the same date in every implementation of
 /// the contract.
 ///
-/// The drink log does not work this way and does not need to: a drink is an
-/// instant (when it was logged), and a no-alcohol day is a start-of-day instant
-/// from the zone it was recorded in (ADR-0058's "markers stored as instants"
-/// limit). A purchase is neither: a tab paid at 01:00 belongs to the evening
-/// before, and the reader says which day it was.
+/// A drink does not work this way and does not need to: it is an instant, when it
+/// was logged. A no-alcohol day is a date like this one, stored as the instant it
+/// began where it was recorded and read back from that (`MarkerDay`, ADR-0070).
+/// A purchase is stored as the date itself, because the instant it was entered
+/// says nothing of it: a tab paid at 01:00 belongs to the evening before, and the
+/// reader says which day it was.
 public struct CalendarDate: Hashable, Comparable, Sendable {
   /// The years a date may name: the Gregorian calendar's first whole year to
   /// the last with four digits.
@@ -404,10 +405,7 @@ public enum AmountParser {
         seenSeparator = true
         continue
       }
-      guard character.unicodeScalars.count == 1,
-        character.unicodeScalars.first?.properties.numericType == .decimal,
-        let digit = character.wholeNumberValue
-      else { return nil }
+      guard let digit = character.decimalDigitValue else { return nil }
       sawDigit = true
       if seenSeparator {
         fractionDigits += 1

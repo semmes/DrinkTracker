@@ -40,14 +40,7 @@ enum WidgetReloads {
       object: nil,
       queue: .main
     ) { note in
-      guard
-        let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-          as? NSPersistentCloudKitContainer.Event,
-        event.type == .import,
-        // Each event posts twice, starting and ending; only the ending half
-        // says whether the rows are in the store.
-        event.endDate != nil
-      else { return }
+      guard let event = note.finishedImport else { return }
       guard event.succeeded else {
         // Recorded so that "no import happened" and "an import happened and
         // failed" read differently in the timeline — the question a stale
@@ -82,5 +75,20 @@ enum WidgetReloads {
   static func reload(because reason: String) {
     Diagnostics.appendTimeline("reload widget — \(reason)")
     CounterSurfaces.reload()
+  }
+}
+
+extension Notification {
+  /// The CloudKit import whose end this reports, or nil for anything else.
+  ///
+  /// Each event posts twice, starting and ending; only the ending half says
+  /// whether the rows are in the store.
+  var finishedImport: NSPersistentCloudKitContainer.Event? {
+    guard
+      let event = userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+        as? NSPersistentCloudKitContainer.Event,
+      event.type == .import, event.endDate != nil
+    else { return nil }
+    return event
   }
 }

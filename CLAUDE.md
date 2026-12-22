@@ -90,7 +90,10 @@ identity derive from it, and renaming orphans the user's store (README
   uses for the superproject *and* its submodules (hence both repos in the
   grant). Without it every job that passes it (all but `published-docs`, which
   checks out without the submodule) fails at its checkout step, which reads as
-  a CI outage rather than a missing credential. The same daily `token-expiry`
+  a CI outage rather than a missing credential. **No checkout keeps its
+  token:** each in `ci.yml` says `persist-credentials: false`, because the jobs
+  go on to build packages other people wrote, and a step in Policy copies counts
+  them. The same daily `token-expiry`
   job watches this one too (`check_token_expiry.py` takes a table of tokens
   now, and a 404 — a fine-grained PAT that authenticates but cannot see the
   repo it is for — fails rather than warns). Two consequences worth knowing:
@@ -128,7 +131,8 @@ purchases work in the simulator with no App Store Connect setup).
   watchOS simulator build, integration tests (ADR-0008), the policy-date
   check, the published documents build in its three states, the glyph
   generator and `watch-wiring` (the watch verifier's per-target entitlement
-  roles, run with `--ci`, ADR-0055). GitHub sometimes **drops the PR webhook
+  roles, run with `--ci`, ADR-0055, and `sync-main.sh`'s own test). GitHub
+  sometimes **drops the PR webhook
   event** and no run appears — the reliable remedy is a manual
   `workflow_dispatch` of `ci.yml` on the branch (it associates with the PR).
   Never push empty commits to kick CI. A macOS job that ends **cancelled at
@@ -601,6 +605,13 @@ checkout at 878d32c. A 1.8 (1) uploaded first came from an old worktree Xcode st
 open, without the day sheet's swipes; it is not the submitted build, and 31 merged
 worktrees were removed so Xcode cannot reopen one (the bullet "1.8 is submitted for
 review…").**
+**On 2026-12-22 the fixes from a review of the whole repository opened 1.9: twenty of its 23
+findings, in eight stacked branches. The owner answered the other three the same day: a
+no-alcohol record keeps its date in every time zone (12, ADR-0070), VoiceOver can open the
+watch's type picker (18), and the Home Screen widget goes on showing its count on a locked phone,
+as they meant it to (21). They also asked for a round trip with Health: a drink deleted in the
+Health app now leaves the log (11, ADR-0071) (the bullet "A review of the whole repository opens
+1.9…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -844,7 +855,8 @@ Open items for v1.2:
   midnight. Recorded rather than fixed (design consequences, ADR-0023
   amendment): the untyped row's fixed "One standard drink" title beside a
   lensed figure; Health imports entering the population comparison at the
-  current region's grams; alcohol-free markers stored as instants; an older
+  current region's grams; alcohol-free markers stored as instants *(read back as dates since
+  2026-12-22, ADR-0070)*; an older
   build's edit or repeat rewriting an untyped row as a genuine "Other,
   0.6oz, 100%" entry. **Still tier 3/4, for the owner's device pass:** Siri
   phrase invocation for all four shortcuts (the Shortcuts app prints "Log a
@@ -5045,7 +5057,8 @@ Open items for v1.2:
   one whose rows are all after today, clips nothing ("7 of 7" on a new install); a record
   on the range's first day clips nothing; the drinking days need only their own bundled
   file; a no-alcohol marker written east of the reader dates the window a day early (the
-  markers-as-instants limit, not repaired). **One question is the owner's:** decisions 3
+  markers-as-instants limit, not repaired) *(repaired on 2026-12-22: ADR-0070)*. **One question is
+  the owner's:** decisions 3
   and 5 read literally make Quarter's line on a log under a week old its days projected
   to a week, so one day with 4 drinks draws "Your weekly average · 28" above a bar of 4,
   where main drew no line. It is built as decided and pinned by `quarterLineUnderAWeek`;
@@ -7540,3 +7553,108 @@ Open items for v1.2:
   - **Tooling:** an archive's `Info.plist` `Distributions` entries carry
     `uploadedBuildNumber`, the number App Store Connect actually received, which can
     differ from the archive's own `CFBundleVersion`.
+- **A review of the whole repository opens 1.9: twenty-two of its 23 findings are fixed, and one
+  is as the owner meant it (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
+  Xcode listed them at 75e14b9, and the owner asked for them to be fixed here. Each was confirmed
+  in the code first; none was wrong. The spec's table says what each changes for a reader and
+  where it is recorded. They are eleven stacked branches: `claude/store-fallback`,
+  `claude/day-bounds`, `claude/failed-write-again`, `claude/health-mirror`,
+  `claude/widget-truth`, `claude/sheet-access`, `claude/calendar-drag`,
+  `claude/scripts-and-ci`, `claude/marker-dates`, `claude/watch-voiceover` and
+  `claude/health-round-trip`. No schema change, no CloudKit step and no new words on screen: Today's
+  storage warning is Settings' own, and the action VoiceOver names on the watch has the words of
+  Today's link.
+  - **Rules that came out of it:**
+    - `StoreSession` (`Shared/AppGroup.swift`) holds the store a launch runs on, for the phone and
+      the watch. On memory it asks for the store again at each foreground and carries across, in
+      one save, what was logged meanwhile; nothing goes to or comes from Health until then
+      (ADR-0004).
+    - A day ends where the next one starts: ask `DayBounds`, never add a day to a day's start.
+    - **A rollback is not finished on iOS 26 until the store has answered the context something.**
+      A write that failed and was made again met its own ghost: a removal found nothing to remove,
+      and a Health sweep passed over the drink it had failed to save. Every read in
+      `DrinkRepository` goes through `read`, which settles it (ADR-0004). A new fetch there goes
+      through it too.
+    - Every Health sample carries its entry's id as Health's sync identifier, so a second writer
+      replaces a sample. A sample is the app's if Health shows it as the app's, which it always
+      does. That another app's is not there proves nothing, because a query hides those when
+      reading is off (ADR-0004, ADR-0016).
+    - **The app never leaves Health without a drink it had given it** (ADR-0071). The log takes a
+      drink's absence from Health for somebody's deletion and removes it, so anything that deletes a
+      sample and then writes another loses the drink: write first. `HealthDeletions` has the rule, any
+      doubt keeps the drink, and drinks from more than 14 days gone at once (or more than 3 with none
+      of Tallyist's left) are Health being cleared, which leaves the log alone. A change Health has
+      not taken is in `HealthKitService.owed` and done at the next foreground.
+    - **An edit another device made is never written here from what Health shows of it.** iCloud is
+      bringing its row, and one written here first would go out as the newer word and undo the edit
+      everywhere. A sample's version says whether to expect one: even where it only mirrors a drink,
+      odd where somebody changed it or put it back (`HealthSampleVersion`, `StandingSample.isEdit`).
+    - **What a foreground writes unasked lets iCloud go first** (`CloudArrival.goesFirst`): until an
+      import has ended well, for up to fifteen seconds. As a rule it takes a few, since Core Data
+      asks by itself one second after the app comes to the front. A row goes to iCloud whole, so an
+      iPad that gave a watch drink its sample before it had heard of the iPhone's edit took the edit
+      back, in 1.8 too. New work in a sweep that writes a row or a sample asks there first, again
+      for each where there can be many, and stops where it answers false, since a later sweep does
+      the rest. A tap never waits, nor does a drink leaving the log.
+    - **Leaving the app does not end a sweep, and iOS suspending it does** (`BackgroundTime`,
+      `CloudArrival.timeIsUp`). A sweep goes on in the background for about half a minute.
+      Suspended, it goes on when the app next runs, hours later and perhaps before the app is told
+      that it is in front, so from iOS's notice until then it writes nothing.
+    - **A sweep hears what Health has to tell before it writes anything** (`DrinkStore.sweep`), or a
+      drink deleted there stands behind one that waits for iCloud.
+    - **On iOS 27 a reader can let the app read Health only from a day on** (Limited Access). Its own
+      samples still show, whatever their age. Another app's older ones do not, though their deletion
+      is reported, so not seeing one of those proves nothing (`hiddenBefore`).
+    - **Whatever the app does in Health for a drink takes a turn** (`HealthKitService.turns`), after
+      the log has the change and never holding it up. Two edits close together, or a save under the
+      backfill, could leave Health without the drink (ADR-0004).
+    - One entry for each Health sample, chosen by a rule every device answers the same way
+      (`HealthMirrors`, ADR-0014).
+    - A widget's timeline carries the next day (`DayFigures`, ADR-0047): WidgetKit builds the
+      timeline asked for at midnight when it chooses.
+    - **A no-alcohol record is a date** (item 12, ADR-0070, the owner's choice over a new stored
+      field). What it stores is still the first moment of its day where it was made, so ask it
+      `start(in:)` or `marks(_:in:)`, never `day`: `MarkerDay` reads the date from the instant,
+      right for every zone but Kiritimati, Midway, Niue and Pago Pago, which are right at home.
+    - A custom size has to be a size to log (`CustomSize`), and a calendar drag is `DaySelection`,
+      ended by a `@GestureState`, because `onEnded` never comes for a gesture the system takes away.
+  - **The round trip's wording is not in the app yet.** The policy, the support page and Settings do
+    not say that a drink deleted in Health leaves Tallyist; the words are the owner's to approve,
+    and 1.9 is not to be submitted without them (`docs/tallyist-1.9-spec.md`).
+  - **Not changed, on the owner's word:** the Home Screen widget's count and ≈ line are not
+    `.privacySensitive()`, so Today View and StandBy may show them on a locked phone (item 21,
+    ADR-0045's note). Do not raise it again.
+  - **Not seen on hardware:** two devices on one iCloud account (6, 10, 11); a phone's own midnight, and
+    the watch face's with a sitting across it (7); a store that cannot be opened before the first
+    unlock (3); VoiceOver itself and a real Arabic keypad (5, 17); a call arriving under a drag (13).
+  - **Run the integration suite on iOS 26.5 as well as the newest system**, since CI's runner is on
+    26: it is how the rollback was found. `simctl create` with the iOS 26.5 runtime takes seconds.
+  - **Tooling:**
+    - `DrinkStore` runs without HealthKit in a scratch package: the core's sources, the repository
+      and `DrinkStore.swift` over a stand-in service with its own delays. It tried 48,000 random
+      orderings of overlapping saves, edits, removals and backfills in two minutes, and with a second
+      device, iCloud and Health between the two it found what no single device shows. Its clock has to
+      move as real ones do: a millisecond at a time, two devices wrote the same version. And a drink
+      has to be waiting on both devices, or a device that is only opened never shows what it undoes.
+    - Real presses and drags with no grant to ask for: a scratch project holding one UI-test bundle,
+      `xcodebuild build-for-testing` once, then `test-without-building` with `TEST_RUNNER_` settings,
+      driving the installed app through `XCUIApplication(bundleIdentifier:)`. A gesture is taken
+      away by `UIApplication.shared.perform(NSSelectorFromString("suspend"))` under it.
+    - VoiceOver's actions with no taps: a scratch build that calls `_AXSSetAutomationEnabled(1)`
+      from libAccessibility and walks its own window's elements.
+    - One log in another time zone: `SIMCTL_CHILD_TZ=Asia/Tokyo xcrun simctl launch …` gives the app
+      that zone. In a source scan, Swift's `Regex` reads `alcoholFreeDays.first` as one word, so `\b`
+      needs `.wordBoundaryKind(.simple)`; a scan that had missed a use was found by putting the old
+      code back.
+    - A midnight a minute away for a widget: set `NSTimeZone.default` inside the provider's
+      `getTimeline`, from an App Group setting; in the bundle's `init` it is ignored.
+    - The Health app answers that bundle too: Browse → Other Data → Alcohol Consumption → Show All
+      Data, then a swipe left on a row and its trash button. A row is a day, and all its drinks go.
+    - Health's permission without its sheet: with the simulator shut down, the `status` of object
+      type 251 in `data/Library/Health/healthdb.sqlite`'s `authorization` table (101 both allowed,
+      102 writing only, 104 neither). Limited Access is chosen in Settings, under Privacy & Security,
+      Health, the app and then the type.
+    - Six booted simulators and one runaway script reached the Mac's limit of 4,000 processes
+      ("fork: Resource temporarily unavailable"): shut down the ones not in use. The runaway was a
+      script that builds scratch repositories, run from a git hook, where `GIT_DIR` points every
+      commit at the outer one: `unset $(git rev-parse --local-env-vars)` first.

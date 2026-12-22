@@ -38,7 +38,8 @@ notification:
 you have uncommitted work, if you are on a branch other than `main`, or if the
 update isn't a clean fast-forward — it says why and exits quietly. A watcher that
 can eat your changes is worse than no watcher, and one that shouts every minute
-gets turned off.
+gets turned off. `contract/` follows the commit `main` pins by the same rule:
+forward only, and not while it holds work of yours.
 
 macOS notifications say what landed. When the update touches `project.pbxproj`,
 `Package.resolved`, or a scheme, it says so explicitly:
@@ -870,6 +871,10 @@ entries are **count-based** (one beverage = one drink, in every region — no
 invented volume or strength) and **read-only** (HealthKit forbids deleting
 another app's samples, so a Tallyist-side edit could never propagate; change
 the drink where it was logged and the mirror follows, deletions included).
+A drink of the log's own follows as well: delete it in the Health app and it
+leaves Tallyist the next time the app opens
+([ADR-0071](docs/decisions/0071-a-drink-deleted-in-health-leaves-the-log.md)).
+Clearing all of Tallyist's data out of Health leaves a log of more than three days alone.
 The sync is an anchored query on the foreground sweep, deduped by sample UUID,
 with the app's own samples filtered out by source so backfill and import can
 never echo into each other. Zero-valued samples are the other app's no-alcohol
@@ -884,9 +889,9 @@ tap or swipe a single-count import in History ("Add details") and type in the
 real type, size, and strength. The entry is rewritten in place — same
 identity, same timestamp, same external sample id — and joins the standard-
 drink math under the region lens. Health is never touched: the external
-sample stays the Health record, the kept sample id blocks both re-import
-duplication and a backfill echo, and source-deletion sync stops applying
-because the entry now carries facts the user stated. Multi-count imports
+sample stays the Health record, and the kept sample id blocks both re-import
+duplication and a backfill echo. If the other app deletes its sample, the
+drink goes with it, as one of the log's own does. Multi-count imports
 ("3 drinks") stay read-only — splitting them has no honest Health story yet
 (the ADR says why, and how to reopen).
 

@@ -15,7 +15,7 @@ struct DrinkDetailSheet: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   @State private var draft: DrinkDraft
-  @State private var customVolumeText: String
+  @State private var customSize: CustomSize
   @State private var isSaving = false
   /// Whether the last press of the primary action wrote nothing. The sheet
   /// stays open with the reader's draft, because nothing reached the log or
@@ -70,9 +70,7 @@ struct DrinkDetailSheet: View {
     onCancel: @escaping () -> Void
   ) {
     _draft = State(initialValue: draft)
-    _customVolumeText = State(
-      initialValue: LoggedDrink.displayOunces(draft.customVolumeOunces)
-    )
+    _customSize = State(initialValue: Self.customSize(of: draft))
     // Editing an existing entry always exposes the time, however it was opened.
     let editsExistingEntry = draft.editingEntryID != nil
     self.showsTimeControl = showsTimeControl || editsExistingEntry
@@ -100,9 +98,7 @@ struct DrinkDetailSheet: View {
   ) {
     let draft = DrinkDraft(type: .beer, loggedAt: imported.loggedAt)
     _draft = State(initialValue: draft)
-    _customVolumeText = State(
-      initialValue: LoggedDrink.displayOunces(draft.customVolumeOunces)
-    )
+    _customSize = State(initialValue: Self.customSize(of: draft))
     self.showsTimeControl = false
     // The import doesn't know the type; asking for it is the point of adopting.
     self.asksType = true
@@ -276,7 +272,7 @@ struct DrinkDetailSheet: View {
       set: { newType in
         withAnimation(.snappy) {
           draft.changeType(to: newType)
-          customVolumeText = LoggedDrink.displayOunces(draft.customVolumeOunces)
+          customSize = Self.customSize(of: draft)
         }
       }
     )
@@ -337,20 +333,10 @@ struct DrinkDetailSheet: View {
   /// other type keeps the plain "Ounces"; the unit is "oz" for all of them.
   private var customVolumeField: some View {
     HStack(spacing: GlassTokens.Spacing.tight) {
-      TextField(draft.type == .cocktail ? "Ounces in the glass" : "Ounces", text: $customVolumeText)
+      TextField(draft.type == .cocktail ? "Ounces in the glass" : "Ounces", text: customSizeText)
         .keyboardType(.decimalPad)
         .focused($isCustomVolumeFocused)
         .font(.body)
-        .onChange(of: customVolumeText) { _, newValue in
-          // An unparseable or empty field leaves the last good volume in place
-          // rather than dropping the estimate to zero mid-typing.
-          // `isFinite` too: Double("inf") and "1e400" parse, and a volume of
-          // infinity is storable, prints as "infoz", and cannot be summed.
-          if let parsed = Double(newValue.replacingOccurrences(of: ",", with: ".")),
-             parsed.isFinite, parsed > 0 {
-            draft.customVolumeOunces = parsed
-          }
-        }
       Text("oz")
         .font(.body)
         .foregroundStyle(.secondaryInk)
@@ -360,6 +346,23 @@ struct DrinkDetailSheet: View {
     .glassSurface(cornerRadius: GlassTokens.Radius.control)
     .transition(.opacity.combined(with: .move(edge: .top)))
     .animation(.smooth(duration: 0.25), value: draft.selectedSize)
+  }
+
+  /// What is typed, read as it is typed (`CustomSize`). A field that states no
+  /// size leaves the last one in the draft, so the estimate does not fall to
+  /// zero between two keystrokes; Log waits for one that does (`canLog`).
+  private var customSizeText: Binding<String> {
+    Binding(
+      get: { customSize.text },
+      set: { text in
+        customSize.type(text)
+        if let ounces = customSize.ounces { draft.customVolumeOunces = ounces }
+      }
+    )
+  }
+
+  private static func customSize(of draft: DrinkDraft) -> CustomSize {
+    CustomSize(ounces: draft.customVolumeOunces, shownAs: LoggedDrink.displayOunces(draft.customVolumeOunces))
   }
 
   // MARK: - ABV
@@ -398,6 +401,15 @@ struct DrinkDetailSheet: View {
       .accessibilityElement(children: .combine)
       .accessibilityLabel("Alcohol by volume")
       .accessibilityValue("\(LoggedDrink.displayPercent(draft.abvPercent)) percent")
+      // ComponentsKit's slider is shapes and a drag, with nothing in it for
+      // VoiceOver, so a swipe up or down is answered here, by the drag's step.
+      .accessibilityAdjustableAction { direction in
+        switch direction {
+        case .increment: draft.stepABV(up: true)
+        case .decrement: draft.stepABV(up: false)
+        @unknown default: break
+        }
+      }
     }
   }
 
@@ -449,7 +461,7 @@ struct DrinkDetailSheet: View {
 
   // MARK: - Logging
 
-  private var canLog: Bool { draft.volumeOunces > 0 }
+  private var canLog: Bool { draft.hasSize(in: customSize) }
 
   private var logButtonTitle: String {
     // Adding a type to an untyped drink *that is already on the record* is the

@@ -70,6 +70,30 @@ public enum SessionPace {
     return DrinkSession(start: start, lastDrinkAt: mostRecent.at, count: count)
   }
 
+  /// The moments after `now` when the running sitting looks different with
+  /// nothing logged: as each drink leaves the rolling window, when its band
+  /// drains, and when the sitting ends. Empty when none is running.
+  ///
+  /// For a surface drawn ahead of time, a complication's timeline, because
+  /// nothing wakes one when a sitting changes. Each is a second past its edge,
+  /// so what is computed there sees the drink outside the window and not on it.
+  /// Like everything here they take no notice of midnight.
+  ///
+  /// A drink stamped ahead of this clock counts from its own time, not from `now`:
+  /// the clamp in `currentSession` and `rollingCount` moves with the moment asked
+  /// about, and has let go of it by then.
+  ///
+  /// At most `limit` drinks' exits, the earliest: a long sitting has one for
+  /// each drink, and a timeline is not the place to spend them.
+  public static func changes(in drinks: [LoggedDrink], after now: Date, limit: Int = 12) -> [Date] {
+    guard currentSession(in: drinks, now: now) != nil, let last = drinks.map(\.loggedAt).max() else { return [] }
+    let end = last.addingTimeInterval(gapThreshold + 1)
+    let exits = drinks
+      .map { $0.loggedAt.addingTimeInterval(rollingWindow + 1) }
+      .filter { $0 > now && $0 < end }
+    return Set(exits).sorted().prefix(limit) + [end]
+  }
+
   /// Drinks inside `[now - window, now]`, inclusive at both ends.
   ///
   /// This, not time-since-last, is the number that tracks pace: someone deep

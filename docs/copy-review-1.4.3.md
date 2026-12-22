@@ -3480,3 +3480,10 @@ CSV" wraps to two lines inside its row.
 - **Not changed:** Settings' footnote, "Restarting the app usually fixes this." Still true.
   Leaving the app and coming back now tries again too, and keeps what was logged; saying so
   would be new copy for the owner to decide.
+
+## 2026-12-22 — A name for the watch's type picker in VoiceOver (item 18 of the repository review)
+
+- **"Add drink type"**, an action VoiceOver offers on the watch's counter. A touch opens the
+  type picker by holding ＋; VoiceOver meets the counter as one element and could not open it at
+  all. Verbatim from Today's link to the same question on the phone (2026-12-13), now a key in
+  the watch's catalog too. Spoken, never drawn. The owner approved the words on 2026-12-22. Pass.

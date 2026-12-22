@@ -11,6 +11,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Nothing here writes to the repository, so GITHUB_TOKEN may only read it.
+permissions:
+  contents: read
+
 jobs:
   # Cheapest gate in the file, and Linux rather than macOS on purpose: it reads
   # two files and compares a date. The privacy policy's copies drifting apart is
@@ -28,10 +32,21 @@ jobs:
       # read on BOTH semmes/DrinkTracker and semmes/tallyist-product. It is
       # read-only and its expiry is watched daily by mirror-docs.yml's
       # `token-expiry` job, the same as the mirror token.
+      #
+      # `persist-credentials: false` because checkout otherwise leaves the token
+      # in .git/config and in the submodule's, where the packages these jobs go
+      # on to build could read it. The submodule is fetched before it goes.
       - uses: actions/checkout@v5
         with:
           submodules: recursive
           token: ${{ secrets.TALLYIST_CONTRACT_TOKEN }}
+          persist-credentials: false
+      - name: No checkout in this file keeps its token
+        run: |
+          checkouts=$(grep -cE '^ *(- )?uses: .?actions/checkout@' .github/workflows/ci.yml)
+          let_go=$(grep -c '^ *persist-credentials: false$' .github/workflows/ci.yml)
+          echo "$checkouts checkouts, $let_go of them let their token go"
+          test "$checkouts" = "$let_go"
       - name: Dates agree across the policy's copies
         run: python3 .github/scripts/check_policy_dates.py
       # The website's copy of the policy differs from the canonical one in the
@@ -65,6 +80,8 @@ jobs:
           - state: 3
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Lay out a minimal site around the published copies
         run: |
           mkdir -p site/_layouts
@@ -95,6 +112,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.TALLYIST_CONTRACT_TOKEN }}
+          persist-credentials: false
       - name: Regenerate the symbolsets and compare
         run: |
           python3 scripts/make-drink-symbols.py
@@ -117,8 +135,12 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.TALLYIST_CONTRACT_TOKEN }}
+          persist-credentials: false
       - name: Verify the targets' wiring
         run: python3 scripts/verify-watch-setup.py --ci
+      # The script that keeps a clone in step with main, in scratch repositories.
+      - name: The sync script pulls, and leaves your work alone
+        run: scripts/test-sync-main.sh
 
   # Tier 1 (docs/PRD.md §4). Pure value types, no simulator and no signing —
   # DrinkTrackerCore declares .macOS(.v15) precisely so this can run natively.
@@ -130,6 +152,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.TALLYIST_CONTRACT_TOKEN }}
+          persist-credentials: false
 
       - name: Show toolchain
         run: |
@@ -155,6 +178,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.TALLYIST_CONTRACT_TOKEN }}
+          persist-credentials: false
 
       - name: Select newest installed Xcode
         run: |
@@ -199,6 +223,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.TALLYIST_CONTRACT_TOKEN }}
+          persist-credentials: false
 
       - name: Select newest installed Xcode
         run: |
@@ -235,6 +260,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.TALLYIST_CONTRACT_TOKEN }}
+          persist-credentials: false
 
       - name: Select newest installed Xcode
         run: |

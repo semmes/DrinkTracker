@@ -69,12 +69,16 @@ private struct SupportingLine: View {
   let symbol: String
   let text: String
 
+  /// Grows with the symbol, which at the largest sizes ran out of a fixed 18pt
+  /// and into the words.
+  @ScaledMetric(relativeTo: .footnote) private var symbolWidth: CGFloat = 18
+
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: GlassTokens.Spacing.tight) {
       Image(systemName: symbol)
         .font(.footnote)
         .foregroundStyle(.secondaryInk)
-        .frame(width: 18)
+        .frame(width: symbolWidth)
       Text(text)
         .font(GlassTokens.Typography.supporting)
         .foregroundStyle(.secondaryInk)

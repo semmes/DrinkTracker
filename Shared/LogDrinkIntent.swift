@@ -590,9 +590,9 @@ struct RecordNoAlcoholIntent: AppIntent {
     // a spoken "Recorded today as no alcohol." would be a claim about the
     // record that nothing backs. A throw here surfaces honestly instead.
     let recorded = try repository.markAlcoholFreeOrThrow(Date())
-    // No widget reload on purpose, matching DrinkStore.markAlcoholFree: the
-    // widget shows today's count, and a no-alcohol day totals what an
-    // unlogged day totals.
+    // The Lock Screen and the watch's face say "No alcohol" on such a day.
+    // Siri runs this with the app closed, so nothing else would tell them.
+    if recorded { CounterSurfaces.reload() }
     let dialog: LocalizedStringResource = recorded
       ? "Recorded today as no alcohol."
       : "Today already has drinks logged, so it wasn't recorded as no alcohol."

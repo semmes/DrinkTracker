@@ -195,4 +195,52 @@ struct SessionPaceTests {
     #expect(session?.count == 3)
     #expect(session?.start == now.addingTimeInterval(-hours(9)))
   }
+
+  /// What a complication's timeline draws ahead of time. It used to stop at
+  /// midnight, and a sitting that ran past it kept its dots until the system
+  /// chose to rebuild.
+  @Test("A sitting changes as each drink leaves the window, and when it ends")
+  func changesAhead() {
+    let drinks = [beer(at: -minutes(100)), beer(at: -minutes(15))]
+    let changes = SessionPace.changes(in: drinks, after: now)
+    let expected: [Date] = [minutes(20) + 1, minutes(105) + 1, minutes(225) + 1].map { now.addingTimeInterval($0) }
+    #expect(changes == expected)
+
+    for (moment, left) in zip(changes, [1.0, 0.0, 0.0]) {
+      #expect(SessionPace.rollingCount(in: drinks, now: moment) == left)
+    }
+    let last = expected[2]
+    #expect(SessionPace.currentSession(in: drinks, now: last) == nil)
+    #expect(SessionPace.currentSession(in: drinks, now: last.addingTimeInterval(-1)) != nil)
+  }
+
+  @Test("No sitting changes nothing, and a long one spends no more than its limit and its end")
+  func changesAreBounded() {
+    #expect(SessionPace.changes(in: [], after: now).isEmpty)
+    #expect(SessionPace.changes(in: [beer(at: -hours(5))], after: now).isEmpty)
+
+    let long = (0..<20).map { beer(at: -minutes(Double($0))) }
+    let changes = SessionPace.changes(in: long, after: now)
+    #expect(changes.count == 13)
+    #expect(changes.first == now.addingTimeInterval(minutes(101) + 1))
+    #expect(changes.last == now.addingTimeInterval(hours(4) + 1))
+    #expect(changes == changes.sorted())
+  }
+
+  /// A drink from an earlier sitting left the window long ago. One stamped ahead
+  /// of this clock leaves it two hours after its own time: dated from now, the
+  /// last entry still drew the sitting, with nothing after it to take it away.
+  @Test("Only what is still ahead is a change, by each drink's own time")
+  func changesIgnoreWhatIsPast() {
+    let drinks = [beer(at: -hours(9)), beer(at: -hours(3)), beer(at: minutes(10))]
+    let expected: [Date] = [hours(2) + minutes(10) + 1, hours(4) + minutes(10) + 1].map { now.addingTimeInterval($0) }
+    #expect(SessionPace.changes(in: drinks, after: now) == expected)
+
+    let left = expected[0]
+    let over = expected[1]
+    #expect(SessionPace.rollingCount(in: drinks, now: left.addingTimeInterval(-1)) == 1)
+    #expect(SessionPace.rollingCount(in: drinks, now: left) == 0)
+    #expect(SessionPace.currentSession(in: drinks, now: over.addingTimeInterval(-1)) != nil)
+    #expect(SessionPace.currentSession(in: drinks, now: over) == nil)
+  }
 }

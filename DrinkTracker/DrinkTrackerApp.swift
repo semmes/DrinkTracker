@@ -1,3 +1,5 @@
+import Combine
+import CoreData
 import DrinkTrackerCore
 import SwiftData
 import SwiftUI
@@ -37,6 +39,9 @@ struct DrinkTrackerApp: App {
     // here, not on a view, because the import this exists for is the one that
     // arrives while no view is on screen.
     WidgetReloads.start()
+
+    // The Health sweep holds back what nobody asked for until iCloud has been in.
+    CloudArrival.shared.start()
 
     // The tip jar's renewal reminder is re-derived here, at launch and on every
     // foreground, rather than only while its screen is open, so the next
@@ -159,11 +164,29 @@ struct DrinkTrackerApp: App {
 /// changes.
 private struct StoreRoot: View {
   let store: StoreSession
+  @Environment(HealthKitService.self) private var health
+
+  /// CloudKit posts these on a queue of its own.
+  private let mirroringEvents = NotificationCenter.default
+    .publisher(for: NSPersistentCloudKitContainer.eventChangedNotification)
+    .receive(on: DispatchQueue.main)
 
   var body: some View {
     RootView()
       .id(ObjectIdentifier(store.container))
       .modelContainer(store.container)
+      // A drink that this device and another both imported from Health shows up
+      // twice once iCloud has brought the other's row. That can happen with no
+      // screen up, hence once for each store; and on a new device it happens in
+      // the middle of the first session, hence after each import.
+      .task(id: ObjectIdentifier(store.container)) { removeDuplicateImports() }
+      .onReceive(mirroringEvents) { note in
+        if note.finishedImport?.succeeded == true { removeDuplicateImports() }
+      }
+  }
+
+  private func removeDuplicateImports() {
+    DrinkStore(context: store.container.mainContext, health: health).removeDuplicateImports()
   }
 }
 

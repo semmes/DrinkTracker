@@ -87,7 +87,9 @@ extension Array where Element == DrinkEntry {
 /// instead — see `DrinkRepository.markAlcoholFree`.
 @Model
 final class AlcoholFreeDay {
-  /// Start of the day, in the calendar in force when it was recorded.
+  /// The first moment of the day, in the calendar in force when it was recorded.
+  /// Read elsewhere it starts no day there, so nothing asks it which day this is:
+  /// that is `start(in:)`.
   var day: Date = Date()
   var recordedAt: Date = Date()
   /// Non-nil for markers mirrored from another app's zero-count Health sample
@@ -100,6 +102,19 @@ final class AlcoholFreeDay {
     self.day = day
     self.recordedAt = recordedAt
     self.healthKitSampleID = healthKitSampleID
+  }
+
+  /// The first moment, in `calendar`, of the date this record is about, wherever
+  /// it was made (`MarkerDay`, ADR-0070).
+  func start(in calendar: Calendar) -> Date {
+    MarkerDay.start(of: day, in: calendar)
+  }
+
+  /// Whether this record is about the day that begins at `start` in `calendar`.
+  /// Cheap to ask of every record for one day: those too far from it to be are
+  /// not worked out.
+  func marks(_ start: Date, in calendar: Calendar) -> Bool {
+    abs(day.timeIntervalSince(start)) <= MarkerDay.reach && self.start(in: calendar) == start
   }
 
   /// Whether another app's Health record is what put this marker here. Such a

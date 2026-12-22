@@ -40,8 +40,8 @@ final class DeletionCoordinator {
       failedRemovals += 1
       return
     }
-    // The stored value, not the caller's snapshot: its sample id is the one
-    // the removal retired.
+    // The store's value, not the caller's snapshot: it names a sample only
+    // while that sample may still be in Health (`DrinkStore.delete`).
     recentlyDeleted = removed
     startExpiry()
   }
@@ -50,10 +50,11 @@ final class DeletionCoordinator {
     guard let drink = recentlyDeleted else { return }
     clear()
     // Re-saving also writes a fresh HealthKit sample, replacing the one the
-    // delete retired — when it did retire one. The value still carries its
-    // sample id, and `DrinkStore.save` retires from that when the row is
-    // gone, so an undone adopted import keeps the other app's sample and its
-    // foreign id rather than getting a Tallyist sample beside it (ADR-0016).
+    // delete retired — when it did retire one, and the value then names none.
+    // Otherwise the value still carries its sample id, and `DrinkStore.save`
+    // reads that when the row is gone, so an undone adopted import keeps the
+    // other app's sample and its foreign id rather than getting a Tallyist
+    // sample beside it (ADR-0016).
     do {
       try await store.save(drink)
     } catch {

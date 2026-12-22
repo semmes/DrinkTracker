@@ -493,8 +493,10 @@ struct HealthImportTests {
     )
     repository.save(own)
 
-    // The delta reports both UUIDs deleted — as Health does when the user
-    // prunes samples in the Health app. Only the mirror may follow.
+    // The delta reports both UUIDs deleted, as Health does when somebody
+    // deletes samples there, and just the same when the app replaces its own
+    // for an edit. So only the mirror goes here; the drink of the log's own
+    // leaves by `removeDeletedInHealth`, once Health has been asked about it.
     try repository.removeImportedEntries(sampleIDs: [externalID, ownSampleID])
 
     let remaining = allEntries()
@@ -914,12 +916,13 @@ struct ImportAdoptionRepositoryTests {
     #expect(entries.first?.typeRawValue == DrinkType.wine.rawValue)
   }
 
-  @Test("Deleting the source sample no longer deletes the adopted entry")
+  @Test("A deleted source sample does not take the adopted entry with it on the report alone")
   func deletionSyncSparesAdopted() throws {
     let (sampleID, _) = try importAndAdopt()
 
-    // The user typed these facts in; the entry is now Tallyist's own record,
-    // and the mirror direction never inverts (ADR-0014's rule, inherited).
+    // The user typed these facts in, so the entry goes by the rule for the
+    // log's own drinks (`removeDeletedInHealth`, ADR-0071): the other app may
+    // only have written its record again.
     try repository.removeImportedEntries(sampleIDs: [sampleID])
 
     let entries = try context.fetch(FetchDescriptor<DrinkEntry>())

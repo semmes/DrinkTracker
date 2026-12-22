@@ -104,10 +104,6 @@ struct TodayView: View {
   /// (ADR-0013).
   @State private var counterOps: Task<Void, Never>?
 
-  /// The tail of the foreground sweeps, chained the same way (see
-  /// `runForegroundSweep`).
-  @State private var foregroundSweep: Task<Void, Never>?
-
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -304,8 +300,8 @@ struct TodayView: View {
     ))
   }
 
-  /// The foreground sweep — authorization refresh, Health backfill, Health
-  /// import, iCloud probe — chained so two triggers never run it at once.
+  /// The foreground sweep — authorization refresh, what Health has and is owed
+  /// (`DrinkStore.sweep`), iCloud probe — chained so two triggers never run it at once.
   ///
   /// `.task` and the scene-phase change both fire on a cold launch. Unchained,
   /// the second sweep fetched the same sample-less rows while the first was
@@ -314,18 +310,26 @@ struct TodayView: View {
   /// `counterOps`: each sweep awaits the previous, so a tap that lands
   /// mid-sweep is picked up by the next, and a sweep that finds nothing to do
   /// costs one fetch.
+  ///
+  /// The chain is the service's, not this view's. A store that opens after a
+  /// launch on memory rebuilds every screen (`StoreRoot`), and for a moment there
+  /// were two Todays, each with a chain of its own: both backfilled the drinks
+  /// just carried in.
   private func runForegroundSweep() {
     let store = store
     let health = health
-    let previous = foregroundSweep
-    foregroundSweep = Task { @MainActor in
-      await previous?.value
-      // Refresh first: the guards below read the authorization state, and
-      // the system's remembered answer can change while the app is away.
-      health.refreshAuthorization()
-      await store.backfillHealthKit()
-      await store.syncFromHealth()
-      await CloudKitStatusProbe.refresh()
+    // The app may be left while a sweep waits for iCloud (`CloudArrival`), and what it
+    // waits to do is then done before iOS suspends the app.
+    let time = BackgroundTime(for: "Health sweep") { CloudArrival.shared.timeIsUp() }
+    Task { @MainActor in
+      await health.sweeps.take {
+        // Refresh first: the guards below read the authorization state, and
+        // the system's remembered answer can change while the app is away.
+        health.refreshAuthorization()
+        await store.sweep()
+        await CloudKitStatusProbe.refresh()
+      }
+      time.end()
     }
   }
 
@@ -698,14 +702,16 @@ struct TodayView: View {
   }
 
   private var isTodayMarkedAlcoholFree: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.marks(today, in: calendar) }
   }
 
   /// Whether another app's Health zero is what marked today (ADR-0025).
   private var isTodayMarkedFromHealth: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today && $0.isImportedFromHealth }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.isImportedFromHealth && $0.marks(today, in: calendar) }
   }
 
   /// Factual in both directions: states what was recorded, awards nothing.
@@ -811,7 +817,7 @@ struct TodayView: View {
                 }
             } else {
               // No tap, no chevron, no swipe: Remove would reach
-              // `health.deleteSample` on another app's UUID.
+              // `health.retireSample` on another app's UUID.
               row(drink, isTappable: false)
             }
           } else {

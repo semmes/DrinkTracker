@@ -149,13 +149,15 @@ struct CounterView: View {
   /// own: a marker and a drink can meet on one day while two devices' writes are
   /// still merging, and the band is where the drink wins (`DayIntensity.bucket`).
   private var isTodayMarked: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.marks(today, in: calendar) }
   }
 
   private var isTodayMarkedFromHealth: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today && $0.isImportedFromHealth }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.isImportedFromHealth && $0.marks(today, in: calendar) }
   }
 
   /// The same fold as the phone's hero and the calendar cell (ADR-0034).
@@ -345,6 +347,14 @@ struct CounterView: View {
       case .increment: addOne(viaGesture: false)
       case .decrement: removeNewest()
       @unknown default: break
+      }
+    }
+    // The way to the type picker is a hold on ＋, and to VoiceOver there is no ＋
+    // to hold: the row is one element. In the words of the phone's link to the
+    // same question.
+    .accessibilityActions {
+      if !isTodayUnreadable {
+        Button("Add drink type") { showsPicker = true }
       }
     }
   }
@@ -662,8 +672,8 @@ struct CounterView: View {
       do {
         let recorded = try repository.markAlcoholFreeOrThrow(Date())
         recorded ? WatchHaptics.acknowledged() : WatchHaptics.refused()
-        // The phone's store skips this reload because its widget draws
-        // nothing for a marker; the face draws the marker (ADR-0046).
+        // The face draws the marker (ADR-0046), and the watch app has no
+        // reload of its own on being left, as the phone's has.
         if recorded { WidgetCenter.shared.reloadAllTimelines() }
       } catch {
         Diagnostics.record("watch no-alcohol failed: \(error)")

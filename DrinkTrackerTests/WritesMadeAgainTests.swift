@@ -16,7 +16,7 @@ struct WritesMadeAgainTests {
   enum Write: String, CaseIterable, CustomTestStringConvertible {
     case newDrink, edit, removal, counterMinus
     case noAlcohol, noAlcoholTakenBack
-    case sampleID, importedDrink, importedZero, deletedDrink, deletedZero
+    case sampleID, importedDrink, importedZero, deletedDrink, deletedZero, deletedOwnDrink, duplicate
     case spending, spendingEdit, spendingRemoval
     var testDescription: String { rawValue }
   }
@@ -81,7 +81,7 @@ struct WritesMadeAgainTests {
                    landed: { !$0.isMarkedAlcoholFree(day) })
     case .sampleID:
       return Steps(before: { try repository.saveOrThrow(beer) },
-                   write: { try repository.recordHealthSample(sampleID, for: beer, replacing: nil) },
+                   write: { try repository.recordHealthSample(sampleID, for: beer, replacing: nil) == .recorded },
                    landed: { $0.entry(with: beer.id)?.healthKitSampleID == sampleID })
     case .importedDrink:
       return Steps(write: { try repository.applyExternalChanges(added: [sample], deletedIDs: []); return true },
@@ -96,6 +96,17 @@ struct WritesMadeAgainTests {
       return Steps(before: { try repository.applyExternalChanges(added: [zero], deletedIDs: []) },
                    write: { try repository.applyExternalChanges(added: [], deletedIDs: [zero.id]); return true },
                    landed: { !$0.isMarkedAlcoholFree(day) })
+    case .deletedOwnDrink:
+      return Steps(before: { try repository.saveOrThrow(beer) },
+                   write: { try repository.removeDeletedInHealth([beer]) == 1 },
+                   landed: { $0.drinks(on: day).isEmpty })
+    case .duplicate:
+      return Steps(before: {
+        for _ in 1...2 {
+          repository.context.insert(DrinkEntry(.importedFromHealth(sampleID: sample.id, count: 2, loggedAt: day)))
+        }
+        try repository.context.save()
+      }, write: { try repository.removeDuplicateImports() == 1 }, landed: { $0.drinks(on: day).count == 1 })
     case .spending:
       return Steps(write: { try repository.saveSpendingOrThrow(round); return true }, landed: { try $0.spendingOrThrow() == [round] })
     case .spendingEdit:

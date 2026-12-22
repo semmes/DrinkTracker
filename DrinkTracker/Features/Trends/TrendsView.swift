@@ -374,7 +374,8 @@ struct TrendsView: View {
     // The window the figures divide by (ADR-0058) starts at the first record:
     // the entry query runs newest first, so the first entry is the last row;
     // the marker query runs oldest first.
-    let firstRecord = [allEntries.last?.loggedAt, alcoholFreeDays.first?.day].compactMap { $0 }.min()
+    let firstRecord = [allEntries.last?.loggedAt, alcoholFreeDays.first?.start(in: calendar)]
+      .compactMap { $0 }.min()
     let parts = chartCache.parts(
       for: TrendsChartCache.Inputs(
         range: range, grain: grain, today: today, drinks: drinks,
@@ -404,7 +405,7 @@ struct TrendsView: View {
       fold: parts.fold,
       rangeSummary: parts.rangeSummary,
       longestAlcoholFreeRun: parts.longestAlcoholFreeRun,
-      pairing: pairingRequest(drinks: drinks),
+      pairing: pairingRequest(drinks: drinks, markedDays: marked),
       averageLine: parts.averageLine,
       inProgressStart: parts.inProgressStart,
       spending: showsTiles ? spendingChart() : nil
@@ -441,7 +442,7 @@ struct TrendsView: View {
   /// frame — and only when the section could show something: a switch on,
   /// or the offer still unanswered. The section itself decides *what* is
   /// drawn; this decides whether there is anything to derive.
-  private func pairingRequest(drinks: [LoggedDrink]) -> HealthPairingRequest? {
+  private func pairingRequest(drinks: [LoggedDrink], markedDays: Set<Date>) -> HealthPairingRequest? {
     guard settings.isAnyHealthPairingOn || !settings.hasAnsweredHealthPairingOffer else {
       return nil
     }
@@ -498,12 +499,14 @@ struct TrendsView: View {
   private var isBucketed: Bool { grain != .day }
 
   private var markedDays: Set<Date> {
-    Set(alcoholFreeDays.map(\.day))
+    let calendar = calendar
+    return Set(alcoholFreeDays.map { $0.start(in: calendar) })
   }
 
   /// The subset another app's Health zero put there (ADR-0025).
   private var healthMarkedDays: Set<Date> {
-    Set(alcoholFreeDays.filter(\.isImportedFromHealth).map(\.day))
+    let calendar = calendar
+    return Set(alcoholFreeDays.filter(\.isImportedFromHealth).map { $0.start(in: calendar) })
   }
 
   // MARK: - Selection state

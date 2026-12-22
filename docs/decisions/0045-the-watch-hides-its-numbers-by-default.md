@@ -101,3 +101,12 @@ a drink that never gets logged.
 - If Apple ships a per-app Always-On opt-out that reads as more honest than a
   redacted tile, the app takes it and this record's redaction section
   retires.
+
+## Note (2026-12-22): the Home Screen widget is not marked, on purpose
+
+The phone's Home Screen widget does not mark its count or its ≈ line `.privacySensitive()`. A
+review of the whole repository listed that on 2026-12-21 (its item 21), because Today View and
+StandBy may then show them on a locked phone, which was read from the code and not seen on a
+device. The owner: *"leave that as is today as that was intentional decision."* So the widget
+stays as it is, and a later review need not raise it. The Lock Screen widget, the control and
+everything on the watch keep their marks (ADR-0061, ADR-0063).

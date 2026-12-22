@@ -82,7 +82,7 @@ struct FailedReadTests {
 
     try store.damage()
     #expect(throws: (any Error).self) {
-      try repository.markAlcoholFreeFromHealth(sampleID: UUID(), day: day)
+      try repository.importExternalSample(id: UUID(), count: 0, loggedAt: day)
     }
     #expect(context.insertedModelsArray.isEmpty)
 

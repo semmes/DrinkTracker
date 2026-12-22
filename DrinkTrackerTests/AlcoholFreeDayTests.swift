@@ -156,7 +156,7 @@ struct AlcoholFreeDayTests {
   @Test("allAlcoholFreeDays returns start-of-day dates the grid can match on")
   func allDaysAreStartOfDay() {
     repository.markAlcoholFree(date(2026, 8, 3, hour: 17), calendar: calendar)
-    let days = repository.allAlcoholFreeDays()
+    let days = repository.allAlcoholFreeDays(calendar: calendar)
 
     #expect(days.count == 1)
     #expect(days.contains(date(2026, 8, 3)))
@@ -172,12 +172,105 @@ struct AlcoholFreeDayTests {
     let grid = TrendSummary.monthGrid(
       containing: day,
       totalsByDay: [:],
-      alcoholFreeDays: repository.allAlcoholFreeDays(),
+      alcoholFreeDays: repository.allAlcoholFreeDays(calendar: calendar),
       calendar: calendar
     )
 
     #expect(grid.days.first { $0.date == day }?.intensity == .alcoholFree)
     #expect(grid.days.first { $0.date == date(2026, 8, 5) }?.intensity == .unlogged)
+  }
+
+  // MARK: - Read in another time zone (ADR-0070)
+
+  private let home = AlcoholFreeDayTests.calendar("America/New_York")
+
+  private static func calendar(_ zone: String) -> Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: zone)!
+    return calendar
+  }
+
+  /// The first moment of a day of August 2026 in `calendar`.
+  private func august(_ day: Int, in calendar: Calendar) throws -> Date {
+    try #require(CalendarDate(year: 2026, month: 8, day: day)?.dayKey(in: calendar))
+  }
+
+  /// The fault: a day recorded at home was blank on the calendar, the counter and
+  /// in the export for as long as its reader was away.
+  @Test("A day recorded in one time zone is that date in another, and no other date", arguments: [
+    "America/Los_Angeles", "Europe/London", "Asia/Tokyo", "Pacific/Auckland",
+  ])
+  func dateSurvivesTravel(_ zone: String) throws {
+    let away = Self.calendar(zone)
+    #expect(try repository.markAlcoholFreeOrThrow(august(3, in: home), calendar: home))
+
+    let afternoon = try august(3, in: away).addingTimeInterval(15 * 3600)
+    #expect(try repository.isMarkedAlcoholFreeOrThrow(afternoon, calendar: away))
+    #expect(try !repository.isMarkedAlcoholFreeOrThrow(august(2, in: away), calendar: away))
+    #expect(try !repository.isMarkedAlcoholFreeOrThrow(august(4, in: away), calendar: away))
+    #expect(repository.allAlcoholFreeDays(calendar: away) == [try august(3, in: away)])
+  }
+
+  @Test("Away from where it was made, a record is not made twice, not filled over, and can be taken back")
+  func sameRecordAway() throws {
+    let away = Self.calendar("Asia/Tokyo")
+    let there = try august(3, in: away)
+    try repository.markAlcoholFreeOrThrow(august(3, in: home), calendar: home)
+
+    #expect(try repository.markAlcoholFreeOrThrow(there, calendar: away))
+    #expect(try context.fetchCount(FetchDescriptor<AlcoholFreeDay>()) == 1)
+    #expect(try repository.bulkFillDrinks(
+      1, on: there, from: [], seed: .standardDrink, region: .unitedStates, calendar: away
+    ).isEmpty)
+
+    try repository.unmarkAlcoholFreeOrThrow(there, calendar: away)
+    #expect(try !repository.isMarkedAlcoholFreeOrThrow(august(3, in: home), calendar: home))
+  }
+
+  @Test("A drink logged away clears the record of its date there, and leaves the days beside it")
+  func drinkAwayClearsItsDate() throws {
+    let away = Self.calendar("Asia/Tokyo")
+    for day in 2...4 { try repository.markAlcoholFreeOrThrow(august(day, in: home), calendar: home) }
+
+    let evening = try august(3, in: away).addingTimeInterval(20 * 3600)
+    try repository.saveOrThrow(
+      LoggedDrink(loggedAt: evening, type: .beer, volumeOunces: 12, abvPercent: 5), calendar: away
+    )
+    #expect(repository.allAlcoholFreeDays(calendar: home) == [try august(2, in: home), try august(4, in: home)])
+  }
+
+  @Test("What Health brings in away from home meets the records made there")
+  func healthMeetsRecordsAway() throws {
+    let away = Self.calendar("Asia/Tokyo")
+    for day in 3...4 { try repository.markAlcoholFreeOrThrow(august(day, in: home), calendar: home) }
+
+    // A zero on a day already recorded adds nothing, and a drink clears its day.
+    let noon = try august(3, in: away).addingTimeInterval(12 * 3600)
+    let evening = try august(4, in: away).addingTimeInterval(20 * 3600)
+    try repository.importExternalSamples([
+      ExternalBeverageSample(id: UUID(), count: 0, loggedAt: noon),
+      ExternalBeverageSample(id: UUID(), count: 1, loggedAt: evening),
+    ], calendar: away)
+    let left = try context.fetch(FetchDescriptor<AlcoholFreeDay>())
+    #expect(left.map { $0.start(in: home) } == [try august(3, in: home)])
+    #expect(left.allSatisfy { !$0.isImportedFromHealth })
+  }
+
+  /// No test compiles the screens, so what each asks is read from its source.
+  @Test("Every screen asks a record for its date, and none reads its instant as a day", arguments: [
+    "DrinkTracker/Features/Today/TodayView.swift", "DrinkTracker/Features/Calendar/CalendarView.swift",
+    "DrinkTracker/Features/Trends/TrendsView.swift", "DrinkTracker/Features/Settings/LogExportFile.swift",
+    "DrinkTrackerWatch/CounterView.swift",
+  ])
+  func screensAskForTheDate(_ path: String) throws {
+    let code = try SourceScan.code(path)
+    #expect(code.contains(".start(in: calendar)") || code.contains(".marks(today, in: calendar)"))
+    for instant in [#"\b(alcoholFreeDays|markers)\b[^\n]*\.day\b"#, #"\$0\.day\b"#] {
+      // The default boundary reads "alcoholFreeDays.first" as one word.
+      let pattern = try Regex(instant).wordBoundaryKind(.simple)
+      let reads = code.matches(of: pattern).map { String(code[$0.range]) }
+      #expect(reads.isEmpty, "\(path): \(reads)")
+    }
   }
 
   /// ADR-0019: an intent speaks a claim about the record and then leaves, so
