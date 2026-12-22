@@ -300,8 +300,8 @@ struct TodayView: View {
     ))
   }
 
-  /// The foreground sweep — authorization refresh, Health backfill, Health
-  /// import, iCloud probe — chained so two triggers never run it at once.
+  /// The foreground sweep — authorization refresh, what Health has and is owed
+  /// (`DrinkStore.sweep`), iCloud probe — chained so two triggers never run it at once.
   ///
   /// `.task` and the scene-phase change both fire on a cold launch. Unchained,
   /// the second sweep fetched the same sample-less rows while the first was
@@ -318,16 +318,18 @@ struct TodayView: View {
   private func runForegroundSweep() {
     let store = store
     let health = health
-    let previous = health.foregroundSweep
-    health.foregroundSweep = Task { @MainActor in
-      await previous?.value
-      // Refresh first: the guards below read the authorization state, and
-      // the system's remembered answer can change while the app is away.
-      health.refreshAuthorization()
-      await store.settleWithHealth()
-      await store.backfillHealthKit()
-      await store.syncFromHealth()
-      await CloudKitStatusProbe.refresh()
+    // The app may be left while a sweep waits for iCloud (`CloudArrival`), and what it
+    // waits to do is then done before iOS suspends the app.
+    let time = BackgroundTime(for: "Health sweep")
+    Task { @MainActor in
+      await health.sweeps.take {
+        // Refresh first: the guards below read the authorization state, and
+        // the system's remembered answer can change while the app is away.
+        health.refreshAuthorization()
+        await store.sweep()
+        await CloudKitStatusProbe.refresh()
+      }
+      time.end()
     }
   }
 

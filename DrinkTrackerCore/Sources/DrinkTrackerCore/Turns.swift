@@ -13,15 +13,22 @@ import Foundation
 @MainActor
 public final class Turns {
   private var last: Task<Void, Never>?
+  private var waiting = 0
 
   public init() {}
+
+  /// Whether something has been asked for that has not begun, so that work which can
+  /// be left to it may be cut short.
+  public var isAnotherWaiting: Bool { waiting > 0 }
 
   /// Runs `work` once everything asked for before it is done, and returns what
   /// it returns.
   public func take<Value: Sendable>(_ work: @escaping @MainActor () async -> Value) async -> Value {
     let before = last
+    waiting += 1
     let turn = Task { @MainActor in
       await before?.value
+      waiting -= 1
       return await work()
     }
     last = Task { @MainActor in _ = await turn.value }

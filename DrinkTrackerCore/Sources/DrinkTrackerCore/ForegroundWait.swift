@@ -1,44 +1,43 @@
 import Foundation
 
-/// How long the app, once it is in front, holds back what nobody asked it to write, so
-/// that iCloud can first bring what the reader did on another device (ADR-0071).
+/// How long the app, once it has come to the front, holds back what nobody asked it to
+/// write, so that iCloud can first bring what the reader did on another device
+/// (ADR-0071).
 ///
 /// A row goes to iCloud whole. Giving a drink the name of its Health sample is such a
 /// write. On a device that has not heard of an edit made on another, it goes out as the
 /// newer word, and the edit is undone everywhere.
+///
+/// Leaving the app does not end it. One left after a second has heard no more from
+/// iCloud than one still in front, and finishes on the time iOS gives it
+/// (`BackgroundTime`).
 public struct ForegroundWait: Equatable, Sendable {
   /// No longer than this. Core Data imports when the app is launched, and when a push
-  /// has said that there is something: a second or two. With neither it asks ten seconds
-  /// after the app came to the front, and has nothing to bring (read in iOS 26.5's and
-  /// 27.2's own Core Data).
-  public static let limit: TimeInterval = 5
+  /// has said that there is something: a second or two. A push can be lost, and then it
+  /// asks by itself, ten seconds after the app began to come to the front (read in iOS
+  /// 26.5's and 27.2's own Core Data).
+  public static let limit: Duration = .seconds(15)
 
-  private var cameToFront: Date
-  private var isInFront = true
-  private var lastImport: Date?
+  private var cameToFront: ContinuousClock.Instant
+  private var lastImport: ContinuousClock.Instant?
 
-  public init(launchedAt moment: Date) {
+  public init(launchedAt moment: ContinuousClock.Instant) {
     cameToFront = moment
   }
 
-  public mutating func comeToFront(at moment: Date) {
+  /// What iCloud brought before then can be hours old.
+  public mutating func comeToFront(at moment: ContinuousClock.Instant) {
     cameToFront = moment
-    isInFront = true
   }
 
-  /// Nothing is held back once the app is left: it may not run again for days.
-  public mutating func leave() {
-    isInFront = false
-  }
-
-  /// An import has ended. One that failed counts too, since iCloud had nothing else to
-  /// say.
-  public mutating func hearFromICloud(at moment: Date) {
+  /// An import has ended, and what iCloud had is in the log. One that failed brought
+  /// nothing.
+  public mutating func hearFromICloud(at moment: ContinuousClock.Instant) {
     lastImport = moment
   }
 
-  public func isOver(at now: Date) -> Bool {
+  public func isOver(at now: ContinuousClock.Instant) -> Bool {
     if let lastImport, lastImport >= cameToFront { return true }
-    return !isInFront || now.timeIntervalSince(cameToFront) >= Self.limit
+    return now - cameToFront >= Self.limit
   }
 }

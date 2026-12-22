@@ -67,7 +67,7 @@ Found on the way, and fixed with them:
   without a drink that another device was editing at the same moment (ADR-0071).
 - A drink logged on the watch and then edited on the iPhone could go back to what it was, on both,
   when an iPad was opened before iCloud had told it of the edit. It can still where iCloud takes more
-  than five seconds (ADR-0071).
+  than fifteen seconds, or there is no connection (ADR-0071).
 - The watch complication kept a sitting's dots past midnight until the system redrew it
   (ADR-0047's 2026-12-22 amendment).
 - The icons on the introduction's privacy step ran into its words at large text sizes.

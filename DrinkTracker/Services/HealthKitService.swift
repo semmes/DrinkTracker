@@ -23,10 +23,10 @@ final class HealthKitService {
 
   private let store = HKHealthStore()
 
-  /// The tail of the foreground sweeps, each of which awaits the one before
-  /// (`TodayView.runForegroundSweep`). Here because there is one service for the
-  /// life of the process, whatever becomes of the views.
-  @ObservationIgnored var foregroundSweep: Task<Void, Never>?
+  /// The foreground sweeps, one at a time (`TodayView.runForegroundSweep`). Here
+  /// because there is one service for the life of the process, whatever becomes of the
+  /// views.
+  let sweeps = Turns()
 
   /// What a save, a removal and a backfilled drink each do here, one at a time
   /// and in the order asked (`DrinkStore`). One queue for the process, as above.
@@ -465,6 +465,9 @@ final class HealthKitService {
   /// The caller applies the delta and then calls `commit(_:)`; an unapplied
   /// delta advances nothing.
   func fetchExternalChanges() async -> ExternalBeverageDelta? {
+    // A sweep can go on for a while after the app is left, and what these changes mean
+    // hangs on what the reader allows now (`DrinkStore.followDeletions`).
+    refreshAuthorization()
     guard authorization == .authorized || authorization == .denied else { return nil }
 
     let stored = Self.storedAnchor()
