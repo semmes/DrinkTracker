@@ -56,13 +56,14 @@ struct CalendarView: View {
   /// that plus created (ADR-0013).
   @State private var counterOps: Task<Void, Never>?
 
-  // Drag-to-select. The anchor is set once per gesture, where the long press
-  // landed; the current index follows the finger. Both clear on release, at
-  // which point the run moves into `pendingDays` and stays highlighted while
-  // the action bar offers what to do with it (Tallyist prototype handoff).
-  @State private var dragAnchorIndex: Int?
-  @State private var dragCurrentIndex: Int?
-  @State private var pendingDays: [CalendarDay] = []
+  /// Drag-to-select: the run under the finger, which stays highlighted when it
+  /// lifts while the action bar offers what to do with it (Tallyist prototype
+  /// handoff).
+  @State private var daySelection = DaySelection()
+  /// Whether a finger is making a run. A gesture's own state goes back however
+  /// the gesture ends, and `onEnded` is not called for one the system takes
+  /// away, so this is what ends that run.
+  @GestureState private var isSelecting = false
   @State private var bulkSelection: BulkSelection?
 
   /// Measured width of the grid area, for reserving the grid's height.
@@ -77,6 +78,10 @@ struct CalendarView: View {
 
   var body: some View {
     let isUnreadable = isLogUnreadable
+    // The month and the run picked on it, built once for everything in this
+    // pass that draws from them (`MonthPageData`).
+    let month = isUnreadable || period != .month ? nil : monthPageData
+    let selectedDays = month?.selected ?? []
 
     ZStack(alignment: .bottom) {
       if isUnreadable {
@@ -93,9 +98,9 @@ struct CalendarView: View {
         // tall window, every iPhone included, the page is the one scroll it
         // always was.
         SideBySidePage { isSideBySide in
-          pageScroll(year: year, includesFigures: !isSideBySide)
+          pageScroll(month: month, year: year, includesFigures: !isSideBySide)
         } secondary: {
-          figuresScroll(year: year)
+          figuresScroll(month: month, year: year)
         }
       }
 
@@ -118,21 +123,24 @@ struct CalendarView: View {
             .screenMargin()
             .padding(.bottom, GlassTokens.Spacing.tight)
           }
-          if !barDays.isEmpty {
-            selectionBar
+          if !selectedDays.isEmpty {
+            selectionBar(for: selectedDays)
               .transition(.move(edge: .bottom).combined(with: .opacity))
           }
         }
       }
     }
-    .animation(.easeOut(duration: 0.3), value: barDays.isEmpty)
+    .animation(.easeOut(duration: 0.3), value: selectedDays.isEmpty)
     .animation(.smooth(duration: 0.25), value: deletion.recentlyDeleted)
     .animation(.smooth(duration: 0.25), value: spendingRemoval.recentlyRemoved)
     // The bar's visibility also flips with sheet presentation; without this value
     // the dismiss-then-appear pops in unanimated.
     .animation(.smooth(duration: 0.25), value: selectedDay)
+    .onChange(of: isSelecting) { _, isDown in
+      if !isDown { daySelection.cancelDrag() }
+    }
     .onDisappear {
-      pendingDays = []
+      daySelection.clear()
       period = .month
     }
     // The day sheet and the bulk sheet are drawn from this view's queries —
@@ -146,7 +154,7 @@ struct CalendarView: View {
       guard unreadable else { return }
       selectedDay = nil
       bulkSelection = nil
-      pendingDays = []
+      daySelection.clear()
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { today = calendar.startOfDay(for: Date()) }
@@ -194,7 +202,7 @@ struct CalendarView: View {
         seed: bulkFillSeed,
         onApply: { count, dates in
           bulkFill(count, on: dates)
-          pendingDays = []
+          daySelection.clear()
         }
       )
     }
@@ -237,12 +245,33 @@ struct CalendarView: View {
     )
   }
 
-  private var grid: MonthGrid {
-    TrendSummary.monthGrid(
+  /// What the Month page draws. Built once per render and handed to everything
+  /// that draws from it, as the year's is, because `totalsByDay` reads the whole
+  /// log. When it was a property each of the grid's cells read it again: with
+  /// 3,000 drinks logged, one step of a drag held the main thread for more than
+  /// a second.
+  private struct MonthPageData {
+    let grid: MonthGrid
+    /// The run the action bar shows and acts on: the one under the finger while
+    /// it is down, the one it left after.
+    let selected: [CalendarDay]
+    let selectedDates: Set<Date>
+    let daySpending: [Date: CalendarDaySpending]?
+  }
+
+  private var monthPageData: MonthPageData {
+    let grid = TrendSummary.monthGrid(
       containing: visibleMonth,
       totalsByDay: totalsByDay,
       alcoholFreeDays: markedDays,
       calendar: calendar
+    )
+    let selected = daySelection.days(in: grid, through: Date())
+    return MonthPageData(
+      grid: grid,
+      selected: selected,
+      selectedDates: Set(selected.map(\.date)),
+      daySpending: daySpending(in: grid)
     )
   }
 
@@ -252,7 +281,7 @@ struct CalendarView: View {
   /// above it and the picture Share sends cannot disagree; the region is read
   /// at display time (invariant 3). The rolling 30 days it once defaulted to
   /// are Trends' Month range.
-  private var monthSummary: RecentSummary {
+  private func monthSummary(of grid: MonthGrid) -> RecentSummary {
     TrendSummary.monthSummary(grid, through: today, calendar: calendar)
   }
 
@@ -288,15 +317,11 @@ struct CalendarView: View {
   /// be read, when the grid draws no figure and the card says it couldn't be
   /// read. The month's every day, like its shades, not only those through
   /// today.
-  private var monthDaySpending: [Date: CalendarDaySpending]? {
+  private func daySpending(in grid: MonthGrid) -> [Date: CalendarDaySpending]? {
     guard settings.tracksSpending else { return [:] }
     let entries = spendingEntries
     guard _spendingEntries.fetchError == nil else { return nil }
-    // The month's own dates, without its drink totals: `grid` folds the whole
-    // drink log on every read, and this runs on every pass of the page.
-    let days = TrendSummary.monthGrid(
-      containing: visibleMonth, totalsByDay: [:], alcoholFreeDays: [], calendar: calendar
-    ).days
+    let days = grid.days
     return SpendingSummary.dailyTotals(
       of: spendingRecords(entries, within: days), on: Set(days.map(\.date)), calendar: calendar
     ).compactMapValues(CalendarDaySpending.init)
@@ -538,7 +563,7 @@ struct CalendarView: View {
   private func shiftMonth(by months: Int) {
     // A selection is a run of days in the visible month; the bar acting on days
     // that scrolled out of sight would be an invisible write.
-    pendingDays = []
+    daySelection.clear()
     withAnimation(.snappy(duration: 0.2)) {
       visibleMonth = CalendarNavigation.month(
         visibleMonth, shiftedBy: months, today: today, calendar: calendar
@@ -587,9 +612,11 @@ struct CalendarView: View {
   // MARK: - Grid
 
   /// The month's days, each with its shade, and, while Track spending is on,
-  /// the day's spending under its date (`spending`, keyed by the grid's days).
-  private func monthGrid(spending: [Date: CalendarDaySpending]) -> some View {
-    GeometryReader { proxy in
+  /// the day's spending under its date.
+  private func monthGrid(_ month: MonthPageData) -> some View {
+    let grid = month.grid
+    let spending = month.daySpending ?? [:]
+    return GeometryReader { proxy in
       let spacing: CGFloat = 6
       let side = (proxy.size.width - spacing * 6) / 7
 
@@ -605,7 +632,7 @@ struct CalendarView: View {
             day: day,
             side: side,
             isToday: calendar.isDateInToday(day.date),
-            isSelected: highlightedDates.contains(day.date),
+            isSelected: month.selectedDates.contains(day.date),
             region: settings.effectiveRegion,
             spending: spending[day.date]
           )
@@ -617,17 +644,17 @@ struct CalendarView: View {
         }
       }
       .coordinateSpace(.named("monthGrid"))
-      .gesture(dragSelectGesture(side: side, spacing: spacing))
+      .gesture(dragSelectGesture(on: grid, side: side, spacing: spacing))
       // A tick as the selection grows or shrinks a cell, so the finger can feel
       // the extent without the eye leaving the far end of the run.
-      .sensoryFeedback(.selection, trigger: dragCurrentIndex)
+      .sensoryFeedback(.selection, trigger: daySelection.current)
     }
     .onGeometryChange(for: CGFloat.self) { proxy in
       proxy.size.width
     } action: { width in
       gridWidth = width
     }
-    .frame(height: gridHeight)
+    .frame(height: gridHeight(of: grid))
   }
 
   // MARK: - The switch and its pages
@@ -664,7 +691,7 @@ struct CalendarView: View {
     Binding {
       period
     } set: { newValue in
-      pendingDays = []
+      daySelection.clear()
       withAnimation(.smooth(duration: 0.25)) { period = newValue }
     }
   }
@@ -672,14 +699,16 @@ struct CalendarView: View {
   /// The page's one scroll: the switch, then the period's grid, and — unless
   /// they have the pane beside it (ADR-0065) — its card and Share, and an
   /// ended year's comparison, beneath.
-  private func pageScroll(year: YearPageData?, includesFigures: Bool) -> some View {
+  private func pageScroll(month: MonthPageData?, year: YearPageData?, includesFigures: Bool) -> some View {
     ScrollViewReader { proxy in
       ScrollView {
         VStack(spacing: GlassTokens.Spacing.section) {
           periodPicker
           switch period {
           case .month:
-            monthPage(includesCard: includesFigures)
+            if let month {
+              monthPage(month, includesCard: includesFigures)
+            }
           case .year:
             if let year {
               yearPage(year, part: includesFigures ? .whole : .months)
@@ -704,12 +733,14 @@ struct CalendarView: View {
   /// The pane beside the grid on a wide window (ADR-0065): the period's card
   /// and Share, and an ended year's comparison. A new period starts it at its
   /// top, as the switch starts the page beside it.
-  private func figuresScroll(year: YearPageData?) -> some View {
+  private func figuresScroll(month: MonthPageData?, year: YearPageData?) -> some View {
     ScrollView {
       VStack(spacing: GlassTokens.Spacing.section) {
         switch period {
         case .month:
-          monthCard
+          if let month {
+            monthCard(month.grid)
+          }
         case .year:
           if let year {
             yearPage(year, part: .figures)
@@ -725,29 +756,28 @@ struct CalendarView: View {
   /// Month: the grid, its legend and tip, then — unless it has the pane beside
   /// the grid — the card and Share.
   @ViewBuilder
-  private func monthPage(includesCard: Bool) -> some View {
-    let daySpending = monthDaySpending
+  private func monthPage(_ month: MonthPageData, includesCard: Bool) -> some View {
     monthHeader
     weekdayHeader
       .padding(.horizontal, -gridBleed)
-    monthGrid(spending: daySpending ?? [:])
+    monthGrid(month)
       .padding(.horizontal, -gridBleed)
     IntensityLegend()
-    if settings.tracksSpending, let daySpending,
+    if settings.tracksSpending, let daySpending = month.daySpending,
        daySpending.values.contains(where: \.hasOtherCurrencies) {
       otherCurrencyKey
     }
     selectionHint
     if includesCard {
-      monthCard
+      monthCard(month.grid)
     }
   }
 
   /// The month's figures and the control that sends them, as one block: a
   /// 12pt gap inside, the 24pt section gap outside, so Share visibly belongs
   /// to the card it sits under.
-  private var monthCard: some View {
-    let summary = monthSummary
+  private func monthCard(_ grid: MonthGrid) -> some View {
+    let summary = monthSummary(of: grid)
     return VStack(spacing: GlassTokens.Spacing.regular) {
       RecentSummaryCard(
         summary: summary,
@@ -757,7 +787,7 @@ struct CalendarView: View {
         heading: .month(grid.month, isClipped: summary.dayCount < grid.days.count),
         spending: spending(on: grid.days(through: today, calendar: calendar))
       )
-      monthShareLink
+      monthShareLink(grid)
     }
   }
 
@@ -768,7 +798,7 @@ struct CalendarView: View {
   /// persisted and nothing is recorded about whether or where it went. Not
   /// drawn over a log that cannot be read: the whole page is the unreadable
   /// state then, so no blank month nobody read can be sent.
-  private var monthShareLink: some View {
+  private func monthShareLink(_ grid: MonthGrid) -> some View {
     let name = grid.month.formatted(.dateTime.month(.wide).year())
     return ShareLink(
       item: MonthShareImage(
@@ -856,53 +886,22 @@ struct CalendarView: View {
   /// Long-press first, so the drag doesn't fight the scroll view: a pan scrolls,
   /// a still quarter-second claims the gesture for selection. The drag then takes
   /// zero further movement to start, because the press point itself is the anchor.
-  private func dragSelectGesture(side: CGFloat, spacing: CGFloat) -> some Gesture {
-    LongPressGesture(minimumDuration: 0.25)
+  private func dragSelectGesture(on grid: MonthGrid, side: CGFloat, spacing: CGFloat) -> some Gesture {
+    func index(at point: CGPoint) -> Int? {
+      dayIndex(at: point, on: grid, side: side, spacing: spacing)
+    }
+    return LongPressGesture(minimumDuration: 0.25)
       .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named("monthGrid")))
+      .updating($isSelecting) { value, isSelecting, _ in
+        if case .second(true, _) = value { isSelecting = true }
+      }
       .onChanged { value in
         guard case .second(true, let drag?) = value else { return }
-        if dragAnchorIndex == nil {
-          dragAnchorIndex = dayIndex(at: drag.startLocation, side: side, spacing: spacing)
-        }
-        // Off-grid positions return nil and keep the last extent, so a finger
-        // that wanders past an edge doesn't drop the selection it built.
-        if let current = dayIndex(at: drag.location, side: side, spacing: spacing) {
-          dragCurrentIndex = current
-        }
+        daySelection.drag(from: index(at: drag.startLocation), to: index(at: drag.location))
       }
-      .onEnded { value in
-        let selection = selectedDays
-        dragAnchorIndex = nil
-        dragCurrentIndex = nil
-        guard case .second = value, !selection.isEmpty else { return }
-        // The run stays highlighted and the bar stays up: releasing is not yet a
-        // decision, it's the end of pointing at things.
-        pendingDays = selection
+      .onEnded { _ in
+        daySelection.release(in: grid, through: Date())
       }
-  }
-
-  /// The dragged-over run, oldest first, without future days. A drag whose anchor
-  /// never landed on a day (a leading blank) selects nothing.
-  private var selectedDays: [CalendarDay] {
-    guard let anchor = dragAnchorIndex else { return [] }
-    let current = dragCurrentIndex ?? anchor
-    let now = Date()
-    return grid.days(between: anchor, and: current).filter { $0.date <= now }
-  }
-
-  /// What the action bar operates on: the live run while the finger is down,
-  /// the parked run after release.
-  private var barDays: [CalendarDay] {
-    dragAnchorIndex != nil ? selectedDays : pendingDays
-  }
-
-  private var highlightedDates: Set<Date> {
-    Set(barDays.map(\.date))
-  }
-
-  /// Days in the selection a bulk action can actually write to (ADR-0011).
-  private var fillableCount: Int {
-    barDays.count { !$0.hasEntries && !$0.isMarkedAlcoholFree }
   }
 
   // MARK: - Selection action bar
@@ -912,15 +911,17 @@ struct CalendarView: View {
   /// opens the existing bulk sheet. Appears as soon as a drag selects a day,
   /// live count while the finger moves, and stays up after release until acted
   /// on or dismissed.
-  private var selectionBar: some View {
-    VStack(spacing: GlassTokens.Spacing.regular) {
+  private func selectionBar(for days: [CalendarDay]) -> some View {
+    // Days a bulk action can actually write to (ADR-0011).
+    let fillableCount = days.count { !$0.hasEntries && !$0.isMarkedAlcoholFree }
+    return VStack(spacing: GlassTokens.Spacing.regular) {
       HStack(alignment: .firstTextBaseline) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(barDays.count == 1 ? "1 day selected" : "\(barDays.count) days selected")
+          Text(days.count == 1 ? "1 day selected" : "\(days.count) days selected")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
-            .contentTransition(.numericText(value: Double(barDays.count)))
-            .animation(.snappy, value: barDays.count)
+            .contentTransition(.numericText(value: Double(days.count)))
+            .animation(.snappy, value: days.count)
           Text(
             fillableCount == 0
               ? "Every selected day already has a record"
@@ -931,7 +932,7 @@ struct CalendarView: View {
         }
         Spacer()
         Button {
-          pendingDays = []
+          daySelection.clear()
         } label: {
           Image(systemName: "xmark")
             .font(.system(size: 12, weight: .semibold))
@@ -946,7 +947,8 @@ struct CalendarView: View {
 
       HStack(spacing: GlassTokens.Spacing.tight) {
         Button {
-          bulkSelection = BulkSelection(days: pendingDays)
+          guard !daySelection.isEmpty else { return }
+          bulkSelection = BulkSelection(days: days)
         } label: {
           Text("Log drinks…")
             .font(.subheadline.weight(.semibold))
@@ -957,7 +959,7 @@ struct CalendarView: View {
         .buttonStyle(.plain)
         .glassSurface(cornerRadius: GlassTokens.Radius.control, interactive: true)
 
-        Button(action: markNoDrinks) {
+        Button { markNoDrinks(on: days) } label: {
           Text("Mark no drinks")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.white)
@@ -983,24 +985,25 @@ struct CalendarView: View {
   /// The bar's one-tap answer. Same rule as the sheet: only days with no record
   /// in either direction are touched, and the repository's own guard backstops
   /// even that (ADR-0011).
-  private func markNoDrinks() {
-    for day in pendingDays where !day.hasEntries && !day.isMarkedAlcoholFree {
+  private func markNoDrinks(on days: [CalendarDay]) {
+    guard !daySelection.isEmpty else { return }
+    for day in days where !day.hasEntries && !day.isMarkedAlcoholFree {
       store.markAlcoholFree(day.date)
     }
-    pendingDays = []
+    daySelection.clear()
   }
 
   /// Point → (row, column) → day index, using the same `side` and `spacing` the
   /// grid was laid out with. The arithmetic that decides which day that is lives
   /// in `MonthGrid.dayIndex(row:column:)`, where it has tests.
-  private func dayIndex(at point: CGPoint, side: CGFloat, spacing: CGFloat) -> Int? {
+  private func dayIndex(at point: CGPoint, on grid: MonthGrid, side: CGFloat, spacing: CGFloat) -> Int? {
     guard point.x >= 0, point.y >= 0 else { return nil }
     let column = Int(point.x / (side + spacing))
     let row = Int(point.y / (side + spacing))
     return grid.dayIndex(row: row, column: column)
   }
 
-  private var gridHeight: CGFloat {
+  private func gridHeight(of grid: MonthGrid) -> CGFloat {
     let rows = ceil(Double(grid.leadingBlanks + grid.days.count) / 7.0)
     let spacing: CGFloat = 6
     // Cells are square and sized off the width, so the height has to be reserved
