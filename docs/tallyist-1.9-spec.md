@@ -34,7 +34,7 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 6 | A drink that two devices both took in from Health counts once. Whichever device notices first removes the copy, and both keep the same one | ADR-0014's 2026-12-22 amendment |
 | 10 | Two devices that both save a drink to Health leave one sample there, once both run 1.9. Edits that follow each other closely no longer lose the drink from Health | ADR-0004's second 2026-12-22 amendment |
 | 11 | With Tallyist not allowed to read Health, editing, removing or undoing a drink that came from another app no longer adds a second one to Health | ADR-0016's 2026-12-22 amendment |
-| 11, as the owner asked for it | A drink deleted in the Health app leaves Tallyist the next time it opens. Deleting drinks from more than 14 days there at once, or from more than three with none of Tallyist's left, leaves the log as it is | ADR-0071 |
+| 11, as the owner asked for it | A drink deleted in the Health app leaves Tallyist the next time it opens. Deleting drinks from more than 14 days there at once, or from more than three with none of Tallyist's left, leaves the log as it is. The policy, the support page and Settings say so | ADR-0071; copy review, 2026-12-22 |
 | 19 | Taking in years of another app's drinks no longer freezes Today | ADR-0014's 2026-12-22 amendment |
 | 12 | A day recorded as no alcohol stays recorded, on its own date, after a flight or a move to another time zone. Before, every one of them was blank until its reader flew home | ADR-0070 |
 | 7 | At midnight the widgets and the watch's complication start the new day at once, instead of showing yesterday's count until the system redraws them | ADR-0047's 2026-12-22 amendment |
@@ -49,9 +49,8 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 Items 6 and 10 are for two devices on one iCloud account, and have not been tried on two. Nor has
 11's round trip.
 
-**Before 1.9 is submitted:** the privacy policy, the support page and Settings do not say that a
-drink deleted in Health leaves Tallyist. None of them says otherwise. The words are the owner's to
-approve.
+**When 1.9 is live:** the support page's "From version 1.9, " comes out, and the word after it takes
+its capital.
 
 Found on the way, and fixed with them:
 

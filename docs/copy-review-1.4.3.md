@@ -3487,3 +3487,24 @@ CSV" wraps to two lines inside its row.
   type picker by holding ＋; VoiceOver meets the counter as one element and could not open it at
   all. Verbatim from Today's link to the same question on the phone (2026-12-13), now a key in
   the watch's catalog too. Spoken, never drawn. The owner approved the words on 2026-12-22. Pass.
+
+## 2026-12-22 — A drink deleted in Health leaves Tallyist (ADR-0071)
+
+1.9 follows a deletion in Health, and nothing a reader could read said so.
+
+- **Settings, Apple Health,** while saving is allowed: "Your drinks are saved to Health as
+  alcoholic beverages, **and deleting one there removes it from your log**." The clause is new and
+  the rest of the footnote is as it was. It tells whoever goes to delete one there what else goes.
+  Pass.
+- **Privacy policy, "Deleting your data":** "A drink you delete there leaves your Tallyist log too,
+  the next time you open the app. Deleting many days of drinks there at once, as Health's Delete All
+  does, leaves the drinks you logged in Tallyist alone." "Many days" is more than 14, or more than 3
+  when nothing of Tallyist's is left there (`HealthDeletions.isClearing`). It says "the drinks you
+  logged" because one that only counts another app's record goes with that record, as it always has.
+  Pass.
+- **Privacy policy, "What Tallyist stores":** "The random identifiers of each drink you change or
+  remove, and when you did, kept until Apple Health has the change and, after a removal, for about a
+  month. They say nothing else about the drink." The list reads as a complete one, and the app keeps
+  this (`HealthKitService.owed`): the entry's own identifier and its sample's. Pass.
+- **Support page, "How do I delete my data?":** the policy's two sentences, after "From version
+  1.9, ". That comes out when 1.9 is live. Pass.

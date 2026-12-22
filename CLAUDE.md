@@ -7609,9 +7609,6 @@ Open items for v1.2:
       right for every zone but Kiritimati, Midway, Niue and Pago Pago, which are right at home.
     - A custom size has to be a size to log (`CustomSize`), and a calendar drag is `DaySelection`,
       ended by a `@GestureState`, because `onEnded` never comes for a gesture the system takes away.
-  - **The round trip's wording is not in the app yet.** The policy, the support page and Settings do
-    not say that a drink deleted in Health leaves Tallyist; the words are the owner's to approve,
-    and 1.9 is not to be submitted without them (`docs/tallyist-1.9-spec.md`).
   - **Not changed, on the owner's word:** the Home Screen widget's count and ≈ line are not
     `.privacySensitive()`, so Today View and StandBy may show them on a locked phone (item 21,
     ADR-0045's note). Do not raise it again.
