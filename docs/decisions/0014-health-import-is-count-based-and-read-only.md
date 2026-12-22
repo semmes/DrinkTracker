@@ -82,13 +82,20 @@ and every one of those drinks counts twice, in entries this record makes read-on
 reader could do in Tallyist removed them.
 
 **Decision: one entry for each Health sample, chosen the same way on every device**
-(`HealthMirrors.surplus`, tier 1).
+(`HealthMirrors.merge`, tier 1).
 
-- An entry the reader has described (ADR-0016) is their own record. It is never removed, and
-  every import of its sample is.
-- Among imports alone, the one with the smallest entry id stays. The rule needs nothing but the
-  rows, so two devices holding the same rows keep the same one. If each kept its own, both would
-  delete the other's, and once those deletions met the drink would be gone.
+- The entry with the smallest id stays, whatever else is known of it. The rule needs nothing but
+  the rows, so two devices holding the same rows keep the same one, and one that holds only some
+  of them never removes the last. If each kept its own, both would delete the other's, and once
+  those deletions met the drink would be gone.
+- What the reader has said of a drink (ADR-0016) is theirs and is never lost. Said of an entry
+  that goes, it is taken over by the one that stays. A second entry they described stays as it is.
+
+As first written, a described entry was kept instead, whatever its id. A review found the two
+rules at odds: an iPhone that knows both entries as imports removes the iPad's, while on the iPad
+the reader has described it and the iPad removes the iPhone's. Neither was left, and no device
+imports a sample twice. The tests now try every order in which the news can travel between two
+devices, up to four steps.
 
 It runs when the app's root appears and whenever an iCloud import ends while the app is running
 (`StoreRoot`), because iCloud is the only way a second row arrives. A log with nothing from Health
@@ -98,8 +105,10 @@ No-alcohol markers are left alone: two on one day read as one, and whatever clea
 both.
 
 *Accepted:* if one device removes a duplicate while the other's reader is describing that same
-entry, which of the two iCloud keeps is not ours to say. What is left is then the other import,
-which can be described again. And until the pass has run, the widget and the watch count both.
+entry, and the removal arrives before the entry that stays, the description goes with it. What is
+left is the other import, which can be described again. An edit sheet that is open on an entry
+while it is taken over saves a second drink, as one already did for an entry another device
+removed. And until the pass has run, the widget and the watch count both.
 
 **A sweep is applied a hundred samples at a time**, each step saved, with a yield between
 (`DrinkRepository.applyNextStep`). Every sample used to cost up to four fetches and a save on the
