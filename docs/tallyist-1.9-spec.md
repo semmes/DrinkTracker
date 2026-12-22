@@ -53,3 +53,16 @@ Found on the way, and fixed with them:
 - The watch complication kept a sitting's dots past midnight until the system redrew it
   (ADR-0047's 2026-12-22 amendment).
 - The icons on the introduction's privacy step ran into its words at large text sizes.
+
+Three change nothing a reader sees:
+
+- **15 and 22, `scripts/sync-main.sh`.** `contract/` follows a new pin, and one that had not
+  followed no longer stops every later run. One that could not be fetched is tried again on
+  every pass. A commit's subject reaches the notification as an argument, where a crafted one
+  could run code. `scripts/test-sync-main.sh` runs the script in scratch repositories, and CI
+  runs that.
+- **23, `ci.yml`.** No checkout leaves its token in git's config for the packages the jobs
+  build, and the workflow's own token may only read. A CI step counts the checkouts.
+
+Three wait for the owner: 12 (no-alcohol records and time zones), 18 (a name for the watch's
+type picker in VoiceOver) and 21 (what the Home Screen widget shows on a locked phone).

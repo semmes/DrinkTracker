@@ -90,7 +90,10 @@ identity derive from it, and renaming orphans the user's store (README
   uses for the superproject *and* its submodules (hence both repos in the
   grant). Without it every job that passes it (all but `published-docs`, which
   checks out without the submodule) fails at its checkout step, which reads as
-  a CI outage rather than a missing credential. The same daily `token-expiry`
+  a CI outage rather than a missing credential. **No checkout keeps its
+  token:** each in `ci.yml` says `persist-credentials: false`, because the jobs
+  go on to build packages other people wrote, and a step in Policy copies counts
+  them. The same daily `token-expiry`
   job watches this one too (`check_token_expiry.py` takes a table of tokens
   now, and a 404 — a fine-grained PAT that authenticates but cannot see the
   repo it is for — fails rather than warns). Two consequences worth knowing:
@@ -128,7 +131,8 @@ purchases work in the simulator with no App Store Connect setup).
   watchOS simulator build, integration tests (ADR-0008), the policy-date
   check, the published documents build in its three states, the glyph
   generator and `watch-wiring` (the watch verifier's per-target entitlement
-  roles, run with `--ci`, ADR-0055). GitHub sometimes **drops the PR webhook
+  roles, run with `--ci`, ADR-0055, and `sync-main.sh`'s own test). GitHub
+  sometimes **drops the PR webhook
   event** and no run appears — the reliable remedy is a manual
   `workflow_dispatch` of `ci.yml` on the branch (it associates with the PR).
   Never push empty commits to kick CI. A macOS job that ends **cancelled at
@@ -601,6 +605,11 @@ checkout at 878d32c. A 1.8 (1) uploaded first came from an old worktree Xcode st
 open, without the day sheet's swipes; it is not the submitted build, and 31 merged
 worktrees were removed so Xcode cannot reopen one (the bullet "1.8 is submitted for
 review…").**
+**On 2026-12-22 the fixes from a review of the whole repository opened 1.9: twenty of its 23
+findings, in eight stacked branches. Three wait for the owner: no-alcohol records that vanish
+after a time zone change (12), a VoiceOver name for the watch's type picker (18), and what the
+Home Screen widget shows on a locked phone (21) (the bullet "A review of the whole repository
+opens 1.9…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7540,3 +7549,68 @@ Open items for v1.2:
   - **Tooling:** an archive's `Info.plist` `Distributions` entries carry
     `uploadedBuildNumber`, the number App Store Connect actually received, which can
     differ from the archive's own `CFBundleVersion`.
+- **A review of the whole repository opens 1.9: twenty of its 23 findings are fixed, and three
+  wait for the owner (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
+  Xcode listed them at 75e14b9, and the owner asked for them to be fixed here. Each was confirmed
+  in the code first; none was wrong. The spec's table says what each changes for a reader and
+  where it is recorded. They are eight stacked branches: `claude/store-fallback`,
+  `claude/day-bounds`, `claude/failed-write-again`, `claude/health-mirror`,
+  `claude/widget-truth`, `claude/sheet-access`, `claude/calendar-drag` and
+  `claude/scripts-and-ci`. No schema change, no CloudKit step and no new words on screen: Today's
+  storage warning is Settings' own.
+  - **Rules that came out of it:**
+    - `StoreSession` (`Shared/AppGroup.swift`) holds the store a launch runs on, for the phone and
+      the watch. On memory it asks for the store again at each foreground and carries across, in
+      one save, what was logged meanwhile; nothing goes to or comes from Health until then
+      (ADR-0004).
+    - A day ends where the next one starts: ask `DayBounds`, never add a day to a day's start.
+    - **A rollback is not finished on iOS 26 until the store has answered the context something.**
+      A write that failed and was made again met its own ghost: a removal found nothing to remove,
+      and a Health sweep passed over the drink it had failed to save. Every read in
+      `DrinkRepository` goes through `read`, which settles it (ADR-0004). A new fetch there goes
+      through it too.
+    - Every Health sample carries its entry's id as Health's sync identifier, so a second writer
+      replaces a sample. Whose sample it is comes from how many Health deleted, never from a
+      query, which hides other apps' samples when reading is off (ADR-0004, ADR-0016).
+    - **Whatever the app does in Health for a drink takes a turn** (`HealthKitService.turns`), after
+      the log has the change and never holding it up. Two edits close together, or a save under the
+      backfill, could leave Health without the drink (ADR-0004).
+    - One entry for each Health sample, chosen by a rule every device answers the same way
+      (`HealthMirrors`, ADR-0014).
+    - A widget's timeline carries the next day (`DayFigures`, ADR-0047): WidgetKit builds the
+      timeline asked for at midnight when it chooses.
+    - A custom size has to be a size to log (`CustomSize`), and a calendar drag is `DaySelection`,
+      ended by a `@GestureState`, because `onEnded` never comes for a gesture the system takes away.
+  - **A cost to know (item 11):** a drink whose own Health sample someone deleted in the Health
+    app is no longer put back there by an edit. The app cannot tell that from another app's sample
+    it may not see, and a drink missing from Health is the smaller fault of the two.
+  - **Waiting for the owner:** 12, no-alcohol records that vanish after a time zone change; 18, a
+    name for the watch's type picker in VoiceOver; 21, what the Home Screen widget shows on a locked
+    phone. On 12: a marker is a local midnight, and that instant alone gives its date back in 439 of
+    443 time zones (the date in UTC 13 h 59 m on; wrong only for Kiritimati, Midway, Niue and Pago
+    Pago, which are right at home by today's rule). So the fix may need no schema version 4 and no
+    CloudKit step, and a new field would need the same rule for every marker already stored.
+  - **Not seen on hardware:** two devices on one iCloud account (6, 10); a phone's own midnight, and
+    the watch face's with a sitting across it (7); a store that cannot be opened before the first
+    unlock (3); VoiceOver itself and a real Arabic keypad (5, 17); a call arriving under a drag (13).
+  - **Run the integration suite on iOS 26.5 as well as the newest system**, since CI's runner is on
+    26: it is how the rollback was found. `simctl create` with the iOS 26.5 runtime takes seconds.
+  - **Tooling:**
+    - `DrinkStore` runs without HealthKit in a scratch package: the core's sources, the repository
+      and `DrinkStore.swift` over a stand-in service with its own delays. It tried 48,000 random
+      orderings of overlapping saves, edits, removals and backfills in two minutes.
+    - Real presses and drags with no grant to ask for: a scratch project holding one UI-test bundle,
+      `xcodebuild build-for-testing` once, then `test-without-building` with `TEST_RUNNER_` settings,
+      driving the installed app through `XCUIApplication(bundleIdentifier:)`. A gesture is taken
+      away by `UIApplication.shared.perform(NSSelectorFromString("suspend"))` under it.
+    - VoiceOver's actions with no taps: a scratch build that calls `_AXSSetAutomationEnabled(1)`
+      from libAccessibility and walks its own window's elements.
+    - A midnight a minute away for a widget: set `NSTimeZone.default` inside the provider's
+      `getTimeline`, from an App Group setting; in the bundle's `init` it is ignored.
+    - Health's permission without its sheet: with the simulator shut down, the `status` of object
+      type 251 in `data/Library/Health/healthdb.sqlite`'s `authorization` table (101 both allowed,
+      102 writing only, 104 neither).
+    - Six booted simulators and one runaway script reached the Mac's limit of 4,000 processes
+      ("fork: Resource temporarily unavailable"): shut down the ones not in use. The runaway was a
+      script that builds scratch repositories, run from a git hook, where `GIT_DIR` points every
+      commit at the outer one: `unset $(git rev-parse --local-env-vars)` first.
