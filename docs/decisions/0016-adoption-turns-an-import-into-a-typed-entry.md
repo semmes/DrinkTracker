@@ -119,6 +119,39 @@ its foreign id is found by a re-delivered sample and stays out of the backfill
 queue. The `deleteSample` outcome itself needs HealthKit, so it is tier 4 —
 adopt, edit, and count the samples in the Health app.
 
+## Amendment, 2026-12-22 — a sample the app may not see is still another app's
+
+The amendment above read ownership off a query: a sample found under the row's id was ours or
+`foreign`, and one not found was `retired`, "gone, or never there". With read access off, neither
+holds. Apple: "If they denied permission, attempts to read data from HealthKit return only samples
+that your app successfully saved to the HealthKit store." The other app's sample is there and does
+not show, so editing an adopted drink wrote ours beside it and overwrote the foreign id: this
+record's first wrinkle again, for anyone who lets Tallyist write to Health and not read it.
+
+**Decision: the app replaces only a sample Health has shown to be its own.**
+`HealthKitService.retireSample` asks Health to delete this app's sample for the entry and reads the
+answer from how many it deleted. Health deletes nothing else ("Your app can delete only those
+objects that it has previously saved to the HealthKit store"), so the answer is the same whatever
+the reader allows it to read. One is `retired`, and the save writes a replacement. None is
+`notOurs`, which stands for both of the cases the app cannot tell apart, another app's sample and
+none at all: the row keeps the id it had and nothing is written. `foreign` is gone, since nothing
+asked for the difference.
+
+**Undo no longer leans on "not there".** A removal that retired our sample gives Undo a drink that
+names none, so putting it back writes a fresh one; any other removal leaves the id as it was
+(`HealthSampleRetirement.sampleIDForUndo`).
+
+**The cost:** a drink whose own sample has gone from Health some other way, because the reader
+deleted it there or the phone was restored without its Health data, is not put back by an edit. It
+used to be. Health then goes without a drink the reader took out of it, where the alternative puts
+one in twice that they never see. No stored field was needed, so no schema step.
+
+**Verified** on a throwaway iPhone 17 Pro (iOS 27.2) with a second app standing in for the other
+one, writing allowed and reading denied. An adopted drink edited, removed and undone: 1.8's code
+left two samples in Health and a row naming its own; this leaves the other app's alone, and the row
+still names it. The app's own drinks were edited, removed and undone under the same access with one
+sample at each step. The decision is pinned at tier 1.
+
 ## How to reopen
 
 - Multi-count adoption (splitting "3 drinks" into three typed entries) needs
@@ -128,4 +161,9 @@ adopt, edit, and count the samples in the Health app.
   `SchemaVersions.swift` recipe.
 - The adopted-then-edited wrinkle above becomes worth fixing the moment a
   real user reports double counting in Health: give `DrinkStore.save` a way
-  to know a sample id is foreign and skip the retire half.
+  to know a sample id is foreign and skip the retire half. *(Done, by the
+  2026-09-02 and 2026-12-22 amendments.)*
+- If readers miss drinks in Health that they expect an edit to put back, the
+  change to weigh is a stored "ours" beside the sample id, which is a schema
+  step. Reading "not found" as "gone" again is not: it doubles drinks for
+  anyone who denies the read.

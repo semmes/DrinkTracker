@@ -131,8 +131,11 @@ item; ADR-0055's device check, on a TestFlight build, before 1.4 ships).
 **6. HealthKit is a mirror, never a dependency.**
 `HealthKitService` returns `nil` rather than throwing; `DrinkStore.backfillHealthKit`
 sweeps up anything the widget logged without a sample. And Health follows the log:
-`DrinkStore.save` writes the row before its sample, and a sample no row names is
-retracted (ADR-0004's third 2026-09-16 amendment).
+`DrinkStore.save` writes the row before its sample and never waits for Health to do it, and
+a sample whose drink the log does not hold is retracted (ADR-0004's third 2026-09-16
+amendment). Every sample carries its entry's id, so that Health keeps one for each drink
+even when two devices write it, which has been seen on one device and not yet on two (its
+second 2026-12-22 amendment). The app replaces only a sample that proved to be its own (ADR-0016).
 *Failure mode:* a denied permission that blocks a log turns a Health integration into
 a reason the app stopped working; and a sample written ahead of a store save that then
 fails is a drink in Health the log never held, which nothing in the app can see.
@@ -214,7 +217,9 @@ about *rows* has to live here rather than in the package. Covered:
   a zero yields to a day with entries while a positive clears a same-day
   marker (evidence beats assertion), one sweep's deletions are applied before
   its additions so a correction in the other app lands, and each mirror
-  follows its own sample's deletion and nothing else's.
+  follows its own sample's deletion and nothing else's. A sweep applied in steps
+  comes to what one sample at a time comes to, and two devices' imports of one
+  sample come down to one entry, the same on both (`HealthSweepTests`).
 - A store that fails, as distinct from one with nothing in it (`FailedReadTests`,
   `FailedWriteTests`): a real store file overwritten under its open container, so a
   read throws, or overwritten from inside a save, so the reads answer and only the

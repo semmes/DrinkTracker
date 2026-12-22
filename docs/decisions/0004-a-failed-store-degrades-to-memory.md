@@ -610,6 +610,107 @@ either way, so it is CI, on iOS 26, that holds this. It was found by running the
 **What it does not reach:** a screen's own query, if the first thing the store answers once it is
 back is that query. It can draw the ghost until its next read.
 
+## Amendment, 2026-12-22 (later) — one Health sample for each drink, whoever writes it
+
+Two devices on one account could each mirror the same drink. One logged on the watch reaches
+the iPhone and the iPad with no sample; each app backfills it on its next foreground; and each
+wrote a sample of its own, because the row that would have told it otherwise was still on its
+way through iCloud. Health then held the drink twice, and nothing in Tallyist could see it.
+
+**Every sample now carries its entry's id as Health's sync identifier, and the time it was
+written as its version.** Apple's documentation: "If the new object has a greater sync version,
+the system replaces the old object with the new one." Its 2020 talk on synchronizing Health data
+says the identifier lets HealthKit "recognize a sample anywhere in the health ecosystem across
+any of the user's devices", and that a version that has not increased is ignored. The version is
+a time so that an edit always raises it with nothing new to store.
+
+**What HealthKit does with the pair**, asked of it directly on an iOS 27.2 simulator:
+
+| Saved after a sample at version 2000 | What Health then holds |
+|---|---|
+| 3000, or any higher version | The new one alone; the old one can no longer be found under its own id |
+| 1500 | Still the old one. **The save reports success all the same** |
+| 2000 again | The new one, where the talk says it is ignored, so nothing here relies on it |
+| 1999, once the old one has been deleted | The new one: a deleted version is not held against it |
+
+So the sample id on a row can name a sample Health does not hold, and every lookup goes by the
+entry's identifier as well as by that id. Three things follow in `DrinkStore`:
+
+- An edit or a removal retires whatever stands for the entry (`HealthKitService.retireSample`),
+  whether or not the row names a sample.
+- A sample can find its row naming another by the time Health answers, one that iCloud has brought
+  from another device. If Health has that device's sample as well, the two share no identifier, so
+  the other was written by 1.8 or earlier, and ours is taken back. If not, ours stays: it has
+  replaced the other, or the other has yet to arrive.
+- An edit whose sample id could not be saved leaves its sample in Health, where the next edit or
+  removal finds it. The third 2026-09-16 amendment had Health lack that drink until its next
+  edit. A new drink's sample still goes, since its row names none and backfill writes another.
+
+This is not the reopen path the third 2026-09-16 amendment named for a drink doubled beside a
+second iPhone, which was to write the row already naming its sample. That closes the window on
+one device. This is for a second writer, once both run 1.9.
+
+**What the app does in Health for one drink, it finishes before it starts on the next.** An edit
+deletes the old sample, writes a new one and records its id, and other work can run at each step.
+Two edits of one drink that overlapped undid each other: the first had deleted the old sample, so
+the second found none of ours and wrote none (ADR-0016's amendment of this date), and the first
+then took its own back, because the log had moved on. Health was left without the drink, and no
+later edit put it back, as in 1.8 one would have. With HealthKit itself, on the simulator, 6 of 30
+pairs of edits a few milliseconds apart ended so. A drink logged while the backfill ran could also
+leave its row naming the sample Health had just replaced, which 1.8 on another device takes for one
+that is gone, and writes another.
+
+So a save, a removal and each backfilled drink take turns (`Turns`, `HealthKitService.turns`). The
+log does not wait for them: each is in the store before Health is asked anything. At its turn each
+goes by what the row says then, and leaves a drink that has been edited again or removed to the
+turn that change has asked for. Samples Health has deleted are remembered while the app runs,
+because an edit written to the log meanwhile still names the old one, and deleting it again finds
+nothing.
+
+**Costs.**
+
+- A sample written by 1.8 or earlier has no identifier. It is still found by the id its row
+  names, and the first edit replaces it with one that has. Two that an earlier version already
+  left for one drink stay two.
+- Neither Apple page names iCloud, and two devices sharing Health were not available to test. If
+  Health did not match identifiers across devices, two samples would stand, as before.
+- A device still on 1.8 writes no identifier. It and this one can each mirror a drink and leave
+  two, as two devices always could.
+- If the app dies between retiring an edit's old sample and writing its new one, Health lacks
+  that drink from then on: the next edit finds no sample of ours and writes none (ADR-0016's
+  amendment of this date). Before, the next edit wrote one.
+- A call Health never answered would hold up every later one until the app is started again. The
+  backfill then mirrors the new drinks; an edit that was waiting leaves Health with the drink as it
+  was. No drink waits to reach the log, though ＋ and − on one screen wait for one another, as they
+  did.
+
+**One sweep at a time, whatever becomes of the views.** The recovery above rebuilds every screen,
+and for a moment there were two Todays, each with its own chain of foreground sweeps, so both
+backfilled the drinks just carried in. The identifiers made that harmless, which is how it was
+noticed: the rows named the samples Health had replaced. The chain now belongs to
+`HealthKitService`, of which there is one.
+
+**Verified** on a throwaway iPhone 17 Pro (iOS 27.2) with the app's own code against HealthKit,
+Health's permission answered in the simulator's database. One sample stood at each step of: a
+drink saved, edited, removed and undone; one written by 1.8, edited and removed; and a drink that
+another device had already mirrored, with its clock behind this one's and ahead of it. The launch
+on memory was run with Health allowed, on this code and on 1.8's. On memory 1.8 left two samples
+no log holds and passed over a drink another app had recorded, for good. This code wrote none,
+and once the store was back it mirrored both drinks and took the other app's in.
+
+The turns were tried two ways. `DrinkStore` over a stand-in Health that keeps to the table above:
+every pair and every triple of a save, an edit, a removal, a removal and its Undo, and the backfill
+of one drink, 480 combinations and 48,000 random orderings, ended with one sample saying what the
+log says and the row naming it. Before the turns, 160 of the combinations could end otherwise. And
+on HealthKit itself, on that simulator: 120 overlaps of four kinds, none wrong, where before 6 of
+the 30 double edits lost the drink and 15 of the 60 with the backfill left the row naming a
+replaced sample. A 1.8 device's sample id arriving while ours was on its way left one sample, where
+it had left two.
+
+`Turns` is tier 1. The metadata, the lookup and the turns are held by source scans
+(`HealthMirrorSourceTests`), since no test compiles the service or `DrinkStore`. **Not verified:**
+two real devices, and a phone.
+
 ## How to reopen
 
 If Tier 4 testing shows the no-CloudKit rung corrupts or silently drops writes on a

@@ -31,6 +31,12 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 4 | In a zone whose clocks change at midnight, the day of the change no longer takes in the first hour of the next, so its − cannot remove the next day's drink | `DayBounds` in the core package, with its tests |
 | 9 | The exported CSV and both export files' names carry Gregorian dates on a device set to the Buddhist or Japanese calendar | ADR-0015's 2026-12-21 amendment |
 | 14 | A no-alcohol record on a day that also has drinks is left out of the export, and the watch no longer draws it under a count | The same; `WatchCounterSourceTests` |
+| 6 | A drink that two devices both took in from Health counts once. Whichever device notices first removes the copy, and both keep the same one | ADR-0014's 2026-12-22 amendment |
+| 10 | Two devices that both save a drink to Health leave one sample there, once both run 1.9. Edits that follow each other closely no longer lose the drink from Health | ADR-0004's second 2026-12-22 amendment |
+| 11 | With Tallyist not allowed to read Health, editing, removing or undoing a drink that came from another app no longer adds a second one to Health | ADR-0016's 2026-12-22 amendment |
+| 19 | Taking in years of another app's drinks no longer freezes Today | ADR-0014's 2026-12-22 amendment |
+
+Items 6 and 10 are for two devices on one iCloud account, and have not been tried on two.
 
 Found on the way, and fixed with them:
 
