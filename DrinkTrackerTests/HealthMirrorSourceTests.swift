@@ -339,13 +339,10 @@ struct HealthMirrorSourceTests {
   @Test("What nobody asked for is written only after iCloud has gone first")
   func iCloudGoesFirst() throws {
     let code = try SourceScan.code(store)
-    func follows(_ last: String, _ first: String, in text: some StringProtocol) throws -> Bool {
-      let one = try #require(text.range(of: first), "\(first) is not there")
-      let other = try #require(text.range(of: last), "\(last) is not there")
-      return one.upperBound <= other.lowerBound
-    }
     let backfill = try SourceScan.block("func backfillHealthKit()", in: code)
     #expect(try follows("for id in repository.awaitingHealthKitSync()", "await iCloudHasGoneFirst() else { return }", in: backfill))
+    let each = try SourceScan.block("for id in repository.awaitingHealthKitSync()", in: backfill)
+    #expect(try follows("await health.turns.take", "guard await iCloudHasGoneFirst() else { return }", in: each))
 
     // Whatever else a foreground writes, it stops short of the first time.
     let settle = try SourceScan.block("func settle(_ entryID:", in: code)
@@ -368,7 +365,7 @@ struct HealthMirrorSourceTests {
     #expect(try follows(asks, "if let missing = try await look(at: delta, afterICloud: false) { return missing }", in: follow))
     #expect(try follows("return try await look(at: now, afterICloud: true) ?? []", asks, in: follow))
     // What the reader asks for by a tap waits for nothing.
-    #expect(calls("await iCloudHasGoneFirst()", in: code) == 3)
+    #expect(calls("await iCloudHasGoneFirst()", in: code) == 4)
     #expect(calls("iCloud.goesFirst", in: code) == 1)
   }
 
@@ -385,23 +382,33 @@ struct HealthMirrorSourceTests {
     let first = try SourceScan.block("func goesFirst(unless isOvertaken: @MainActor () -> Bool) async -> Bool", in: arrival)
     #expect(first.contains("guard ![\"noAccount\", \"restricted\"].contains(Diagnostics.cloudKitStatusCode) else { return true }"))
     let wait = try SourceScan.block("while !wait.isOver(at: .now)", in: first)
-    #expect(wait.contains("if isOvertaken() { return false }"))
-    #expect(wait.contains("if .now - before > .seconds(5) { return false }"))
+    #expect(wait.contains("if wait.isCutShort || isOvertaken() { return false }"))
+    let gap = try SourceScan.block("if .now - before > .seconds(5)", in: wait)
+    #expect(try follows("return false", "wait.comeToFront(at: .now)", in: gap))
     #expect(try SourceScan.code(store).contains("await iCloud.goesFirst { health.sweeps.isAnotherWaiting }"))
 
-    // It goes on where the app is left, on the time iOS gives, which is given back.
+    // It goes on where the app is left, on the time iOS gives, which is given back. When
+    // that is up, a sweep that goes on later writes nothing.
     let sweep = try SourceScan.block("func runForegroundSweep()", in: try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift"))
-    let held = try #require(sweep.range(of: "let time = BackgroundTime(for:"))
+    let held = try #require(sweep.range(of: "let time = BackgroundTime(for: \"Health sweep\") { CloudArrival.shared.timeIsUp() }"))
+    #expect(try SourceScan.block("func timeIsUp()", in: arrival).contains("wait.cutShort()"))
     let work = try #require(sweep.range(of: "await health.sweeps.take {"))
     let done = try #require(sweep.range(of: "time.end()"))
     #expect(held.lowerBound < work.lowerBound && work.lowerBound < done.lowerBound)
     let time = try SourceScan.code("DrinkTracker/Persistence/BackgroundTime.swift")
-    #expect(time.contains("beginBackgroundTask(withName: name) { [weak self] in self?.end() }"))
+    let isUp = try SourceScan.block("beginBackgroundTask(withName: name)", in: time)
+    #expect(try follows("self?.end()", "whenUp()", in: isUp))
     #expect(time.contains("UIApplication.shared.endBackgroundTask(id)"))
   }
 
   private func calls(_ call: String, in text: some StringProtocol) -> Int {
     text.components(separatedBy: call).count - 1
+  }
+
+  private func follows(_ last: String, _ first: String, in text: some StringProtocol) throws -> Bool {
+    let one = try #require(text.range(of: first), "\(first) is not there")
+    let other = try #require(text.range(of: last), "\(last) is not there")
+    return one.upperBound <= other.lowerBound
   }
 
   /// On iOS 27 a reader can let the app read only from a day on. Health then tells it

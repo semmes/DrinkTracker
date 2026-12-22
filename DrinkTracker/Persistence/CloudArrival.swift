@@ -34,19 +34,29 @@ final class CloudArrival {
     ]
   }
 
+  /// To be called when iOS is about to suspend the app, wherever its sweep is
+  /// (`BackgroundTime`). What goes on from there writes nothing until the app is in front
+  /// again, and then the sweep that comes with that does the rest.
+  func timeIsUp() {
+    wait.cutShort()
+  }
+
   /// True once iCloud has brought what it had, or the wait is over. At once where it is
   /// known that there is no iCloud account to hear from.
   ///
   /// False when what was to follow is left to a later sweep: one that has been asked for
-  /// (`isOvertaken`), or the one that comes with the app, which was suspended in the
-  /// middle of this. Hours may have gone by, and iCloud has not been heard since.
+  /// (`isOvertaken`), or the next one, where iOS suspended the app in the middle of this.
   func goesFirst(unless isOvertaken: @MainActor () -> Bool) async -> Bool {
     guard !["noAccount", "restricted"].contains(Diagnostics.cloudKitStatusCode) else { return true }
     while !wait.isOver(at: .now) {
-      if isOvertaken() { return false }
+      if wait.isCutShort || isOvertaken() { return false }
       let before = ContinuousClock.now
       do { try await Task.sleep(for: .milliseconds(100)) } catch { return false }
-      if .now - before > .seconds(5) { return false }
+      // Stopped without a word of it. Whoever asks next waits from now.
+      if .now - before > .seconds(5) {
+        wait.comeToFront(at: .now)
+        return false
+      }
     }
     return true
   }

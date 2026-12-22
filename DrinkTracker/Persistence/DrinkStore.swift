@@ -312,9 +312,9 @@ struct DrinkStore {
 
   /// What the app does about Health each time it comes to the front, in this order.
   ///
-  /// First what Health has to tell. A drink deleted there, or logged in another app, is
-  /// then right in the log within moments, whatever else there is to do. What the log
-  /// has for Health is held back for iCloud, and that can take a while.
+  /// First what Health has to tell. A drink deleted there, or logged in another app, then
+  /// does not stand behind what the log has for Health, which is held back for iCloud and
+  /// can take a while.
   func sweep() async {
     await syncFromHealth()
     await settleWithHealth()
@@ -403,6 +403,9 @@ struct DrinkStore {
       if stamped > 0 { WidgetReloads.reload(because: "Health samples recorded") }
     }
     for id in repository.awaitingHealthKitSync().map(\.entryID) {
+      // Asked again for each: there can be hundreds, and iOS can suspend the app in the
+      // middle of them.
+      guard await iCloudHasGoneFirst() else { return }
       // A turn for each, so a drink logged meanwhile waits for one of them and
       // not for all.
       let mirrored = await health.turns.take { () -> Mirroring in

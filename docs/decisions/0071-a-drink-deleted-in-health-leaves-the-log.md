@@ -58,16 +58,20 @@ still owed, and the name of another sample. It waits fifteen seconds at most, an
 there is known to be no iCloud account. A tap never waits. Nor does a drink on its way out of the
 log, which is a removal wherever it is written.
 
-When Core Data asks iCloud is the system's to decide. It does at launch, and when a push says that
-there is something. A push can be lost, and then it asks by itself, ten seconds after the app began
-to come to the front. That is what the fifteen are for. Leaving the app does not end the wait, since
-iCloud has said no more by then: the app asks iOS for the time to finish, about half a minute
-(`BackgroundTime`). If iOS suspends it all the same, or it comes back to the front before the wait
-is over, what was to be written is left to the next sweep.
+When Core Data asks iCloud is the system's to decide. It does at launch, when a push says that there
+is something, and by itself one second after the app comes to the front. So a few seconds do as a
+rule, and the fifteen are for a slow connection.
+
+Leaving the app does not end the wait, since iCloud has said no more by then: the app asks iOS for
+the time to finish, about half a minute (`BackgroundTime`). Once that is up and iOS is about to
+suspend it, nothing is written until the app is in front again. A sweep that was under way goes on
+when the app next runs. That can be hours later, before the app is told that it is in front, or with
+only a push to run it, and those hours were no wait for iCloud. What it leaves, the next sweep does.
+So it does where the app comes back to the front before the wait is over.
 
 **Each foreground hears first what Health has to tell**, and then gives Health what the log has for
 it (`DrinkStore.sweep`). So a drink deleted there, or logged in another app, does not stand behind
-one that waits for iCloud.
+one from the watch that waits for its sample.
 
 **On iOS 27 the reader can let Tallyist read only from a day on** (Limited Access). Health then
 reports that another app's older record went, and not that it was written again. So a drink from
@@ -108,7 +112,8 @@ each deleted.
 - PRD invariant 6 holds. Logging waits for nothing in Health, and the log is still written first.
 - The drink goes about two seconds after the app opens or comes back. Where the same look also has
   something to write, the name of another device's sample for one of the drinks or a change that
-  Health had not taken, it waits for iCloud with that. There is no Undo: it was not deleted here.
+  Health had not taken, it waits for iCloud with that, and so does what other apps logged since the
+  last look. There is no Undo: it was not deleted here.
 - A drink from the watch or a widget reaches Health up to fifteen seconds after the app is opened,
   where before it did so at once. As a rule an import ends sooner. The app may be left meanwhile.
 - **Not followed**, and in each case the log has a drink that Health does not:
@@ -123,6 +128,8 @@ each deleted.
     the other's. The row can name the one that this Health never held;
   - an edit's sample, deleted on another device before iCloud brought it the edit. The drink goes
     when the device it was edited on is opened;
+  - a sample deleted within the milliseconds between Health's taking it and the log's noting it,
+    where Tallyist looked at Health just then;
   - what Health has forgotten. It keeps these reports only for a time (Apple: "Deleted objects are
     temporary; the system may remove them from the HealthKit store at any time to free up space.").
 - **A drink can go that should not have**, where:
@@ -163,7 +170,8 @@ each deleted.
   - **One device,** 24,000 random runs, among them drinks from 1.8, the app stopped partway, Health
     refusing one call in six, and access turned off and on. In half of them the wait lasted, and
     taps, deletions and further sweeps landed in it. No drink was lost, and Health and the log
-    agreed at the end of each, but for what was first looked at with access off.
+    agreed at the end of each, but for what was first looked at with access off, and for one drink
+    whose sample was deleted in the instant between Health's taking it and the log's noting it.
   - **Two devices on 1.9 that take turns,** with iCloud reaching the one that is opened before its
     wait is over: 12,000 runs with drinks waiting for their sample on both, Health slower than
     iCloud, or Health refusing an edit in four. None lost a drink or an edit, and Health agreed with
@@ -172,18 +180,23 @@ each deleted.
     waiting on the device that was opened, nothing went wrong however late iCloud was.
   - **Two that act at the same moment,** 12,000 runs of four drinks: two drinks were lost, each
     removed and put back on one device while the other edited it. Two edits of one drink at the same
-    moment can leave Health with one and the log with the other, as before this change: about 1,320
-    drinks of 24,000 with iCloud late, and about 340 with it in time. In 24 the two logs themselves
+    moment can leave Health with one and the log with the other, as before this change: about 1,330
+    drinks of 24,000 with iCloud late, and about 340 with it in time. In 22 the two logs themselves
     did not agree at the end.
   - **With a device on 1.8,** a drink stood twice in Health in 250 of 4,000 runs (ADR-0004's costs).
-- More than eighty set orders of events, many of them found by independent reviews of the first
-  three versions. The first had not recognised a clearing once Tallyist had written anything since,
-  undid an edit when the other device was opened before iCloud reached it, and lost a drink whose
-  Undo reached the other device halfway. The second still let a device that was only opened take
-  back the edit of a drink waiting for its sample there. The third stopped waiting for iCloud when
-  the app was left, when an import failed, and before Core Data asks by itself; it took a sample
-  that came while it waited for an old one; and it lost the note of the second of two quick edits.
-  Taking out each part of the decision in turn made one of the runs or orders end wrong.
+  - **A device that is opened, left, suspended anywhere and run by a push,** with the app's own wait
+    on a clock that skips the hours: 800 random runs of up to four visits each, while another edits,
+    removes and mirrors. With iCloud answering within fourteen seconds of the app coming to the
+    front, none lost a drink or an edit, and nothing was left undone after a longer visit.
+- More than ninety set orders of events, many of them found by independent reviews of the first four
+  versions. The first had not recognised a clearing once Tallyist had written anything since, undid
+  an edit when the other device was opened before iCloud reached it, and lost a drink whose Undo
+  reached the other device halfway. The second still let a device that was only opened take back the
+  edit of a drink waiting for its sample there. The third stopped waiting for iCloud when the app
+  was left, and when an import failed; it took a sample that came while it waited for an old one;
+  and it lost the note of the second of two quick edits. The fourth took the time that the app was
+  suspended for a wait. Taking out each part of the decision in turn made one of the runs or orders
+  end wrong, or end later.
 - HealthKit itself, on iOS 26.5 and 27.2 simulators: drinks saved, edited, removed and undone
   stayed; deleted ones left, those from 1.8 included; one edited between the two looks stayed. So
   did what another device would have sent, written here under the app's own name: a second sample
@@ -206,7 +219,9 @@ each deleted.
   front, whether the app was kept there or left after two or three. Had the app not asked iOS for
   the time, it was suspended first, and wrote when it was next opened. Its process stopped for
   twenty seconds in the middle of the wait, as iOS stops one it suspends, it wrote nothing until it
-  was next opened, and then waited again. One drink logged in the app meanwhile got its sample at
+  was next opened, and then waited again. The same went for one left for longer than iOS gives, with
+  the wait made forty seconds for that: iOS said so after 28 seconds on 26.5 and 30 on 27.2, and
+  nothing was written after. One drink logged in the app meanwhile got its sample at
   once. Another, deleted in Health while the app was away and still waiting, left the log about
   three seconds after the app came back. A row that another context, or another connection to the
   store, had just changed was read as it then was, so what is written after the wait is written over
@@ -216,10 +231,9 @@ each deleted.
 - **Not verified:** two real devices on one iCloud account, and a phone. How iCloud settles a row
   that two devices changed, and in what pieces and order Health brings another device's changes,
   were assumed: the later row stands whole, a removal over any change, and Health's in the order
-  made. When Core Data asks iCloud after the app comes to the front was read in iOS 26.5's and
-  27.2's own code, running without an account: any of five notifications starts its ten seconds, the
-  first of them that the app will enter the foreground. Apple's TN3163 and TN3164 name the launch
-  and the push.
+  made. That Core Data acts one second after the app comes to the front was timed in iOS 26.5's and
+  27.2's own, and that what it does then is to ask iCloud was read there, since the simulators had
+  no account. Apple's TN3163 and TN3164 name the launch and the push.
 
 ## How to reopen
 

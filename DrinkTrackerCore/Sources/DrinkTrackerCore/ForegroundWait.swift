@@ -10,16 +10,19 @@ import Foundation
 ///
 /// Leaving the app does not end it. One left after a second has heard no more from
 /// iCloud than one still in front, and finishes on the time iOS gives it
-/// (`BackgroundTime`).
+/// (`BackgroundTime`). When that is up, it is over only for the next time in front
+/// (`cutShort()`).
 public struct ForegroundWait: Equatable, Sendable {
-  /// No longer than this. Core Data imports when the app is launched, and when a push
-  /// has said that there is something: a second or two. A push can be lost, and then it
-  /// asks by itself, ten seconds after the app began to come to the front (read in iOS
-  /// 26.5's and 27.2's own Core Data).
+  /// No longer than this, which is for a slow connection. Core Data imports when the app
+  /// is launched, when a push has said that there is something, and by itself one second
+  /// after the app comes to the front (timed on iOS 26.5 and 27.2). So as a rule it is
+  /// over within a few.
   public static let limit: Duration = .seconds(15)
 
   private var cameToFront: ContinuousClock.Instant
   private var lastImport: ContinuousClock.Instant?
+  /// iOS was about to suspend the app, which has not come to the front since.
+  public private(set) var isCutShort = false
 
   public init(launchedAt moment: ContinuousClock.Instant) {
     cameToFront = moment
@@ -28,6 +31,14 @@ public struct ForegroundWait: Equatable, Sendable {
   /// What iCloud brought before then can be hours old.
   public mutating func comeToFront(at moment: ContinuousClock.Instant) {
     cameToFront = moment
+    isCutShort = false
+  }
+
+  /// iOS is about to suspend the app. What was under way goes on when the app next runs,
+  /// which can be hours later, and before it is told that it is in front, or with it
+  /// still away and only a push to run it. The hours were no wait for iCloud.
+  public mutating func cutShort() {
+    isCutShort = true
   }
 
   /// An import has ended, and what iCloud had is in the log. One that failed brought
@@ -37,6 +48,7 @@ public struct ForegroundWait: Equatable, Sendable {
   }
 
   public func isOver(at now: ContinuousClock.Instant) -> Bool {
+    if isCutShort { return false }
     if let lastImport, lastImport >= cameToFront { return true }
     return now - cameToFront >= Self.limit
   }

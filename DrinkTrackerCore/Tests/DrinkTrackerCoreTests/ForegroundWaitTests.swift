@@ -17,13 +17,6 @@ struct ForegroundWaitTests {
     #expect(wait.isOver(at: moment(1.1)))
   }
 
-  /// Where a push was lost, Core Data asks by itself ten seconds after the app began to
-  /// come to the front, and the answer takes a second or two.
-  @Test("It is long enough for Core Data to ask by itself")
-  func coreDataAsks() {
-    #expect(ForegroundWait.limit >= .seconds(10 + 3))
-  }
-
   /// What came while the app was away can be hours old.
   @Test("An import counts for the time in front that it ended in, or after")
   func eachTimeInFront() {
@@ -34,5 +27,26 @@ struct ForegroundWaitTests {
     #expect(!wait.isOver(at: moment(9001)))
     wait.hearFromICloud(at: moment(9002))
     #expect(wait.isOver(at: moment(9002)))
+  }
+
+  /// A sweep that iOS suspended goes on when the app next runs. By then its fifteen
+  /// seconds had long gone by, and it took back an edit made on another device meanwhile.
+  @Test("Once iOS suspends the app, neither time nor iCloud ends it until the app is in front again")
+  func suspended() {
+    for heard in [false, true] {
+      var wait = ForegroundWait(launchedAt: launch)
+      if heard { wait.hearFromICloud(at: moment(2)) }
+      wait.cutShort()
+      #expect(wait.isCutShort)
+      #expect(!wait.isOver(at: moment(30)))
+      #expect(!wait.isOver(at: moment(9000)))
+      // A push runs the app while it is away. It can be suspended again at any moment.
+      wait.hearFromICloud(at: moment(9001))
+      #expect(!wait.isOver(at: moment(9002)))
+      wait.comeToFront(at: moment(20_000))
+      #expect(!wait.isCutShort)
+      #expect(!wait.isOver(at: moment(20_001)))
+      #expect(wait.isOver(at: moment(20_015)))
+    }
   }
 }

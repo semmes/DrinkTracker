@@ -6,8 +6,13 @@ import UIKit
 final class BackgroundTime {
   private var id = UIBackgroundTaskIdentifier.invalid
 
-  init(for name: String) {
-    id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
+  /// - Parameter whenUp: called when the time is up before the work is done, and iOS is
+  ///   about to suspend the app.
+  init(for name: String, whenUp: @escaping @MainActor () -> Void) {
+    id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+      whenUp()
+      self?.end()
+    }
   }
 
   /// To be called when it is done. iOS ends an app that holds on for longer than it was

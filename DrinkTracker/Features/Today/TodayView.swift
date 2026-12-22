@@ -320,7 +320,7 @@ struct TodayView: View {
     let health = health
     // The app may be left while a sweep waits for iCloud (`CloudArrival`), and what it
     // waits to do is then done before iOS suspends the app.
-    let time = BackgroundTime(for: "Health sweep")
+    let time = BackgroundTime(for: "Health sweep") { CloudArrival.shared.timeIsUp() }
     Task { @MainActor in
       await health.sweeps.take {
         // Refresh first: the guards below read the authorization state, and
