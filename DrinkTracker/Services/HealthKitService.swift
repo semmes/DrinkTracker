@@ -23,6 +23,20 @@ final class HealthKitService {
 
   private let store = HKHealthStore()
 
+  /// The tail of the foreground sweeps, each of which awaits the one before
+  /// (`TodayView.runForegroundSweep`). Here because there is one service for the
+  /// life of the process, whatever becomes of the views.
+  @ObservationIgnored var foregroundSweep: Task<Void, Never>?
+
+  /// What a save, a removal and a backfilled drink each do here, one at a time
+  /// and in the order asked (`DrinkStore`). One queue for the process, as above.
+  let turns = Turns()
+
+  /// Samples of this app's that Health has deleted since the app started. An
+  /// edit or a removal written to the log while the sample its row names was
+  /// being replaced still names that one when its own turn comes.
+  @ObservationIgnored private var retired: Set<UUID> = []
+
   private var beverageType: HKQuantityType {
     HKQuantityType(.numberOfAlcoholicBeverages)
   }
@@ -86,6 +100,22 @@ final class HealthKitService {
 
   /// Writes one beverage sample. Returns the sample's UUID so an edit can
   /// retract it later, or `nil` if Health is unavailable or not authorized.
+  ///
+  /// **The sample carries its entry's id, as a sync identifier, and the time it
+  /// was written, as its version.** Health keeps one sample for an identifier:
+  /// a save with a higher version replaces the one it holds, and a lower one is
+  /// ignored. That is for two devices that each backfill a drink before iCloud
+  /// has brought either the other's row, which left two samples. Apple says the
+  /// identifier holds across a person's devices; here it was seen on one, and a
+  /// device still on 1.8 writes none. The version is the time, so an edit's is
+  /// always higher than the save's it replaces, with nothing stored to count
+  /// from.
+  ///
+  /// Two things follow for whoever keeps the returned id (both seen on iOS
+  /// 27.2, ADR-0004's second 2026-12-22 amendment). A save that is ignored still
+  /// reports success, and a replaced sample can no longer be found under its
+  /// own id. So the id a row names may be a sample Health no longer holds, and
+  /// `retireSample` looks for the entry's identifier as well.
   func save(_ drink: LoggedDrink) async -> UUID? {
     guard authorization == .authorized else { return nil }
 
@@ -109,7 +139,9 @@ final class HealthKitService {
       end: drink.loggedAt,
       metadata: [
         HKMetadataKeyWasUserEntered: true,
-        Self.gramsOfAlcoholKey: grams
+        Self.gramsOfAlcoholKey: grams,
+        HKMetadataKeySyncIdentifier: drink.id.uuidString,
+        HKMetadataKeySyncVersion: Int((Date().timeIntervalSince1970 * 1000).rounded())
       ]
     )
 
@@ -129,33 +161,62 @@ final class HealthKitService {
   /// the only thing that produces one.
   typealias RetireOutcome = HealthSampleRetirement.Outcome
 
-  /// Removes a previously written sample, used when an entry is edited or
-  /// deleted, and says whether it did.
+  /// Removes this app's sample for an entry, used when the entry is edited or
+  /// deleted, and says whether there was one.
   ///
-  /// The answer is what lets `DrinkStore.save` keep an adopted entry's foreign
+  /// Found by the sample id its row names, or by the entry's own identifier,
+  /// which every sample has carried since 1.9: the row's id may be of a sample
+  /// Health has since replaced (`save`).
+  ///
+  /// **Health deletes only what this app wrote, and says how many it deleted, so
+  /// the answer needs no look at anyone else's sample.** It used to be read off
+  /// a query. With read access off, a query leaves other apps' samples out and
+  /// does not say so, and "nothing found" was taken for "gone": editing an
+  /// adopted drink then wrote a second sample beside the other app's.
+  ///
+  /// The answer is what lets `DrinkStore` keep an adopted entry's foreign
   /// sample id instead of overwriting it with a fresh Tallyist sample's — the
   /// overwrite doubled the drink in Health and let a re-delivered sample
   /// insert a duplicate row.
-  @discardableResult
-  func deleteSample(id: UUID) async -> RetireOutcome {
+  func retireSample(_ sampleID: UUID?, for entryID: UUID) async -> RetireOutcome {
     guard authorization == .authorized else { return .kept }
-    let predicate = HKQuery.predicateForObject(with: id)
-    let descriptor = HKSampleQueryDescriptor(
-      predicates: [.quantitySample(type: beverageType, predicate: predicate)],
-      sortDescriptors: []
-    )
-    guard let samples = try? await descriptor.result(for: store) else { return .kept }
-    guard !samples.isEmpty else { return .retired }
-    let ownBundleID = Bundle.main.bundleIdentifier ?? ""
-    guard samples.allSatisfy({ $0.sourceRevision.source.bundleIdentifier == ownBundleID }) else {
-      return .foreign
-    }
+    var predicates = [HKQuery.predicateForObjects(
+      withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [entryID.uuidString]
+    )]
+    if let sampleID { predicates.append(HKQuery.predicateForObject(with: sampleID)) }
     do {
-      try await store.delete(samples)
-      return .retired
+      let deleted = try await store.deleteObjects(
+        of: beverageType, predicate: NSCompoundPredicate(orPredicateWithSubpredicates: predicates)
+      )
+      guard let sampleID else { return deleted > 0 ? .retired : .notOurs }
+      if deleted > 0 { retired.insert(sampleID) }
+      // Deleted a turn ago, it was ours no less.
+      return retired.contains(sampleID) ? .retired : .notOurs
     } catch {
       return .kept
     }
+  }
+
+  /// Takes back one sample the app has just written, for a drink the log turned
+  /// out not to hold.
+  ///
+  /// By the sample's own id alone, never the entry's: an edit that landed
+  /// meanwhile has a sample of its own under the entry's identifier, and that
+  /// one stays.
+  func retract(_ sampleID: UUID) async {
+    _ = try? await store.deleteObjects(of: beverageType, predicate: HKQuery.predicateForObject(with: sampleID))
+  }
+
+  /// Whether Health holds this sample of the app's. It can always read what it
+  /// wrote itself, whatever it may read of other apps'.
+  func holds(_ sampleID: UUID) async -> Bool {
+    let query = HKSampleQueryDescriptor(
+      predicates: [.quantitySample(type: beverageType, predicate: HKQuery.predicateForObject(with: sampleID))],
+      sortDescriptors: [],
+      limit: 1
+    )
+    guard let found = try? await query.result(for: store) else { return false }
+    return !found.isEmpty
   }
 
   // "DrinkTrackerStandardDrinks" existed as a second key but never shipped a

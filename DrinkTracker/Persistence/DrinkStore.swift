@@ -16,6 +16,10 @@ import SwiftData
 /// nothing in the app can see it, and Health's count is simply wrong for good.
 /// The save used to write Health first and then swallow a store save that
 /// failed, which is how the second state was reached.
+///
+/// **What follows in Health happens one drink at a time** (`HealthKitService.turns`,
+/// ADR-0004's second 2026-12-22 amendment). The log never waits for it: a tap is
+/// in the store before Health is asked anything, whatever else Health is busy with.
 @MainActor
 struct DrinkStore {
   let repository: DrinkRepository
@@ -36,18 +40,9 @@ struct DrinkStore {
   func save(_ drink: LoggedDrink) async throws -> LoggedDrink {
     var drink = drink
 
-    // Retire the old sample before writing the replacement, so an edit never
-    // leaves two beverages behind in Health.
-    //
-    // Unless the old sample is not ours to retire. An adopted import
-    // (ADR-0016) keeps the other app's sample id as its dedup key and its
-    // backfill guard; overwriting that id let a re-delivered sample insert a
-    // duplicate row, and writing our own sample doubled the drink in Health.
-    // The same holds while Health is not authorized: the old sample is still
-    // there, so the row keeps pointing at it rather than entering the
-    // backfill queue and being mirrored a second time when access returns.
-    // Either way nothing new is written, and the next authorized edit of a
-    // Tallyist-owned row retires its sample as before.
+    // The log first. Until Health answers, the row keeps pointing at the
+    // sample it already mirrors — none, for a new drink, which is the state a
+    // widget-logged drink waits in for backfill.
     //
     // Which sample that is comes from the stored row — or, when the row is
     // already gone, from the value itself. Remove → Undo re-saves the deleted
@@ -59,21 +54,18 @@ struct DrinkStore {
     // from the store can supply one here.
     //
     // A throwing read: an entry that could not be read is not a new drink.
-    let retirement: HealthSampleRetirement
+    let isNew: Bool
     do {
-      retirement = HealthSampleRetirement(
-        existingSampleID: try repository.entryOrThrow(with: drink.id)?.healthKitSampleID,
+      let stored = try repository.entryOrThrow(with: drink.id)
+      drink.healthKitSampleID = HealthSampleRetirement(
+        existingSampleID: stored?.healthKitSampleID,
         incomingSampleID: drink.healthKitSampleID
-      )
+      ).sampleToRetire
+      isNew = stored == nil && drink.healthKitSampleID == nil
     } catch {
       Diagnostics.appendTimeline("app save not written — entry unreadable: \(error)")
       throw error
     }
-
-    // The log first. Until Health answers, the row keeps pointing at the
-    // sample it already mirrors — none, for a new drink, which is the state a
-    // widget-logged drink waits in for backfill.
-    drink.healthKitSampleID = retirement.sampleToRetire
     do {
       try repository.saveOrThrow(drink)
     } catch {
@@ -89,50 +81,103 @@ struct DrinkStore {
     // carried into it unsampled, and backfill mirrors it.
     guard !repository.isInMemory else { return drink }
 
-    // Then Health.
-    let written = drink.healthKitSampleID
-    if let oldSampleID = retirement.sampleToRetire {
-      switch retirement.resolution(after: await health.deleteSample(id: oldSampleID)) {
-      case .writeFresh:
-        drink.healthKitSampleID = await health.save(drink)
-      case .keep:
-        return drink
-      }
-    } else {
-      drink.healthKitSampleID = await health.save(drink)
-    }
-    guard drink.healthKitSampleID != written else { return drink }
-
-    // Then the row learns which sample mirrors it — unless something else
-    // mirrored, edited or removed it while Health answered, in which case this
-    // sample mirrors nothing and goes (`recordHealthSample`). A save that
-    // fails here does not undo the drink: it is in the log, which is the
-    // record. The sample goes instead, so Health never holds one the row does
-    // not name; for a new drink the row is still unsampled and backfill
-    // mirrors it later, and for an edit Health lacks the drink until its next
-    // edit.
-    let recorded: Bool
-    do {
-      recorded = try repository.recordHealthSample(
-        drink.healthKitSampleID, for: drink, replacing: written
-      )
-    } catch {
-      Diagnostics.appendTimeline("Health sample not recorded on the row: \(error)")
-      recorded = false
-    }
-    if !recorded {
-      if let orphan = drink.healthKitSampleID {
-        await health.deleteSample(id: orphan)
-      }
-      drink.healthKitSampleID = written
-    } else {
-      // The widgets drew this drink a moment ago, before Health answered, with
-      // a − that could remove it. Now that Health owns it, their − is dimmed
-      // (ADR-0062), so they redraw — otherwise a phone locked within one
-      // Health round trip shows a live − over it until the next write.
+    // Then Health. A drink the log has never held has nothing there to replace.
+    let saved = drink
+    switch await health.turns.take({ await mirror(saved, retiringFirst: !isNew) }) {
+    case .recorded(let sampleID):
+      drink.healthKitSampleID = sampleID
+      // The widgets drew this drink a moment ago, before Health answered,
+      // with a − that could remove it. Now that Health owns it, their − is
+      // dimmed (ADR-0062), so they redraw — otherwise a phone locked within
+      // one Health round trip shows a live − over it until the next write.
       WidgetReloads.reload(because: "Health sample recorded")
+    case .unchanged:
+      break
+    case .unrecorded(let error):
+      Diagnostics.appendTimeline("Health sample not recorded on the row: \(error)")
     }
     return drink
+  }
+
+  /// What `mirror` did about the sample the row names.
+  private enum Mirroring {
+    /// It names this one now. None, when the old one is gone and Health took no
+    /// other: the drink then waits for backfill.
+    case recorded(UUID?)
+    /// It names what it did.
+    case unchanged
+    /// It could not be told. The drink is in the log, which is the record.
+    case unrecorded(any Error)
+  }
+
+  /// Makes Health say what the log says of one drink: the sample that stood for
+  /// it goes, a fresh one is written, and the row learns its id.
+  ///
+  /// Only ever inside a turn (`HealthKitService.turns`). It waits for Health two
+  /// or three times, and another save, removal or backfill of the same drink
+  /// landing between them left Health without the drink, or the row naming a
+  /// sample Health had replaced.
+  private func mirror(_ drink: LoggedDrink, retiringFirst: Bool) async -> Mirroring {
+    // The log does not wait its turn, so it may have moved on. A drink edited
+    // again or removed since has a turn of its own behind this one. One that says
+    // the same may name another sample by now, and that is then the one to
+    // replace. A log that cannot be read just now is taken as it was.
+    var drink = drink
+    do {
+      guard let now = try repository.entryOrThrow(with: drink.id)?.logged else { return .unchanged }
+      drink.healthKitSampleID = now.healthKitSampleID
+      guard now == drink else { return .unchanged }
+    } catch {}
+    let old = drink.healthKitSampleID
+    // A new drink the backfill got to first.
+    if !retiringFirst, old != nil { return .unchanged }
+
+    // The old sample goes before the replacement is written, so an edit never
+    // leaves two beverages behind in Health.
+    //
+    // Unless there is no sample of ours to retire. An adopted import
+    // (ADR-0016) keeps the other app's sample id as its dedup key and its
+    // backfill guard; overwriting that id let a re-delivered sample insert a
+    // duplicate row, and writing our own sample doubled the drink in Health.
+    // Health cannot say which it is when the app may not read other apps'
+    // samples, so the app replaces only a sample that proved to be its own.
+    // The same holds while Health is not authorized: the old sample is still
+    // there, so the row keeps pointing at it rather than entering the
+    // backfill queue and being mirrored a second time when access returns.
+    // Either way nothing new is written, and the next authorized edit of a
+    // Tallyist-owned row retires its sample as before.
+    if retiringFirst {
+      let outcome = await health.retireSample(old, for: drink.id)
+      let retirement = HealthSampleRetirement(existingSampleID: old, incomingSampleID: nil)
+      guard retirement.resolution(after: outcome) == .writeFresh else { return .unchanged }
+    }
+    let sampleID = await health.save(drink)
+    guard sampleID != old else { return .unchanged }
+
+    do {
+      switch try repository.recordHealthSample(sampleID, for: drink, replacing: old) {
+      case .recorded:
+        return .recorded(sampleID)
+      case .alreadyMirrored(let theirs):
+        // Another device mirrored the drink, and iCloud brought its row while
+        // Health answered. If Health has that device's sample as well, it was
+        // written by 1.8 or earlier, with nothing to say the two are one drink.
+        if let sampleID, await health.holds(theirs) { await health.retract(sampleID) }
+        return .unchanged
+      case .stale:
+        // Edited or removed while Health answered, so this sample mirrors
+        // nothing the log holds. The edit writes its own.
+        if let sampleID { await health.retract(sampleID) }
+        return .unchanged
+      }
+    } catch {
+      // A new drink's row still names no sample, so its sample goes and backfill
+      // mirrors the drink later. An edit's row names the one just retired, and
+      // backfill passes it by: its sample stays, where the next edit or removal
+      // finds it by the entry's id.
+      if old == nil, let sampleID { await health.retract(sampleID) }
+      return .unrecorded(error)
+    }
   }
 
   /// Saves several drinks in one go, returning the last for the "just logged" line.
@@ -195,25 +240,35 @@ struct DrinkStore {
   /// Removes a drink from the log, then retires its Health sample — in that
   /// order, for the reason the type's comment gives.
   ///
-  /// Returns the drink as it was stored, whose sample id is the one retired,
-  /// so an undo re-saves exactly that. Throws, having removed nothing from
-  /// either, when the entry cannot be read or the removal cannot be saved. It
-  /// used to retire the sample first and then swallow a failed removal, which
-  /// left a row pointing at a sample Health no longer had — a drink backfill
-  /// never mirrors again, because its id is not nil.
+  /// Returns the drink for an undo to re-save: as it was stored, but naming no
+  /// sample once Health has removed ours, so putting it back writes a fresh one
+  /// (`HealthSampleRetirement.sampleIDForUndo`). An adopted import still names
+  /// the other app's.
+  ///
+  /// The sample is looked for by the entry even when the row names none: on a
+  /// second device Health can arrive before the row that says which sample it
+  /// was given.
+  ///
+  /// Throws, having removed nothing from either, when the entry cannot be read
+  /// or the removal cannot be saved. It used to retire the sample first and
+  /// then swallow a failed removal, which left a row pointing at a sample Health
+  /// no longer had — a drink backfill never mirrors again, because its id is not
+  /// nil.
   @discardableResult
   func delete(_ drink: LoggedDrink) async throws -> LoggedDrink {
-    let removed: LoggedDrink
+    var removed: LoggedDrink
     do {
       removed = try repository.deleteOrThrow(id: drink.id) ?? drink
     } catch {
       Diagnostics.appendTimeline("app removal not written: \(error)")
       throw error
     }
-    if let sampleID = removed.healthKitSampleID {
-      await health.deleteSample(id: sampleID)
-    }
     WidgetReloads.reload(because: "app removed a drink")
+    // A drink logged on memory was never written to Health (`save`).
+    guard !repository.isInMemory else { return removed }
+    let (sampleID, entryID) = (removed.healthKitSampleID, removed.id)
+    let outcome = await health.turns.take { await health.retireSample(sampleID, for: entryID) }
+    removed.healthKitSampleID = HealthSampleRetirement.sampleIDForUndo(sampleID, after: outcome)
     return removed
   }
 
@@ -229,10 +284,9 @@ struct DrinkStore {
   ///
   /// Each sample id is saved as soon as Health answers, never held unsaved
   /// across the next await: a store write that fails meanwhile rolls the
-  /// context back (`DrinkRepository`'s `commit`), and an id discarded that way
-  /// would be mirrored a second time on the next sweep. The ids are read as
-  /// values, not models, so a row removed while Health answers is a missed
-  /// compare rather than a write to a deleted model.
+  /// context back (`DrinkRepository`'s `commit`) and takes the id with it. The
+  /// ids are read as values, not models, so a row removed while Health answers
+  /// is a missed compare rather than a write to a deleted model.
   func backfillHealthKit() async {
     guard health.authorization == .authorized, !repository.isInMemory else { return }
     // Each drink stamped here becomes one the widgets' − may no longer remove
@@ -243,24 +297,21 @@ struct DrinkStore {
       if stamped > 0 { WidgetReloads.reload(because: "Health samples recorded") }
     }
     for id in repository.awaitingHealthKitSync().map(\.entryID) {
-      // Read again at its turn, never from the list above: an earlier turn's
-      // Health write suspends, and meanwhile a save may have mirrored this
-      // row, or an edit changed what it says.
-      guard let row = try? repository.entryOrThrow(with: id),
-            row.healthKitSampleID == nil else { continue }
-      let drink = row.logged
-      guard let sampleID = await health.save(drink) else { continue }
-      do {
-        // Only if the row still has no sample and still says what the sample
-        // was written from: `save` may have mirrored it, or the reader edited
-        // or removed it, while Health answered.
-        guard try repository.recordHealthSample(sampleID, for: drink, replacing: nil) else {
-          await health.deleteSample(id: sampleID)
-          continue
-        }
+      // A turn for each, so a drink logged meanwhile waits for one of them and
+      // not for all.
+      let mirrored = await health.turns.take { () -> Mirroring in
+        // Read again at its turn, never from the list above: a save may have
+        // mirrored this row since, or an edit changed what it says.
+        guard let row = try? repository.entryOrThrow(with: id),
+              row.healthKitSampleID == nil else { return .unchanged }
+        return await mirror(row.logged, retiringFirst: false)
+      }
+      switch mirrored {
+      case .recorded:
         stamped += 1
-      } catch {
-        await health.deleteSample(id: sampleID)
+      case .unchanged:
+        break
+      case .unrecorded(let error):
         Diagnostics.appendTimeline("Health backfill stopped: \(error)")
         return
       }
@@ -277,6 +328,10 @@ struct DrinkStore {
   /// sweep as `backfillHealthKit`. The two never touch the same rows: backfill
   /// writes entries with no sample id, imports arrive with one.
   ///
+  /// A step at a time, saved, with a yield between: a first import can hold
+  /// years of another app's samples, and applied in one go it held the main
+  /// actor, and so every tap, until the last was in.
+  ///
   /// Not on memory standing in for a store that could not be opened (ADR-0004's
   /// 2026-12-21 amendment). The anchor outlives the process and what was applied
   /// to memory does not, so every drink, zero and deletion such a sweep took in
@@ -291,12 +346,35 @@ struct DrinkStore {
     // does a sweep whose reads or saves failed, which is why a throw here
     // withholds the commit (ADR-0025's second 2026-09-16 amendment).
     do {
-      try repository.applyExternalChanges(added: delta.added, deletedIDs: delta.deletedIDs)
+      var sweep = ExternalSweep(added: delta.added, deletedIDs: delta.deletedIDs)
+      while !sweep.isFinished {
+        try repository.applyNextStep(of: &sweep)
+        await Task.yield()
+      }
       health.commit(delta)
     } catch {
       Diagnostics.appendTimeline("Health changes not applied, anchor kept: \(error)")
     }
     // Either way: a sweep that stopped partway may still have changed the log.
     WidgetReloads.reload(because: "Health changes applied")
+  }
+
+  /// Leaves one entry for each Health sample that this device and another both
+  /// imported (`DrinkRepository.removeDuplicateImports`).
+  ///
+  /// Run when the app's root appears and whenever an iCloud import ends
+  /// (`StoreRoot`): a sweep never writes a sample this store has a row for, so
+  /// iCloud is the only way a second one arrives. A failure is recorded and
+  /// nothing else, since the rows are still there for the next pass.
+  func removeDuplicateImports() {
+    guard !repository.isInMemory else { return }
+    do {
+      let removed = try repository.removeDuplicateImports()
+      guard removed > 0 else { return }
+      Diagnostics.appendTimeline("removed \(removed) duplicate Health imports")
+      WidgetReloads.reload(because: "duplicate Health imports removed")
+    } catch {
+      Diagnostics.appendTimeline("duplicate Health imports not removed: \(error)")
+    }
   }
 }

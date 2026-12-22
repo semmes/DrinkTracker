@@ -242,10 +242,10 @@ struct StoreSessionTests {
   // MARK: - Health, while on memory
 
   /// `DrinkStore` is the one type that writes the log to Health, and no tier
-  /// reaches it. Each of its three ways to Health asks `isInMemory` before the
+  /// reaches it. Each of its four ways to Health asks `isInMemory` before the
   /// first thing it asks of Health, authorization aside.
   @Test("The phone neither writes to Health nor takes from it while on memory", arguments: [
-    "func save(_ drink:", "func backfillHealthKit(", "func syncFromHealth(",
+    "func save(_ drink:", "func delete(_ drink:", "func backfillHealthKit(", "func syncFromHealth(",
   ])
   func healthIsLeftAloneOnMemory(_ function: String) throws {
     let body = try SourceScan.body(of: function, in: "DrinkTracker/Persistence/DrinkStore.swift")

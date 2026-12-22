@@ -16,17 +16,24 @@ import Foundation
 /// a doubled drink in Health, and a duplicate row on the next re-walk.
 ///
 /// Pure so it can be pinned at tier 1. The HealthKit half — what
-/// `deleteSample` actually answers for a given sample — is tier 4 by nature.
+/// `retireSample` actually answers for a given sample — is tier 4 by nature.
 public struct HealthSampleRetirement: Equatable, Sendable {
 
   /// What became of a sample the app asked Health to retire.
   public enum Outcome: Equatable, Sendable {
-    /// Gone from Health, or never there — the slot is free for a new sample.
+    /// This app's sample was there and is gone — the slot is free for a new one.
     case retired
-    /// Another app wrote it (an adopted import, ADR-0016). Health would refuse
-    /// the delete, and the app must not want it: that sample is the other
-    /// app's record, and its id is the row's dedup key.
-    case foreign
+    /// Health holds no sample of this app's for the entry. The one its row names
+    /// is another app's (an adopted import, ADR-0016), whose record it is and
+    /// whose id is the row's dedup key; or it is not in Health at all, deleted
+    /// there or never on this device.
+    ///
+    /// One answer for both, because the app cannot tell them apart: with read
+    /// access off, Health shows it nothing but its own samples, and does not say
+    /// that it is hiding any. "Not there" used to be read as `retired`, so
+    /// editing an adopted drink with read access off wrote a second sample
+    /// beside the other app's.
+    case notOurs
     /// Not authorized right now, or the delete failed. The sample is still
     /// there and the row should keep pointing at it.
     case kept
@@ -44,9 +51,8 @@ public struct HealthSampleRetirement: Equatable, Sendable {
   /// The sample to ask Health to retire before writing, if any.
   ///
   /// The stored row's id when there is a row, else the incoming value's own.
-  /// Nil means there is nothing to retire and the save writes fresh without
-  /// asking — a new drink, or a row the widget logged that backfill has not
-  /// reached yet.
+  /// Nil means the row names none — a new drink, or one the widget logged that
+  /// backfill has not reached yet — so the save writes, whatever Health says.
   public let sampleToRetire: UUID?
 
   /// - Parameters:
@@ -61,17 +67,27 @@ public struct HealthSampleRetirement: Equatable, Sendable {
 
   /// The row's sample id after Health has answered about `sampleToRetire`.
   ///
-  /// `.retired` frees the slot, so the save writes a replacement. `.foreign`
-  /// and `.kept` both mean the sample is still in Health and still the row's:
-  /// keep its id, write nothing. With nothing to retire the answer is
-  /// `.writeFresh` whatever `outcome` says, since there was nothing to ask.
+  /// `.retired` frees the slot, so the save writes a replacement: the app
+  /// replaces only a sample Health has shown to be its own. After `.notOurs` and
+  /// `.kept` the row keeps the id it had and nothing is written. With nothing to
+  /// retire the answer is `.writeFresh` whatever `outcome` says, since the row
+  /// names no other app's sample to write beside.
   public func resolution(after outcome: Outcome) -> Resolution {
     guard let sampleToRetire else { return .writeFresh }
     switch outcome {
     case .retired:
       return .writeFresh
-    case .foreign, .kept:
+    case .notOurs, .kept:
       return .keep(sampleToRetire)
     }
+  }
+
+  /// The sample id a removed drink carries into its Undo.
+  ///
+  /// None once Health has removed this app's sample, so putting the drink back
+  /// writes a fresh one. Otherwise the id it had, so an undone adopted import
+  /// still names the other app's sample and nothing is written beside it.
+  public static func sampleIDForUndo(_ sampleID: UUID?, after outcome: Outcome) -> UUID? {
+    outcome == .retired ? nil : sampleID
   }
 }

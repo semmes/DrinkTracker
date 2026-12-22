@@ -248,7 +248,7 @@ struct DayLogSheet: View {
           // Imported Health entries are read-only (ADR-0014); only the app's
           // own entries open the editor. No chevron and no button trait on
           // a row nothing opens, and no swipe: removing one would reach
-          // `health.deleteSample` on another app's sample.
+          // `health.retireSample` on another app's sample.
           if drink.isImportedFromHealth {
             TodayDrinkRow(drink: drink, region: settings.effectiveRegion, isTappable: false)
           } else {

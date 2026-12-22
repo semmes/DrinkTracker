@@ -292,9 +292,10 @@ struct FailedWriteReadTests {
 
   // MARK: - The Health sample a row points at
 
-  /// Two writers stamp sample ids across an await; the second must not
-  /// overwrite the first.
-  @Test("A sample id is recorded only over the id the caller expected")
+  /// A sample is recorded across an await, and another device's can come in
+  /// from iCloud meanwhile. The second must not overwrite the first, and learns
+  /// which it is, to ask Health whether both are there.
+  @Test("A sample id is recorded over the id the caller expected, or over none")
   func sampleIDIsComparedBeforeItIsSet() throws {
     let store = try DamageableStore()
     let repository = DrinkRepository(context: ModelContext(store.container))
@@ -303,13 +304,19 @@ struct FailedWriteReadTests {
     let first = UUID()
     let second = UUID()
 
-    #expect(try repository.recordHealthSample(first, for: drink, replacing: nil))
-    #expect(try !repository.recordHealthSample(second, for: drink, replacing: nil))
-    #expect(try !repository.recordHealthSample(second, for: beer(at: day), replacing: nil))
-    #expect(try repository.recordHealthSample(nil, for: drink, replacing: first))
+    func stored() -> UUID? {
+      DrinkRepository(context: ModelContext(store.container)).entry(with: drink.id)?.healthKitSampleID
+    }
 
-    let fresh = DrinkRepository(context: ModelContext(store.container))
-    #expect(fresh.entry(with: drink.id)?.healthKitSampleID == nil)
+    #expect(try repository.recordHealthSample(first, for: drink, replacing: nil) == .recorded)
+    #expect(try repository.recordHealthSample(second, for: drink, replacing: nil) == .alreadyMirrored(first))
+    #expect(stored() == first)
+    #expect(try repository.recordHealthSample(second, for: beer(at: day), replacing: nil) == .stale)
+    #expect(try repository.recordHealthSample(nil, for: drink, replacing: first) == .recorded)
+    #expect(stored() == nil)
+    // Left without a sample while an edit's was being written: it takes that one.
+    #expect(try repository.recordHealthSample(second, for: drink, replacing: first) == .recorded)
+    #expect(stored() == second)
   }
 
   /// A sample written from a drink the reader then edited mirrors a drink the
@@ -325,7 +332,7 @@ struct FailedWriteReadTests {
       id: written.id, loggedAt: day, type: .beer, volumeOunces: 16, abvPercent: 5
     ))
 
-    #expect(try !repository.recordHealthSample(UUID(), for: written, replacing: nil))
+    #expect(try repository.recordHealthSample(UUID(), for: written, replacing: nil) == .stale)
     #expect(DrinkRepository(context: ModelContext(store.container)).entry(with: written.id)?.healthKitSampleID == nil)
   }
 

@@ -104,10 +104,6 @@ struct TodayView: View {
   /// (ADR-0013).
   @State private var counterOps: Task<Void, Never>?
 
-  /// The tail of the foreground sweeps, chained the same way (see
-  /// `runForegroundSweep`).
-  @State private var foregroundSweep: Task<Void, Never>?
-
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -314,11 +310,16 @@ struct TodayView: View {
   /// `counterOps`: each sweep awaits the previous, so a tap that lands
   /// mid-sweep is picked up by the next, and a sweep that finds nothing to do
   /// costs one fetch.
+  ///
+  /// The chain is the service's, not this view's. A store that opens after a
+  /// launch on memory rebuilds every screen (`StoreRoot`), and for a moment there
+  /// were two Todays, each with a chain of its own: both backfilled the drinks
+  /// just carried in.
   private func runForegroundSweep() {
     let store = store
     let health = health
-    let previous = foregroundSweep
-    foregroundSweep = Task { @MainActor in
+    let previous = health.foregroundSweep
+    health.foregroundSweep = Task { @MainActor in
       await previous?.value
       // Refresh first: the guards below read the authorization state, and
       // the system's remembered answer can change while the app is away.
@@ -811,7 +812,7 @@ struct TodayView: View {
                 }
             } else {
               // No tap, no chevron, no swipe: Remove would reach
-              // `health.deleteSample` on another app's UUID.
+              // `health.retireSample` on another app's UUID.
               row(drink, isTappable: false)
             }
           } else {

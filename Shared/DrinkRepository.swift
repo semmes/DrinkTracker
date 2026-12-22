@@ -332,37 +332,46 @@ struct DrinkRepository {
 
   // MARK: - The Health sample a row points at
 
+  /// What became of a sample id offered to a row.
+  enum SampleRecord: Equatable {
+    /// The row names it.
+    case recorded
+    /// The row holds the drink the sample was written from and names another
+    /// sample, this one, which a second writer recorded first. The app's own
+    /// writers take turns, so that writer is another device, whose row iCloud
+    /// brought while Health answered.
+    case alreadyMirrored(UUID)
+    /// The row is gone, or an edit has changed its facts. The sample mirrors a
+    /// drink the log does not hold, and taking it back is the caller's job.
+    case stale
+  }
+
   /// Points the entry at the Health sample that now mirrors it — only if the
   /// entry still points where the caller last saw it, and still holds the
   /// facts the sample was written from.
   ///
-  /// Two writers stamp sample ids, `DrinkStore.save` and
-  /// `DrinkStore.backfillHealthKit`, and each writes its sample to Health
-  /// *before* it stamps, across an await. A row written by the one can be
-  /// picked up by the other in that window; unguarded, the second stamp
-  /// overwrote the first and left its sample in Health mirroring nothing — a
-  /// doubled drink there that nothing in the app can see, since Tallyist
-  /// never imports its own samples. And a row edited in that window has new
-  /// facts, so a sample written from the old ones would mirror a drink the
-  /// log no longer holds. The comparison and the save run with no suspension
-  /// between them, so on the main actor they cannot interleave.
+  /// `DrinkStore.mirror` writes a sample to Health *before* it records it,
+  /// across an await, and the row can change in that window: another device's
+  /// sample id can come in, and an edit has new facts, so a sample written from
+  /// the old ones would mirror a drink the log no longer holds. The comparison
+  /// and the save run with no suspension between them, so on the main actor they
+  /// cannot interleave.
+  ///
+  /// A row left without a sample meanwhile takes the one offered: that is the
+  /// state backfill exists to finish.
   ///
   /// - Parameter drink: the drink as it was when its sample was written. Only
   ///   its facts and id are read; its own sample id is ignored.
-  /// - Returns: `false` when the entry is gone, no longer points at
-  ///   `expected`, or no longer holds `drink`'s facts. The caller's sample
-  ///   then mirrors nothing, and retracting it is the caller's job.
   @discardableResult
-  func recordHealthSample(_ sampleID: UUID?, for drink: LoggedDrink, replacing expected: UUID?) throws -> Bool {
-    guard let entry = try entryOrThrow(with: drink.id),
-          entry.healthKitSampleID == expected,
-          Self.sameFacts(entry.logged, drink) else {
-      return false
+  func recordHealthSample(_ sampleID: UUID?, for drink: LoggedDrink, replacing expected: UUID?) throws -> SampleRecord {
+    guard let entry = try entryOrThrow(with: drink.id), Self.sameFacts(entry.logged, drink) else {
+      return .stale
     }
-    guard sampleID != expected else { return true }
+    if let named = entry.healthKitSampleID, named != expected { return .alreadyMirrored(named) }
+    guard entry.healthKitSampleID != sampleID else { return .recorded }
     entry.healthKitSampleID = sampleID
     try commit()
-    return true
+    return .recorded
   }
 
   /// Whether two values describe the same drink, whichever sample mirrors it.
@@ -556,19 +565,49 @@ struct DrinkRepository {
   /// replay — nothing carries that sample's id any more, so the replay marks
   /// the day again, where a committed anchor would have left it blank
   /// (recorded in ADR-0025's second 2026-09-16 amendment).
+  ///
+  /// The app applies the same steps itself and yields between them
+  /// (`DrinkStore.syncFromHealth`); this is all of them at once.
   func applyExternalChanges(
     added: [ExternalBeverageSample],
     deletedIDs: [UUID],
     calendar: Calendar = .current
   ) throws {
-    try removeImportedEntries(sampleIDs: deletedIDs)
-    try removeImportedMarkers(sampleIDs: deletedIDs)
-    for sample in added {
-      try importExternalSample(id: sample.id, count: sample.count, loggedAt: sample.loggedAt, calendar: calendar)
+    var sweep = ExternalSweep(added: added, deletedIDs: deletedIDs)
+    while !sweep.isFinished {
+      try applyNextStep(of: &sweep, calendar: calendar)
+    }
+  }
+
+  /// Applies the sweep's next step — up to `ExternalSweep.step` of its
+  /// deletions, or once they are all applied, of its additions — and saves it.
+  ///
+  /// Nothing is left unsaved when this returns, so the caller may suspend
+  /// between steps: `commit` rolls the whole context back when a save fails,
+  /// and would take an unsaved change of anyone's with it. A step that throws
+  /// is still the sweep's next, and running it again writes nothing twice.
+  func applyNextStep(of sweep: inout ExternalSweep, calendar: Calendar = .current) throws {
+    if !sweep.deletedIDs.isEmpty {
+      let ids = Array(sweep.deletedIDs.prefix(ExternalSweep.step))
+      try removeImportedEntries(sampleIDs: ids)
+      try removeImportedMarkers(sampleIDs: ids)
+      sweep.deletedIDs = sweep.deletedIDs.dropFirst(ids.count)
+    } else if !sweep.added.isEmpty {
+      let samples = Array(sweep.added.prefix(ExternalSweep.step))
+      try importExternalSamples(samples, calendar: calendar)
+      sweep.added = sweep.added.dropFirst(samples.count)
     }
   }
 
   /// Mirrors one external Health sample, exactly once.
+  func importExternalSample(id: UUID, count: Double, loggedAt: Date, calendar: Calendar = .current) throws {
+    try importExternalSamples(
+      [ExternalBeverageSample(id: id, count: count, loggedAt: loggedAt)], calendar: calendar
+    )
+  }
+
+  /// Mirrors external Health samples, each exactly once, in the order given and
+  /// in one save.
   ///
   /// The sample's value decides what it is. **A positive count is drinks**: a
   /// count-based entry (ADR-0014). **Zero is a recorded no-alcohol day**
@@ -581,56 +620,115 @@ struct DrinkRepository {
   /// the ADR-0022 bug's exact shape).
   ///
   /// Dedup is by the external sample's UUID (stored in `healthKitSampleID`), so
-  /// re-running an import — a reset anchor, a second device — inserts nothing
-  /// new. Drinks route through `saveOrThrow` so an imported drink clears a
-  /// same-day marker exactly like a logged one: evidence beats assertion,
-  /// whichever app recorded the evidence.
+  /// re-running an import inserts nothing new. It is this store's rows that are
+  /// asked: a second device importing the same sample before iCloud has brought
+  /// it the first one's row writes a second, which `removeDuplicateImports`
+  /// settles once they meet.
   ///
-  /// Throws when a read or the save fails, rather than dropping the sample: a
-  /// sample dropped here is one the sweep's anchor would pass for good.
-  func importExternalSample(id: UUID, count: Double, loggedAt: Date, calendar: Calendar = .current) throws {
-    guard count.isFinite else { return }
-    if count == 0 {
-      try markAlcoholFreeFromHealth(sampleID: id, day: loggedAt, calendar: calendar)
-      return
+  /// **A drink clears every marker on its day**, exactly like a logged one
+  /// (`saveOrThrow`): evidence beats assertion, whichever app recorded the
+  /// evidence.
+  ///
+  /// **A zero marks a day that has neither drinks nor a marker**, and attaches
+  /// to nothing otherwise. Once the sweep is over a refusal is final for that
+  /// sample — the anchor has passed it — which is the same
+  /// deletion-over-dormancy trade `saveOrThrow` makes: a marker that came back
+  /// the moment the entries were removed would assert abstinence for a day
+  /// whose record was just "drinks, then none". Within a sweep, deletions go
+  /// first (`applyExternalChanges`), so a correction made in the other app
+  /// lands. A day already marked is left as it is, whoever marked it. The
+  /// user's own marker stays theirs (no sample id, so a later deletion of the
+  /// sample does not touch it), and a second zero sample on the same day — two
+  /// apps, or one app twice — is not recorded.
+  ///
+  /// Throws when a read or the save fails, having changed nothing, rather than
+  /// dropping a sample: one dropped here is one the sweep's anchor would pass
+  /// for good. That includes a day whose drinks cannot be read, which is never
+  /// taken for a day without any.
+  ///
+  /// Every read is made once for the whole batch, before anything changes. One
+  /// at a time, each sample cost up to four fetches and a save on the main
+  /// actor, and a first import runs to thousands.
+  func importExternalSamples(_ samples: [ExternalBeverageSample], calendar: Calendar = .current) throws {
+    let samples = samples.filter { $0.count.isFinite && $0.count >= 0 }
+    let drinks = samples.filter { $0.count > 0 }
+    let zeros = samples.filter { $0.count == 0 }
+    guard !samples.isEmpty else { return }
+
+    var known = Set(try entries(mirroring: drinks.map(\.id)).compactMap(\.healthKitSampleID))
+    let markersKnown = Set(try alcoholFreeDays(mirroring: zeros.map(\.id)).compactMap(\.healthKitSampleID))
+    let days = samples.map { calendar.startOfDay(for: $0.loggedAt) }
+    var markers = Dictionary(grouping: try alcoholFreeDays(from: days.min()!, through: days.max()!), by: \.day)
+    var daysWithDrinks = try daysWithDrinks(among: zeros.map(\.loggedAt), calendar: calendar)
+
+    var newDrinks: [ExternalBeverageSample] = []
+    var newMarkers: [Date: ExternalBeverageSample] = [:]
+    var cleared: [AlcoholFreeDay] = []
+    for (sample, day) in zip(samples, days) {
+      if sample.count > 0 {
+        guard known.insert(sample.id).inserted else { continue }
+        newDrinks.append(sample)
+        daysWithDrinks.insert(day)
+        cleared += markers.removeValue(forKey: day) ?? []
+        newMarkers[day] = nil
+      } else {
+        guard !markersKnown.contains(sample.id), !daysWithDrinks.contains(day),
+              markers[day] == nil, newMarkers[day] == nil else { continue }
+        newMarkers[day] = sample
+      }
     }
-    guard count > 0 else { return }
-    guard try entryForHealthSample(id) == nil else { return }
-    try saveOrThrow(
-      .importedFromHealth(sampleID: id, count: count, loggedAt: loggedAt),
-      calendar: calendar
-    )
+    guard !newDrinks.isEmpty || !newMarkers.isEmpty else { return }
+
+    for sample in newDrinks {
+      context.insert(DrinkEntry(
+        .importedFromHealth(sampleID: sample.id, count: sample.count, loggedAt: sample.loggedAt)
+      ))
+    }
+    for marker in cleared {
+      context.delete(marker)
+    }
+    for (day, sample) in newMarkers {
+      context.insert(AlcoholFreeDay(day: day, recordedAt: sample.loggedAt, healthKitSampleID: sample.id))
+    }
+    try commit()
   }
 
-  /// Records a day another app marked as zero drinks in Health as a no-alcohol
-  /// day here, carrying the sample's id (ADR-0025).
-  ///
-  /// The standing rule holds unchanged: a day with entries refuses the marker.
-  /// Once the sweep is over, the refusal is final for that sample — the
-  /// anchor has passed it — which is the same deletion-over-dormancy trade
-  /// `saveOrThrow` makes: a marker that came back the moment the entries were
-  /// removed would assert abstinence for a day whose record was just "drinks,
-  /// then none". Within a sweep, deletions go first (`applyExternalChanges`),
-  /// so a correction made in the other app lands.
-  ///
-  /// A day already marked is left as it is, whoever marked it. The user's own
-  /// marker stays theirs (no sample id, so a later deletion of the sample
-  /// does not touch it), and a second zero sample on the same day — two apps,
-  /// or one app twice — attaches to nothing.
-  ///
-  /// A day whose drinks cannot be read is not marked — the same backstop as
-  /// `markAlcoholFreeOrThrow`, where a failed read passed off as empty let
-  /// the marker through. It throws rather than refusing, so the sweep
-  /// withholds its anchor and the zero is offered again once the day can be
-  /// read. (It used to be refused for good: the anchor advanced regardless,
-  /// and the day stayed blank.)
-  func markAlcoholFreeFromHealth(sampleID: UUID, day: Date, calendar: Calendar = .current) throws {
-    guard try alcoholFreeDay(forHealthSample: sampleID) == nil else { return }
-    let startOfDay = calendar.startOfDay(for: day)
-    guard try drinksOrThrow(on: startOfDay, calendar: calendar).isEmpty else { return }
-    guard try !isMarkedAlcoholFreeOrThrow(startOfDay, calendar: calendar) else { return }
-    context.insert(AlcoholFreeDay(day: startOfDay, recordedAt: day, healthKitSampleID: sampleID))
-    try commit()
+  /// The days among those of `instants` that hold a drink, by start of day.
+  private func daysWithDrinks(among instants: [Date], calendar: Calendar) throws -> Set<Date> {
+    guard let first = instants.min(), let last = instants.max() else { return [] }
+    guard let end = DayBounds(containing: last, calendar: calendar)?.end else {
+      throw DayReadError.unrepresentableDay
+    }
+    let start = calendar.startOfDay(for: first)
+    let entries = try read(FetchDescriptor<DrinkEntry>(
+      predicate: #Predicate { $0.loggedAt >= start && $0.loggedAt < end }
+    ))
+    return Set(entries.map { calendar.startOfDay(for: $0.loggedAt) })
+  }
+
+  /// Every marker dated from `first` through `last`, two starts of day.
+  private func alcoholFreeDays(from first: Date, through last: Date) throws -> [AlcoholFreeDay] {
+    try read(FetchDescriptor<AlcoholFreeDay>(
+      predicate: #Predicate { $0.day >= first && $0.day <= last }
+    ))
+  }
+
+  /// Every entry that names one of these Health samples, typed or mirrored.
+  private func entries(mirroring sampleIDs: [UUID]) throws -> [DrinkEntry] {
+    guard !sampleIDs.isEmpty else { return [] }
+    let ids: [UUID?] = sampleIDs
+    return try read(FetchDescriptor<DrinkEntry>(
+      predicate: #Predicate { ids.contains($0.healthKitSampleID) }
+    ))
+  }
+
+  /// Every marker that names one of these Health samples.
+  private func alcoholFreeDays(mirroring sampleIDs: [UUID]) throws -> [AlcoholFreeDay] {
+    guard !sampleIDs.isEmpty else { return [] }
+    let ids: [UUID?] = sampleIDs
+    return try read(FetchDescriptor<AlcoholFreeDay>(
+      predicate: #Predicate { ids.contains($0.healthKitSampleID) }
+    ))
   }
 
   /// Removes mirrored entries whose external samples were deleted from Health.
@@ -639,19 +737,12 @@ struct DrinkRepository {
   /// someone pruned the mirror in the Health app, and the log — the source of
   /// truth for the app's own entries — must not follow it.
   ///
-  /// Every id is read before anything is deleted, so a read that fails partway
+  /// Every id is read before anything is deleted, so a read that fails
   /// leaves no deletion pending. And every match, as for markers: two devices
   /// can each mirror the same sample before CloudKit merges, and this removed
   /// only the first, leaving a read-only drink nothing could remove.
   func removeImportedEntries(sampleIDs: [UUID]) throws {
-    guard !sampleIDs.isEmpty else { return }
-    let mirrors = try sampleIDs
-      .flatMap { id in
-        try read(FetchDescriptor<DrinkEntry>(
-          predicate: #Predicate { $0.healthKitSampleID == id }
-        ))
-      }
-      .filter { $0.countedDrinks != nil }
+    let mirrors = try entries(mirroring: sampleIDs).filter { $0.countedDrinks != nil }
     guard !mirrors.isEmpty else { return }
     for entry in mirrors {
       context.delete(entry)
@@ -664,14 +755,9 @@ struct DrinkRepository {
   /// never match; deletions are reported for every source, and only the
   /// mirror follows.
   func removeImportedMarkers(sampleIDs: [UUID]) throws {
-    guard !sampleIDs.isEmpty else { return }
     // Every match: two devices can each mirror the same zero before CloudKit
     // merges, and a survivor would be a Health marker nothing can remove.
-    let mirrors = try sampleIDs.flatMap { id in
-      try read(FetchDescriptor<AlcoholFreeDay>(
-        predicate: #Predicate { $0.healthKitSampleID == id }
-      ))
-    }
+    let mirrors = try alcoholFreeDays(mirroring: sampleIDs)
     guard !mirrors.isEmpty else { return }
     for marker in mirrors {
       context.delete(marker)
@@ -679,20 +765,41 @@ struct DrinkRepository {
     try commit()
   }
 
-  func alcoholFreeDay(forHealthSample id: UUID) throws -> AlcoholFreeDay? {
-    var descriptor = FetchDescriptor<AlcoholFreeDay>(
-      predicate: #Predicate { $0.healthKitSampleID == id }
-    )
-    descriptor.fetchLimit = 1
-    return try read(descriptor).first
-  }
-
-  private func entryForHealthSample(_ id: UUID) throws -> DrinkEntry? {
-    var descriptor = FetchDescriptor<DrinkEntry>(
-      predicate: #Predicate { $0.healthKitSampleID == id }
-    )
-    descriptor.fetchLimit = 1
-    return try read(descriptor).first
+  /// Leaves one entry for each Health sample that several mirror, and says how
+  /// many went (ADR-0014's 2026-12-22 amendment). `HealthMirrors.surplus` has
+  /// the rule, which every device answers the same way.
+  ///
+  /// Two devices that import one sample before iCloud has brought either one the
+  /// other's row each write it, and once the rows meet the drink counts twice in
+  /// entries the reader cannot remove. The likeliest time is a new device's
+  /// first launch: Health already holds everything, and the log arrives behind
+  /// it.
+  ///
+  /// Markers are left alone. Two on one day read as one (`allAlcoholFreeDays` is
+  /// a set), and whatever clears a day clears them all.
+  ///
+  /// It runs on the main actor after every iCloud import, so it reads what it
+  /// can do with: the imports, of which most logs have few or none, and then
+  /// the entries that name one of their samples. Past some hundreds of imports
+  /// asking for them by name is the slower way, and it reads every entry that
+  /// names a sample.
+  @discardableResult
+  func removeDuplicateImports() throws -> Int {
+    let mirrors = try read(FetchDescriptor<DrinkEntry>(predicate: #Predicate { $0.countedDrinks != nil }))
+    guard !mirrors.isEmpty else { return 0 }
+    let mirrored = mirrors.count <= 500
+      ? try entries(mirroring: mirrors.compactMap(\.healthKitSampleID))
+      : try read(FetchDescriptor<DrinkEntry>(predicate: #Predicate { $0.healthKitSampleID != nil }))
+    let shared = Dictionary(grouping: mirrored, by: \.healthKitSampleID).values.filter { $0.count > 1 }.joined()
+    guard !shared.isEmpty else { return 0 }
+    let surplus = HealthMirrors.surplus(in: shared.map(\.logged))
+    let doomed = shared.filter { $0.countedDrinks != nil && surplus.contains($0.entryID) }
+    guard !doomed.isEmpty else { return 0 }
+    for entry in doomed {
+      context.delete(entry)
+    }
+    try commit()
+    return doomed.count
   }
 
   // MARK: - HealthKit backfill
@@ -865,4 +972,22 @@ struct ExternalBeverageSample: Sendable, Equatable {
     self.count = count
     self.loggedAt = loggedAt
   }
+}
+
+/// One sweep's changes, and how far it has got (`DrinkRepository.applyNextStep`).
+struct ExternalSweep {
+  /// How many deletions or additions one step takes: enough that a step's fetches
+  /// and save are shared by many samples, few enough that one step fits between
+  /// two taps (ADR-0014's 2026-12-22 amendment has the timings).
+  static let step = 100
+
+  fileprivate(set) var deletedIDs: ArraySlice<UUID>
+  fileprivate(set) var added: ArraySlice<ExternalBeverageSample>
+
+  init(added: [ExternalBeverageSample], deletedIDs: [UUID]) {
+    self.added = added[...]
+    self.deletedIDs = deletedIDs[...]
+  }
+
+  var isFinished: Bool { deletedIDs.isEmpty && added.isEmpty }
 }
