@@ -324,6 +324,7 @@ struct TodayView: View {
       // Refresh first: the guards below read the authorization state, and
       // the system's remembered answer can change while the app is away.
       health.refreshAuthorization()
+      await store.settleWithHealth()
       await store.backfillHealthKit()
       await store.syncFromHealth()
       await CloudKitStatusProbe.refresh()

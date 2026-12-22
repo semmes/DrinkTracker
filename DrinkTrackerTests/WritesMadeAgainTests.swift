@@ -16,7 +16,7 @@ struct WritesMadeAgainTests {
   enum Write: String, CaseIterable, CustomTestStringConvertible {
     case newDrink, edit, removal, counterMinus
     case noAlcohol, noAlcoholTakenBack
-    case sampleID, importedDrink, importedZero, deletedDrink, deletedZero, duplicate
+    case sampleID, importedDrink, importedZero, deletedDrink, deletedZero, deletedOwnDrink, duplicate
     case spending, spendingEdit, spendingRemoval
     var testDescription: String { rawValue }
   }
@@ -96,6 +96,10 @@ struct WritesMadeAgainTests {
       return Steps(before: { try repository.applyExternalChanges(added: [zero], deletedIDs: []) },
                    write: { try repository.applyExternalChanges(added: [], deletedIDs: [zero.id]); return true },
                    landed: { !$0.isMarkedAlcoholFree(day) })
+    case .deletedOwnDrink:
+      return Steps(before: { try repository.saveOrThrow(beer) },
+                   write: { try repository.removeDeletedInHealth([beer]) == 1 },
+                   landed: { $0.drinks(on: day).isEmpty })
     case .duplicate:
       return Steps(before: {
         for _ in 1...2 {

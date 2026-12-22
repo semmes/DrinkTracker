@@ -135,10 +135,14 @@ sweeps up anything the widget logged without a sample. And Health follows the lo
 a sample whose drink the log does not hold is retracted (ADR-0004's third 2026-09-16
 amendment). Every sample carries its entry's id, so that Health keeps one for each drink
 even when two devices write it, which has been seen on one device and not yet on two (its
-second 2026-12-22 amendment). The app replaces only a sample that proved to be its own (ADR-0016).
+second 2026-12-22 amendment). The app replaces only a sample that proved to be its own (ADR-0016),
+and an edit's sample is in Health before the old one goes, so the app never leaves Health without a
+drink it had given it. That is what lets one thing come back: a drink somebody deletes in Health
+leaves the log at the next foreground (ADR-0071). Any doubt keeps the drink.
 *Failure mode:* a denied permission that blocks a log turns a Health integration into
-a reason the app stopped working; and a sample written ahead of a store save that then
-fails is a drink in Health the log never held, which nothing in the app can see.
+a reason the app stopped working; a sample written ahead of a store save that then
+fails is a drink in Health the log never held, which nothing in the app can see; and an
+edit that deletes before it writes reads as somebody's deletion, and loses the drink.
 
 **7. Quantity saves N separate entries, never one entry carrying a count.**
 `DrinkDraft.makeLoggedDrinks(region:)` → `DrinkStore.save(_ drinks:)`.
@@ -220,6 +224,8 @@ about *rows* has to live here rather than in the package. Covered:
   follows its own sample's deletion and nothing else's. A sweep applied in steps
   comes to what one sample at a time comes to, and two devices' imports of one
   sample come down to one entry, the same on both (`HealthSweepTests`).
+- A drink deleted in Health (ADR-0071, `HealthDeletionTests`): which drinks name a
+  sample, and that only one still reading as it did when Health was asked goes.
 - A store that fails, as distinct from one with nothing in it (`FailedReadTests`,
   `FailedWriteTests`): a real store file overwritten under its open container, so a
   read throws, or overwritten from inside a save, so the reads answer and only the

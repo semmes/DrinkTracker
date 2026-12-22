@@ -13,25 +13,63 @@ struct HealthMirrorSourceTests {
   /// Without the pair, two devices' backfills leave two samples for one drink.
   /// HealthKit refuses the identifier alone, and ignores a version that does
   /// not rise.
-  @Test("Every sample the app writes carries its entry's id and the time it was written")
+  @Test("Every sample the app writes carries its entry's id and a version above the one it replaces")
   func samplesCarryTheirEntry() throws {
     let code = try SourceScan.code(service)
     let written: Int = code.components(separatedBy: "HKQuantitySample(").count - 1
     #expect(written == 1, "A second place writes samples")
     let save = try SourceScan.body(of: "func save(_ drink:", in: service)
     #expect(save.contains("HKMetadataKeySyncIdentifier: drink.id.uuidString"))
-    #expect(save.contains("HKMetadataKeySyncVersion: Int((Date().timeIntervalSince1970 * 1000)"))
+    #expect(save.contains(
+      "let version = HealthSampleVersion.next(after: standing.compactMap(\\.version), isFirst: isFirst, at: Date())"
+    ))
+    #expect(save.contains("HKMetadataKeySyncVersion: version.number"))
+  }
+
+  /// Taken for a first sample, an edit's would have a device that has not heard of the
+  /// edit name it on its own row, and send that row out over the edit.
+  @Test("Only a drink that was never mirrored, nor removed and put back, has a first sample")
+  func whatIsFirst() throws {
+    let mirror = try SourceScan.block("func mirror(_ drink:", in: try SourceScan.code(store))
+    #expect(mirror.contains("inPlaceOf: standing, isFirst: isNew && debt == nil)"))
+    // One that Health refused is backfill's too, and no first sample for that.
+    #expect(mirror.contains("if sampleID != nil { health.settled(drink.id, debt) }"))
+    let saved = try SourceScan.body(of: "func save(_ drink:", in: store)
+    #expect(saved.contains("if !isNew { health.owe(drink.id, drink.healthKitSampleID, isRemoval: false) }"))
+    let asked = try SourceScan.body(of: "func standing(for drinks:", in: service)
+    #expect(asked.contains("isEdit: isOwn && (Self.version(of: sample).map { !$0.isFirst } ?? arrived.contains(sample.uuid))"))
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    #expect(removal.contains("health.standing(for: some, arrived: delta.unidentified)"))
+  }
+
+  /// The other way round, an app stopped between the two left Health without the
+  /// drink, which the log would now take for somebody's deletion (ADR-0071).
+  @Test("An edit's sample is in before an older one goes")
+  func newBeforeOld() throws {
+    let save = try SourceScan.body(of: "func save(_ drink:", in: service)
+    let saved = try #require(save.range(of: "try await store.save(sample)"))
+    let deleted = try #require(save.range(of: "await store.deleteObjects("))
+    #expect(saved.lowerBound < deleted.lowerBound)
+    // And one Health will not let go of is not left beside it.
+    let refused = try #require(save.range(of: "guard let deleted, deleted > 0 else {"))
+    #expect(save[refused.upperBound...].contains("await retract(sample.uuid)"))
   }
 
   /// A query leaves other apps' samples out when read access is off, and does
-  /// not say so. What Health deleted is the one answer that never depends on it.
-  @Test("Whether a sample was ours is Health's answer to a deletion, not what a query finds")
+  /// not say so. What the app wrote itself it always shows.
+  @Test("A sample is ours if Health shows one of ours, and finding none never makes it so")
   func ownershipNeedsNoRead() throws {
+    let own = try SourceScan.body(of: "func ownSamples(", in: service)
+    #expect(own.contains("found.filter(Self.isOwn)"))
+    #expect(own.contains("else { return (.unknown, []) }"))
+    #expect(own.contains("if !standing.isEmpty || sampleID.map(gone.contains) == true { return (.ours, standing) }"))
+    #expect(own.contains("return (found.contains { $0.uuid == sampleID } ? .notOurs : .unseen, [])"))
+    // Both ways to a drink's samples go by its own id as well as the row's.
+    let samples = try SourceScan.block("func samples(for entryID:", in: try SourceScan.code(service))
+    #expect(samples.contains("HKMetadataKeySyncIdentifier"))
+    #expect(own.contains("Self.samples(for: entryID, named: sampleID)"))
     let retire = try SourceScan.body(of: "func retireSample(", in: service)
-    #expect(retire.contains("store.deleteObjects("))
-    #expect(retire.contains("HKMetadataKeySyncIdentifier"))
-    #expect(!retire.contains("QueryDescriptor"))
-    #expect(!retire.contains("sourceRevision"))
+    #expect(retire.contains("Self.samples(for: entryID, named: sampleID)"))
   }
 
   /// Two edits of one drink that overlapped left Health without it for good, and
@@ -57,10 +95,24 @@ struct HealthMirrorSourceTests {
     let step = try SourceScan.block("await health.turns.take", in: each)
     #expect(step.contains("return await mirror("))
 
-    // And nothing outside those reaches Health for a drink.
+    // What Health is behind with is done the same way.
+    let settled = try SourceScan.block("for entryID in health.owed.keys", in: code)
+    #expect(settled.contains("if await !health.turns.take({ await settle(entryID, afterICloud: false) }) {"))
+    #expect(settled.contains("_ = await health.turns.take { await settle(entryID, afterICloud: true) }"))
+    #expect(calls("await settle(") == 2)
+    let again = try SourceScan.block("func settle(_ entryID:", in: code)
+    #expect(again.contains("await mirror(row, isNew: false)") && again.contains("await health.deleteSamples(left)"))
+    #expect(calls("health.leftBehind(") == 1 && calls("health.deleteSamples(") == 1)
+
+    // And nothing outside those reaches Health for a drink. `mirror` calls itself
+    // when the log changed while Health answered, still in the same turn.
     let mirror = try SourceScan.block("func mirror(_ drink:", in: code)
-    #expect(calls("await mirror(") == 2)
+    let removal = try SourceScan.block("func removeWhatIsGone(", in: code)
+    #expect(removal.contains("await mirror(drink, isNew: false)"))
+    #expect(calls("await removeWhatIsGone(") == 1)
+    #expect(calls("await mirror(") == 5 && mirror.contains("return await mirror(now, isNew: false)"))
     #expect(calls("health.save(") == 1 && mirror.contains("await health.save("))
+    #expect(calls("health.ownSamples(") == 1 && mirror.contains("await health.ownSamples("))
     #expect(calls("health.retireSample(") == 2 && mirror.contains("await health.retireSample("))
     #expect(calls("health.retract(") == mirror.components(separatedBy: "health.retract(").count - 1)
     #expect(try SourceScan.code(service).contains("let turns = Turns()"))
@@ -72,22 +124,41 @@ struct HealthMirrorSourceTests {
   func turnsReadTheRowAgain() throws {
     let mirror = try SourceScan.block("func mirror(_ drink:", in: try SourceScan.code(store))
     let again = try #require(mirror.range(of: "try repository.entryOrThrow(with: drink.id)?.logged"))
-    let named = try #require(mirror.range(of: "drink.healthKitSampleID = now.healthKitSampleID"))
-    let same = try #require(mirror.range(of: "guard now == drink else { return .unchanged }"))
-    let first = try #require(mirror.range(of: "if !retiringFirst, old != nil { return .unchanged }"))
+    let taken = try #require(mirror.range(of: "drink = now"))
+    let first = try #require(mirror.range(of: "if isNew, old != nil { return .unchanged }"))
     let health = try #require(mirror.range(of: "await health."))
-    #expect(again.lowerBound < named.lowerBound && named.lowerBound < same.lowerBound)
-    #expect(same.lowerBound < first.lowerBound && first.lowerBound < health.lowerBound)
+    #expect(again.lowerBound < taken.lowerBound && taken.lowerBound < first.lowerBound)
+    #expect(first.lowerBound < health.lowerBound)
   }
 
-  /// An edit waiting its turn can name a sample the turn before it deleted. Asked
-  /// for that one, Health finds nothing, which is also its answer for another
-  /// app's sample, and the drink was then never written again.
-  @Test("A sample Health deleted a moment ago still counts as ours")
-  func retiredSamplesAreRemembered() throws {
+  /// An edit or a removal waiting its turn can name a sample the turn before it
+  /// replaced. Asked for that one, Health finds nothing, which is also its answer
+  /// for another app's sample, and the drink was then never written again.
+  @Test("A sample known to be in Health no longer is not taken for another app's, or named again")
+  func goneSamplesAreRemembered() throws {
+    let save = try SourceScan.body(of: "func save(_ drink:", in: service)
+    #expect(save.contains("gone.formUnion(standing.map(\\.id))"))
+    let own = try SourceScan.body(of: "func ownSamples(", in: service)
+    #expect(own.contains("if !standing.isEmpty, let sampleID, !standing.contains(where: { $0.id == sampleID }) { gone.insert(sampleID) }"))
     let retire = try SourceScan.body(of: "func retireSample(", in: service)
-    #expect(retire.contains("if deleted > 0 { retired.insert(sampleID) }"))
-    #expect(retire.contains("return retired.contains(sampleID) ? .retired : .notOurs"))
+    #expect(retire.contains("if deleted > 0, let sampleID { gone.insert(sampleID) }"))
+    #expect(retire.contains("return deleted > 0 || isGone ? .retired : .notOurs"))
+    let look = try SourceScan.body(of: "func fetchExternalChanges(", in: service)
+    #expect(look.contains("gone.formUnion(hiddenBefore == nil ? deleted : Set(identified.map(\\.uuid)))"))
+    let written = try SourceScan.body(of: "func save(_ drink:", in: store)
+    #expect(written.contains("drink.healthKitSampleID = named.flatMap { health.isGone($0) ? nil : $0 }"))
+  }
+
+  /// With no turn of its own coming, another device's edit that arrived while
+  /// Health answered left Health without the drink.
+  @Test("A drink edited while Health answered is mirrored again, and only a removed one's sample goes")
+  func editedMeanwhile() throws {
+    let mirror = try SourceScan.block("func mirror(_ drink:", in: try SourceScan.code(store))
+    let stale = try #require(mirror.range(of: "case .stale:"))
+    let gone = try SourceScan.block("guard let now = try repository.entryOrThrow(", in: String(mirror[stale.upperBound...]))
+    #expect(gone.contains("await health.retireSample(sampleID, for: drink.id)"))
+    let again = try #require(mirror.range(of: "return await mirror(now, isNew: false)"))
+    #expect(stale.lowerBound < again.lowerBound)
   }
 
   /// A sample from 1.8 has no identifier, so Health keeps it beside ours.
@@ -128,11 +199,215 @@ struct HealthMirrorSourceTests {
   /// applied. In one go, it would hold the main actor for all of it.
   @Test("A sweep yields between its steps, and moves the anchor after the last one")
   func sweepYieldsThenCommits() throws {
+    let steps = try SourceScan.block("while !sweep.isFinished", in: try SourceScan.body(of: "func takeIn(", in: store))
+    #expect(steps.contains("await Task.yield()"))
     let sync = try SourceScan.body(of: "func syncFromHealth(", in: store)
-    let loop = try #require(sync.range(of: "while !sweep.isFinished {"))
-    let yields = try #require(sync.range(of: "await Task.yield()"))
+    let last = try #require(sync.range(of: "try await takeIn(delta)", options: .backwards))
     let commit = try #require(sync.range(of: "health.commit(delta)"))
-    #expect(loop.lowerBound < yields.lowerBound)
-    #expect(yields.lowerBound < commit.lowerBound)
+    #expect(last.lowerBound < commit.lowerBound)
+    #expect(sync.components(separatedBy: "health.commit(").count == 2)
+  }
+
+  // MARK: - A drink deleted in Health leaves the log (ADR-0071)
+
+  /// A removal cannot be taken back and iCloud carries it everywhere, while
+  /// another device's edit can arrive as a deletion first and its sample after.
+  @Test("A drink leaves the log only when a second look at Health agrees")
+  func twoLooks() throws {
+    let sync = try SourceScan.body(of: "func syncFromHealth(", in: store)
+    let first = try #require(sync.range(of: "var missing = try await followDeletions(in: delta)"))
+    let wait = try #require(sync.range(of: "try await Task.sleep(for: .seconds(2))"))
+    let second = try #require(sync.range(of: "missing = try await followDeletions(in: delta, after: missing, isLast: looks == 4)"))
+    #expect(first.lowerBound < wait.lowerBound && wait.lowerBound < second.lowerBound)
+    // One that is still in doubt is asked about again next time.
+    #expect(sync.contains("if missing.isEmpty { health.commit(delta) }"))
+
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    #expect(removal.contains("let leaving = gone.filter { earlier.contains($0.id) }"))
+    #expect(removal.contains("try repository.removeDeletedInHealth(leaving)"))
+    #expect(try SourceScan.code(store).components(separatedBy: "removeDeletedInHealth(").count == 2)
+  }
+
+  /// Somebody who turns Tallyist's access off can have Health delete what it saved
+  /// in the same step, and what was deleted before 1.9 was deleted when the app
+  /// said the log would keep it.
+  @Test("Nothing is followed while Tallyist may not write to Health, or from before it followed at all")
+  func whenItFollows() throws {
+    let follow = try SourceScan.body(of: "func followDeletions(", in: store)
+    let guarded = try #require(follow.range(of: "guard delta.followsDeletions, health.authorization == .authorized else { return [] }"))
+    let turn = try #require(follow.range(of: "try await health.turns.take"))
+    #expect(guarded.lowerBound < turn.lowerBound)
+    #expect(follow[turn.upperBound...].contains("await removeWhatIsGone("))
+
+    let look = try SourceScan.code(service)
+    #expect(look.contains("followsDeletions: Self.followsDeletions"))
+    #expect(try SourceScan.block("static func storeAnchor(", in: look).contains("AppGroup.defaults.set(true, forKey: followsDeletionsKey)"))
+  }
+
+  /// Health has to say that it holds a drink no longer. That it did not answer is
+  /// something else.
+  @Test("Clearing Tallyist out of Health empties nothing, and a Health that will not answer removes nothing")
+  func doubtKeepsTheLog() throws {
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    let clearing = try #require(removal.range(
+      of: "HealthDeletions.isClearing(missing, healthHoldsOthers: try await health.holdsAny(besides: delta.ownAdded))"
+    ))
+    let goes = try #require(removal.range(of: "removeDeletedInHealth("))
+    #expect(clearing.lowerBound < goes.lowerBound)
+    for question in ["func standing(for drinks:", "func holdsAny("] {
+      let asked = try SourceScan.body(of: question, in: service)
+      #expect(asked.contains("return try await query.result(for: store)"))
+      #expect(!asked.contains("try?"))
+    }
+  }
+
+  /// The backfill runs before the look, so once anything had been logged since, Health
+  /// held something of the app's again and a clearing passed for deletions.
+  @Test("What the app has written since the last look does not say that anything was left in Health")
+  func clearingThenLogging() throws {
+    let look = try SourceScan.body(of: "func fetchExternalChanges(", in: service)
+    #expect(look.contains("let own = addedSamples.filter(Self.isOwn)"))
+    #expect(look.contains("ownAdded: Set(own.map(\\.uuid))"))
+    let any = try SourceScan.body(of: "func holdsAny(", in: service)
+    #expect(any.contains("limit: recent.count + 1") && any.contains("!recent.contains($0.uuid)"))
+    // Asked by what every sample of the app's says, whichever device wrote it.
+    #expect(any.contains("predicateForObjects(withMetadataKey: Self.gramsOfAlcoholKey)"))
+  }
+
+  /// 1.8 deletes a drink's sample and writes another that does not say whose it is. If
+  /// it corrected the time, nothing in Health connects the two.
+  @Test("While a sample from 1.8 has no row that names it, nothing leaves the log")
+  func anOlderDeviceIsWaitedFor() throws {
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    let waits = try #require(removal.range(of: "isSuperset(of: delta.unidentified) {"))
+    let goes = try #require(removal.range(of: "removeDeletedInHealth("))
+    #expect(waits.lowerBound < goes.lowerBound)
+    #expect(removal[waits.upperBound...].contains("return isLast ? [] : Set(gone.map(\\.id))"))
+  }
+
+  /// The change is the later word. Without this, an edit made here between the look
+  /// and the deletion went with the drink.
+  @Test("A drink the log has changed since Health had it is written again, not removed")
+  func aChangeOutlastsADeletion() throws {
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    let again = try #require(removal.range(of: "for drink in named where owed[drink.id] != nil { _ = await mirror(drink, isNew: false) }"))
+    let left = try #require(removal.range(of: "let drinks = named.filter { owed[$0.id] == nil }"))
+    let asked = try #require(removal.range(of: "health.standing(for:"))
+    #expect(again.lowerBound < left.lowerBound && left.lowerBound < asked.lowerBound)
+  }
+
+  /// The drink may have been put back on the device that wrote it.
+  @Test("An old removal deletes only what it left behind, and never by the entry's id alone")
+  func anOldRemovalWaits() throws {
+    let left = try SourceScan.body(of: "func leftBehind(", in: service)
+    #expect(left.contains("HealthSampleRetirement.isLeftBehind($0.version, by: debt.since, asOf: Date())"))
+    let deleted = try SourceScan.body(of: "func deleteSamples(", in: service)
+    #expect(deleted.contains("predicate: HKQuery.predicateForObjects(with: sampleIDs)"))
+    let settle = try SourceScan.block("func settle(_ entryID:", in: try SourceScan.code(store))
+    #expect(settle.contains("guard let left = await health.leftBehind(by: debt, for: entryID) else { return true }"))
+    // When a drink was deleted in Health is not known, so none from the last week is
+    // taken for older.
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    #expect(removal.contains("let since = Date().addingTimeInterval(-HealthSampleRetirement.aWeek)"))
+    #expect(removal.contains("isRemoval: true, since: since)"))
+  }
+
+  /// A row goes to iCloud whole. Written on a device that has not heard of an edit made
+  /// on another, it goes out as the newer word and takes the edit back everywhere.
+  @Test("What nobody asked for is written only after iCloud has gone first")
+  func iCloudGoesFirst() throws {
+    let code = try SourceScan.code(store)
+    func follows(_ last: String, _ first: String, in text: some StringProtocol) throws -> Bool {
+      let one = try #require(text.range(of: first), "\(first) is not there")
+      let other = try #require(text.range(of: last), "\(last) is not there")
+      return one.upperBound <= other.lowerBound
+    }
+    let backfill = try SourceScan.block("func backfillHealthKit()", in: code)
+    #expect(try follows("for id in repository.awaitingHealthKitSync()", "await iCloud.goesFirst()", in: backfill))
+
+    // Whatever else a foreground writes, it stops short of the first time.
+    let settle = try SourceScan.block("func settle(_ entryID:", in: code)
+    let held = "guard afterICloud else { return false }"
+    let writes = settle.components(separatedBy: held).dropFirst()
+    #expect(writes.count == 2 && calls("await mirror(", in: settle) == 1)
+    #expect(writes.first?.contains("_ = await mirror(row, isNew: false)") == true)
+    #expect(writes.last?.contains("await health.deleteSamples(left)") == true)
+    let owed = try SourceScan.block("func settleWithHealth()", in: code)
+    #expect(try follows("await iCloud.goesFirst()", "settle(entryID, afterICloud: false)", in: owed))
+    #expect(try follows("settle(entryID, afterICloud: true)", "await iCloud.goesFirst()", in: owed))
+
+    let look = try SourceScan.block("func removeWhatIsGone(", in: code)
+    #expect(try follows("await mirror(drink, isNew: false)", "guard afterICloud || named.allSatisfy({ owed[$0.id] == nil }) else { return nil }", in: look))
+    #expect(try follows("repository.recordHealthSample(sample", "guard afterICloud || found.moved.isEmpty else { return nil }", in: look))
+    let follow = try SourceScan.block("func followDeletions(", in: code)
+    #expect(try follows("await iCloud.goesFirst()", "if let missing = try await look(afterICloud: false) { return missing }", in: follow))
+    #expect(try follows("return try await look(afterICloud: true) ?? []", "await iCloud.goesFirst()", in: follow))
+    // What the reader asks for by a tap waits for nothing.
+    #expect(calls("iCloud.goesFirst()", in: code) == 3)
+
+    #expect(try SourceScan.code("DrinkTracker/DrinkTrackerApp.swift").contains("CloudArrival.shared.start()"))
+    let arrival = try SourceScan.code("DrinkTracker/Persistence/CloudArrival.swift")
+    #expect(try follows("while !wait.isOver(at: Date()), !Task.isCancelled {", "guard Diagnostics.cloudKitStatusCode == \"available\" else { return }", in: arrival))
+    for heard in ["note.finishedImport", "willEnterForegroundNotification", "didEnterBackgroundNotification"] {
+      #expect(arrival.contains(heard))
+    }
+  }
+
+  private func calls(_ call: String, in text: some StringProtocol) -> Int {
+    text.components(separatedBy: call).count - 1
+  }
+
+  /// On iOS 27 a reader can let the app read only from a day on. Health then tells it
+  /// that another app's older record went, and not that it was written again.
+  @Test("Another app's older record is not taken for deleted where the app may read only later ones")
+  func readingLimited() throws {
+    let look = try SourceScan.body(of: "func fetchExternalChanges(", in: service)
+    let asked = try #require(look.range(of: "do { hiddenBefore = try await readLimit() } catch { return nil }"))
+    let known = try #require(look.range(of: "gone.formUnion("))
+    #expect(asked.lowerBound < known.lowerBound)
+    let limit = try SourceScan.body(of: "func readLimit(", in: service)
+    #expect(limit.contains("try await store.earliestAuthorizedSampleDate(for: [beverageType])[beverageType]"))
+    // CI's SDK has no way to ask. What it builds follows none of them on iOS 27.
+    #expect(limit.contains("return .distantFuture"))
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    #expect(removal.contains("hiddenBefore: delta.hiddenBefore, own: delta.deletedEntries"))
+  }
+
+  /// Written down after Health was asked, a change that Health refused, or that the
+  /// app was stopped in the middle of, was one it never got.
+  @Test("What the log changed is written down before Health is asked, and done again at the next foreground")
+  func whatHealthIsOwed() throws {
+    for function in ["func save(_ drink:", "func delete(_ drink:"] {
+      let body = try SourceScan.body(of: function, in: store)
+      let owed = try #require(body.range(of: "health.owe("), "\(function) writes nothing down")
+      let turn = try #require(body.range(of: "health.turns.take"))
+      #expect(owed.lowerBound < turn.lowerBound, "\(function) asks Health first")
+    }
+    let sweep = try SourceScan.block("func runForegroundSweep()", in: try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift"))
+    let settle = try #require(sweep.range(of: "await store.settleWithHealth()"))
+    let backfill = try #require(sweep.range(of: "await store.backfillHealthKit()"))
+    let sync = try #require(sweep.range(of: "await store.syncFromHealth()"))
+    #expect(settle.lowerBound < backfill.lowerBound && backfill.lowerBound < sync.lowerBound)
+  }
+
+  /// A drink removed while the app was still asking about another device's sample for
+  /// it: the older turn struck out the removal, and the sample stayed in Health.
+  @Test("A turn strikes out only the change it read, not one made since")
+  func onlyWhatWasRead() throws {
+    let strike = try SourceScan.block("func settled(_ entryID: UUID, _ debt: Debt?)", in: try SourceScan.code(service))
+    let same = try #require(strike.range(of: "guard let debt, owed[entryID] == debt else { return }"))
+    let struck = try #require(strike.range(of: "owed[entryID] = nil"))
+    #expect(same.lowerBound < struck.lowerBound)
+    // It is read with the row, before Health is asked anything.
+    let code = try SourceScan.code(store)
+    for (function, reads) in [
+      ("func mirror(_ drink:", "let debt = health.owed[drink.id]"),
+      ("func settle(_ entryID:", "guard let debt = health.owed[entryID] else { return true }")
+    ] {
+      let body = try SourceScan.block(function, in: code)
+      let read = try #require(body.range(of: reads), "\(function) reads none")
+      let asked = try #require(body.range(of: "await "))
+      #expect(read.lowerBound < asked.lowerBound, "\(function) reads it late")
+    }
   }
 }

@@ -609,7 +609,9 @@ review…").**
 findings, in eight stacked branches. The owner answered the other three the same day: a
 no-alcohol record keeps its date in every time zone (12, ADR-0070), VoiceOver can open the
 watch's type picker (18), and the Home Screen widget goes on showing its count on a locked phone,
-as they meant it to (21) (the bullet "A review of the whole repository opens 1.9…").**
+as they meant it to (21). They also asked for a round trip with Health: a drink deleted in the
+Health app now leaves the log (11, ADR-0071) (the bullet "A review of the whole repository opens
+1.9…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7555,12 +7557,13 @@ Open items for v1.2:
   is as the owner meant it (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
   Xcode listed them at 75e14b9, and the owner asked for them to be fixed here. Each was confirmed
   in the code first; none was wrong. The spec's table says what each changes for a reader and
-  where it is recorded. They are ten stacked branches: `claude/store-fallback`,
+  where it is recorded. They are eleven stacked branches: `claude/store-fallback`,
   `claude/day-bounds`, `claude/failed-write-again`, `claude/health-mirror`,
   `claude/widget-truth`, `claude/sheet-access`, `claude/calendar-drag`,
-  `claude/scripts-and-ci`, `claude/marker-dates` and `claude/watch-voiceover`. No schema change, no
-  CloudKit step and no new words on screen: Today's storage warning is Settings' own, and the
-  action VoiceOver names on the watch has the words of Today's link.
+  `claude/scripts-and-ci`, `claude/marker-dates`, `claude/watch-voiceover` and
+  `claude/health-round-trip`. No schema change, no CloudKit step and no new words on screen: Today's
+  storage warning is Settings' own, and the action VoiceOver names on the watch has the words of
+  Today's link.
   - **Rules that came out of it:**
     - `StoreSession` (`Shared/AppGroup.swift`) holds the store a launch runs on, for the phone and
       the watch. On memory it asks for the store again at each foreground and carries across, in
@@ -7573,8 +7576,26 @@ Open items for v1.2:
       `DrinkRepository` goes through `read`, which settles it (ADR-0004). A new fetch there goes
       through it too.
     - Every Health sample carries its entry's id as Health's sync identifier, so a second writer
-      replaces a sample. Whose sample it is comes from how many Health deleted, never from a
-      query, which hides other apps' samples when reading is off (ADR-0004, ADR-0016).
+      replaces a sample. A sample is the app's if Health shows it as the app's, which it always
+      does. That another app's is not there proves nothing, because a query hides those when
+      reading is off (ADR-0004, ADR-0016).
+    - **The app never leaves Health without a drink it had given it** (ADR-0071). The log takes a
+      drink's absence from Health for somebody's deletion and removes it, so anything that deletes a
+      sample and then writes another loses the drink: write first. `HealthDeletions` has the rule, any
+      doubt keeps the drink, and drinks from more than 14 days gone at once (or more than 3 with none
+      of Tallyist's left) are Health being cleared, which leaves the log alone. A change Health has
+      not taken is in `HealthKitService.owed` and done at the next foreground.
+    - **An edit another device made is never written here from what Health shows of it.** iCloud is
+      bringing its row, and one written here first would go out as the newer word and undo the edit
+      everywhere. A sample's version says whether to expect one: even where it only mirrors a drink,
+      odd where somebody changed it or put it back (`HealthSampleVersion`, `StandingSample.isEdit`).
+    - **What a foreground writes unasked lets iCloud go first** (`CloudArrival.goesFirst()`), for up to
+      five seconds. A row goes to iCloud whole, so an iPad that gave a watch drink its sample before it
+      had heard of the iPhone's edit took the edit back, in 1.8 too. A new sweep that writes a row or a
+      sample waits there first. A tap never does, nor a drink leaving the log.
+    - **On iOS 27 a reader can let the app read Health only from a day on** (Limited Access). Its own
+      samples still show, whatever their age. Another app's older ones do not, though their deletion
+      is reported, so not seeing one of those proves nothing (`hiddenBefore`).
     - **Whatever the app does in Health for a drink takes a turn** (`HealthKitService.turns`), after
       the log has the change and never holding it up. Two edits close together, or a save under the
       backfill, could leave Health without the drink (ADR-0004).
@@ -7588,13 +7609,13 @@ Open items for v1.2:
       right for every zone but Kiritimati, Midway, Niue and Pago Pago, which are right at home.
     - A custom size has to be a size to log (`CustomSize`), and a calendar drag is `DaySelection`,
       ended by a `@GestureState`, because `onEnded` never comes for a gesture the system takes away.
-  - **A cost to know (item 11):** a drink whose own Health sample someone deleted in the Health
-    app is no longer put back there by an edit. The app cannot tell that from another app's sample
-    it may not see, and a drink missing from Health is the smaller fault of the two.
+  - **The round trip's wording is not in the app yet.** The policy, the support page and Settings do
+    not say that a drink deleted in Health leaves Tallyist; the words are the owner's to approve,
+    and 1.9 is not to be submitted without them (`docs/tallyist-1.9-spec.md`).
   - **Not changed, on the owner's word:** the Home Screen widget's count and ≈ line are not
     `.privacySensitive()`, so Today View and StandBy may show them on a locked phone (item 21,
     ADR-0045's note). Do not raise it again.
-  - **Not seen on hardware:** two devices on one iCloud account (6, 10); a phone's own midnight, and
+  - **Not seen on hardware:** two devices on one iCloud account (6, 10, 11); a phone's own midnight, and
     the watch face's with a sitting across it (7); a store that cannot be opened before the first
     unlock (3); VoiceOver itself and a real Arabic keypad (5, 17); a call arriving under a drag (13).
   - **Run the integration suite on iOS 26.5 as well as the newest system**, since CI's runner is on
@@ -7602,7 +7623,10 @@ Open items for v1.2:
   - **Tooling:**
     - `DrinkStore` runs without HealthKit in a scratch package: the core's sources, the repository
       and `DrinkStore.swift` over a stand-in service with its own delays. It tried 48,000 random
-      orderings of overlapping saves, edits, removals and backfills in two minutes.
+      orderings of overlapping saves, edits, removals and backfills in two minutes, and with a second
+      device, iCloud and Health between the two it found what no single device shows. Its clock has to
+      move as real ones do: a millisecond at a time, two devices wrote the same version. And a drink
+      has to be waiting on both devices, or a device that is only opened never shows what it undoes.
     - Real presses and drags with no grant to ask for: a scratch project holding one UI-test bundle,
       `xcodebuild build-for-testing` once, then `test-without-building` with `TEST_RUNNER_` settings,
       driving the installed app through `XCUIApplication(bundleIdentifier:)`. A gesture is taken
@@ -7615,9 +7639,12 @@ Open items for v1.2:
       code back.
     - A midnight a minute away for a widget: set `NSTimeZone.default` inside the provider's
       `getTimeline`, from an App Group setting; in the bundle's `init` it is ignored.
+    - The Health app answers that bundle too: Browse → Other Data → Alcohol Consumption → Show All
+      Data, then a swipe left on a row and its trash button. A row is a day, and all its drinks go.
     - Health's permission without its sheet: with the simulator shut down, the `status` of object
       type 251 in `data/Library/Health/healthdb.sqlite`'s `authorization` table (101 both allowed,
-      102 writing only, 104 neither).
+      102 writing only, 104 neither). Limited Access is chosen in Settings, under Privacy & Security,
+      Health, the app and then the type.
     - Six booted simulators and one runaway script reached the Mac's limit of 4,000 processes
       ("fork: Resource temporarily unavailable"): shut down the ones not in use. The runaway was a
       script that builds scratch repositories, run from a git hook, where `GIT_DIR` points every

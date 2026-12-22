@@ -40,6 +40,9 @@ struct DrinkTrackerApp: App {
     // arrives while no view is on screen.
     WidgetReloads.start()
 
+    // The Health sweep holds back what nobody asked for until iCloud has been in.
+    CloudArrival.shared.start()
+
     // The tip jar's renewal reminder is re-derived here, at launch and on every
     // foreground, rather than only while its screen is open, so the next
     // reminder after a renewal does not wait for someone to open that screen

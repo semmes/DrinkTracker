@@ -1,7 +1,8 @@
 # 0016 — Adoption turns an import into a typed entry, and never touches Health
 
 **Status:** accepted · **Date:** 2026-08-26 · **Relates to:** ADR-0014 (its
-reopen path), ADR-0003 / PRD invariant 7, invariant 6
+reopen path), ADR-0003 / PRD invariant 7, invariant 6 · **Amended by:** ADR-0071
+(an adopted drink leaves the log when its sample is deleted)
 
 ## Context
 
@@ -37,6 +38,8 @@ entry out of the HealthKit backfill, so no second sample is ever written.
 count-based rows; an adopted entry has typed-in facts and is Tallyist's own
 record now. If the source app deletes its sample, the user's typed entry
 stays — the mirror direction never inverts (ADR-0014's rule, inherited).
+*(Reversed on 2026-12-22 by ADR-0071: it goes too, unless Health holds the drink
+under another sample.)*
 
 **Only single-count imports are adoptable** (`LoggedDrink.isAdoptable`). A
 "3 drinks" sample cannot become one typed entry without breaking invariant 7
@@ -135,7 +138,9 @@ objects that it has previously saved to the HealthKit store"), so the answer is 
 the reader allows it to read. One is `retired`, and the save writes a replacement. None is
 `notOurs`, which stands for both of the cases the app cannot tell apart, another app's sample and
 none at all: the row keeps the id it had and nothing is written. `foreign` is gone, since nothing
-asked for the difference.
+asked for the difference. *(Since ADR-0071 an edit asks what Health holds before it writes, and
+deletes after; `HealthKitService.ownSamples`. The rule is the same: Health always shows the app
+what the app wrote.)*
 
 **Undo no longer leans on "not there".** A removal that retired our sample gives Undo a drink that
 names none, so putting it back writes a fresh one; any other removal leaves the id as it was
@@ -144,7 +149,8 @@ names none, so putting it back writes a fresh one; any other removal leaves the 
 **The cost:** a drink whose own sample has gone from Health some other way, because the reader
 deleted it there or the phone was restored without its Health data, is not put back by an edit. It
 used to be. Health then goes without a drink the reader took out of it, where the alternative puts
-one in twice that they never see. No stored field was needed, so no schema step.
+one in twice that they never see. No stored field was needed, so no schema step. *(Since ADR-0071
+a drink the reader deleted in Health leaves the log.)*
 
 **Verified** on a throwaway iPhone 17 Pro (iOS 27.2) with a second app standing in for the other
 one, writing allowed and reading denied. An adopted drink edited, removed and undone: 1.8's code

@@ -342,7 +342,7 @@ struct DrinkRepository {
     /// brought while Health answered.
     case alreadyMirrored(UUID)
     /// The row is gone, or an edit has changed its facts. The sample mirrors a
-    /// drink the log does not hold, and taking it back is the caller's job.
+    /// drink the log does not hold, and what becomes of it is the caller's job.
     case stale
   }
 
@@ -721,9 +721,8 @@ struct DrinkRepository {
 
   /// Removes mirrored entries whose external samples were deleted from Health.
   ///
-  /// Touches only count-based rows: a deleted sample that *this app* wrote means
-  /// someone pruned the mirror in the Health app, and the log — the source of
-  /// truth for the app's own entries — must not follow it.
+  /// Touches only count-based rows. A typed one goes too, but not on the report
+  /// alone: every edit is reported the same way (`removeDeletedInHealth`).
   ///
   /// Every id is read before anything is deleted, so a read that fails
   /// leaves no deletion pending. And every match, as for markers: two devices
@@ -751,6 +750,46 @@ struct DrinkRepository {
       context.delete(marker)
     }
     try commit()
+  }
+
+  /// The typed drinks that name one of these Health samples (ADR-0071).
+  ///
+  /// By name while there are some hundreds of them. After a clearing in Health
+  /// there can be thousands, and then one read of every drink that names a sample
+  /// is the quicker way.
+  func drinks(naming sampleIDs: Set<UUID>) throws -> [LoggedDrink] {
+    let found = sampleIDs.count <= 500
+      ? try entries(mirroring: Array(sampleIDs))
+      : try read(FetchDescriptor<DrinkEntry>(predicate: #Predicate { $0.healthKitSampleID != nil }))
+    return found.map(\.logged).filter { drink in
+      !drink.isImportedFromHealth && drink.healthKitSampleID.map(sampleIDs.contains) == true
+    }
+  }
+
+  /// Which of these samples an entry of the log names, typed or mirrored.
+  func samplesNamed(among sampleIDs: [UUID]) throws -> Set<UUID> {
+    Set(try entries(mirroring: sampleIDs).compactMap(\.healthKitSampleID))
+  }
+
+  /// Removes drinks somebody deleted in Health, in one save, and says how many
+  /// went. `HealthDeletions` decides which, and `DrinkStore` when.
+  ///
+  /// Only one that still reads as it did when that was decided. Health was asked
+  /// in between, and what iCloud or a widget did to a row meanwhile was not in the
+  /// question.
+  @discardableResult
+  func removeDeletedInHealth(_ drinks: [LoggedDrink]) throws -> Int {
+    guard !drinks.isEmpty else { return 0 }
+    let ids = drinks.map(\.id)
+    let decided = Set(drinks)
+    let doomed = try read(FetchDescriptor<DrinkEntry>(predicate: #Predicate { ids.contains($0.entryID) }))
+      .filter { decided.contains($0.logged) }
+    guard !doomed.isEmpty else { return 0 }
+    for entry in doomed {
+      context.delete(entry)
+    }
+    try commit()
+    return doomed.count
   }
 
   /// Leaves one entry for each Health sample that several mirror, and says how

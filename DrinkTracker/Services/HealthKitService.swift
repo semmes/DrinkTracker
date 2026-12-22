@@ -32,10 +32,15 @@ final class HealthKitService {
   /// and in the order asked (`DrinkStore`). One queue for the process, as above.
   let turns = Turns()
 
-  /// Samples of this app's that Health has deleted since the app started. An
-  /// edit or a removal written to the log while the sample its row names was
-  /// being replaced still names that one when its own turn comes.
-  @ObservationIgnored private var retired: Set<UUID> = []
+  /// Samples known to be in Health no longer: replaced or deleted by the app since
+  /// it started, or gone by Health's own account. An edit or a removal written to
+  /// the log while the sample its row names was being replaced still names that one
+  /// when its own turn comes, and an Undo can put back a drink whose sample
+  /// somebody deleted in Health. Asked for it, Health finds nothing, which is also
+  /// its answer for another app's sample. A new one may take this one's place.
+  @ObservationIgnored private var gone: Set<UUID> = []
+
+  func isGone(_ sampleID: UUID) -> Bool { gone.contains(sampleID) }
 
   private var beverageType: HKQuantityType {
     HKQuantityType(.numberOfAlcoholicBeverages)
@@ -98,8 +103,9 @@ final class HealthKitService {
     }
   }
 
-  /// Writes one beverage sample. Returns the sample's UUID so an edit can
-  /// retract it later, or `nil` if Health is unavailable or not authorized.
+  /// Writes one beverage sample, in the place of any the app has in Health for the
+  /// same drink. Returns its UUID, or `nil` if Health is unavailable or not
+  /// authorized, or would not take it; then what it held still stands.
   ///
   /// **The sample carries its entry's id, as a sync identifier, and the time it
   /// was written, as its version.** Health keeps one sample for an identifier:
@@ -107,16 +113,28 @@ final class HealthKitService {
   /// ignored. That is for two devices that each backfill a drink before iCloud
   /// has brought either the other's row, which left two samples. Apple says the
   /// identifier holds across a person's devices; here it was seen on one, and a
-  /// device still on 1.8 writes none. The version is the time, so an edit's is
-  /// always higher than the save's it replaces, with nothing stored to count
-  /// from.
+  /// device still on 1.8 writes none. The version is the time, so there is nothing
+  /// to store and count from, and it says whether the sample only mirrors the drink or
+  /// stands for a change to it (`HealthSampleVersion`).
   ///
   /// Two things follow for whoever keeps the returned id (both seen on iOS
   /// 27.2, ADR-0004's second 2026-12-22 amendment). A save that is ignored still
   /// reports success, and a replaced sample can no longer be found under its
   /// own id. So the id a row names may be a sample Health no longer holds, and
-  /// `retireSample` looks for the entry's identifier as well.
-  func save(_ drink: LoggedDrink) async -> UUID? {
+  /// `ownSamples` and `retireSample` look for the entry's identifier as well.
+  ///
+  /// **The new sample is in before an old one goes**, so there is no moment, and
+  /// no way for the app to be stopped, in which Health is without a drink the log
+  /// has. That is what lets the log take a drink's absence from Health for
+  /// somebody's deletion (ADR-0071). Health itself replaces one that has the
+  /// identifier. One written before 1.9 has none and is deleted here.
+  ///
+  /// - Parameters:
+  ///   - standing: what `ownSamples` found. A drink the log has never mirrored has
+  ///     nothing there to ask for.
+  ///   - isFirst: whether the drink is only being mirrored, and nobody has changed it or
+  ///     put it back.
+  func save(_ drink: LoggedDrink, inPlaceOf standing: [OwnSample], isFirst: Bool) async -> UUID? {
     guard authorization == .authorized else { return nil }
 
     // The Health type counts beverages, not standard drinks, so a single logged
@@ -132,6 +150,7 @@ final class HealthKitService {
     // save at HealthKit's runtime validation with "(Function)". `Double` makes
     // that mistake a compile error.
     let grams: Double = drink.gramsOfAlcohol
+    let version = HealthSampleVersion.next(after: standing.compactMap(\.version), isFirst: isFirst, at: Date())
     let sample = HKQuantitySample(
       type: beverageType,
       quantity: HKQuantity(unit: .count(), doubleValue: 1),
@@ -141,68 +160,188 @@ final class HealthKitService {
         HKMetadataKeyWasUserEntered: true,
         Self.gramsOfAlcoholKey: grams,
         HKMetadataKeySyncIdentifier: drink.id.uuidString,
-        HKMetadataKeySyncVersion: Int((Date().timeIntervalSince1970 * 1000).rounded())
+        HKMetadataKeySyncVersion: version.number
       ]
     )
 
     do {
       try await store.save(sample)
-      return sample.uuid
     } catch {
       return nil
     }
+    let unidentified = Set(standing.filter { $0.version == nil }.map(\.id))
+    if !unidentified.isEmpty {
+      let deleted = try? await store.deleteObjects(
+        of: beverageType, predicate: HKQuery.predicateForObjects(with: unidentified)
+      )
+      guard let deleted, deleted > 0 else {
+        // Health will not let go of it, so the drink has two. The new one goes.
+        await retract(sample.uuid)
+        return nil
+      }
+    }
+    gone.formUnion(standing.map(\.id))
+    return sample.uuid
   }
 
-  /// What became of a sample the app asked to retire.
-  ///
-  /// Defined in the core package so the decision `DrinkStore.save` makes on
-  /// it — which sample to retire, and what the row keeps afterwards — is a
-  /// pure value pinned at tier 1 (`HealthSampleRetirement`). This service is
-  /// the only thing that produces one.
-  typealias RetireOutcome = HealthSampleRetirement.Outcome
+  /// A sample of this app's that Health holds for an entry.
+  struct OwnSample: Equatable, Sendable {
+    let id: UUID
+    /// None before 1.9, whose samples do not say which entry they are for either.
+    let version: HealthSampleVersion?
+  }
 
-  /// Removes this app's sample for an entry, used when the entry is edited or
-  /// deleted, and says whether there was one.
+  /// What Health holds of this app's for an entry, and whose that makes the
+  /// sample its row names.
   ///
-  /// Found by the sample id its row names, or by the entry's own identifier,
+  /// Found by the sample id the row names, or by the entry's own identifier,
   /// which every sample has carried since 1.9: the row's id may be of a sample
   /// Health has since replaced (`save`).
   ///
-  /// **Health deletes only what this app wrote, and says how many it deleted, so
-  /// the answer needs no look at anyone else's sample.** It used to be read off
-  /// a query. With read access off, a query leaves other apps' samples out and
-  /// does not say so, and "nothing found" was taken for "gone": editing an
-  /// adopted drink then wrote a second sample beside the other app's.
+  /// **Health always shows the app what the app wrote, so finding nothing means
+  /// the row's sample is another app's, or not in this Health.** It does not
+  /// mean that it was ours and is gone. With read access off a query leaves other
+  /// apps' samples out and does not say so, and an edit of an adopted drink that
+  /// took its silence that way wrote a second sample beside the other app's.
   ///
   /// The answer is what lets `DrinkStore` keep an adopted entry's foreign
   /// sample id instead of overwriting it with a fresh Tallyist sample's — the
   /// overwrite doubled the drink in Health and let a re-delivered sample
   /// insert a duplicate row.
-  func retireSample(_ sampleID: UUID?, for entryID: UUID) async -> RetireOutcome {
-    guard authorization == .authorized else { return .kept }
-    var predicates = [HKQuery.predicateForObjects(
+  func ownSamples(
+    for entryID: UUID, named sampleID: UUID?
+  ) async -> (owner: HealthSampleRetirement.Owner, standing: [OwnSample]) {
+    guard authorization == .authorized else { return (.unknown, []) }
+    let query = HKSampleQueryDescriptor(
+      predicates: [.quantitySample(type: beverageType, predicate: Self.samples(for: entryID, named: sampleID))],
+      sortDescriptors: []
+    )
+    guard let found = try? await query.result(for: store) else { return (.unknown, []) }
+    let standing = found.filter(Self.isOwn).map { sample in
+      OwnSample(id: sample.uuid, version: Self.version(of: sample))
+    }
+    // One of ours stands for the entry under another id, so the one its row names
+    // was ours too, and has been replaced.
+    if !standing.isEmpty, let sampleID, !standing.contains(where: { $0.id == sampleID }) { gone.insert(sampleID) }
+    if !standing.isEmpty || sampleID.map(gone.contains) == true { return (.ours, standing) }
+    return (found.contains { $0.uuid == sampleID } ? .notOurs : .unseen, [])
+  }
+
+  private static func samples(for entryID: UUID, named sampleID: UUID?) -> NSPredicate {
+    let identified = HKQuery.predicateForObjects(
       withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [entryID.uuidString]
-    )]
-    if let sampleID { predicates.append(HKQuery.predicateForObject(with: sampleID)) }
-    do {
-      let deleted = try await store.deleteObjects(
-        of: beverageType, predicate: NSCompoundPredicate(orPredicateWithSubpredicates: predicates)
+    )
+    guard let sampleID else { return identified }
+    return NSCompoundPredicate(orPredicateWithSubpredicates: [identified, HKQuery.predicateForObject(with: sampleID)])
+  }
+
+  private static func isOwn(_ sample: HKSample) -> Bool {
+    sample.sourceRevision.source.bundleIdentifier == (Bundle.main.bundleIdentifier ?? "")
+  }
+
+  private static func version(of sample: HKSample) -> HealthSampleVersion? {
+    (sample.metadata?[HKMetadataKeySyncVersion] as? NSNumber).map { HealthSampleVersion($0.intValue) }
+  }
+
+  /// What Health holds under these drinks' samples or ids, or at their moments,
+  /// whoever wrote it (ADR-0071).
+  ///
+  /// Throws when Health cannot be asked, which is not the same as holding nothing.
+  /// It always shows the app what the app wrote. Another app's samples it shows
+  /// only where the app may read them.
+  ///
+  /// - Parameter arrived: the app's own without an identifier that came since the last
+  ///   look. A device still on 1.8 edits by deleting a sample and writing another, so
+  ///   one of those may be an edit's. One that was there before stood beside the
+  ///   sample its row names: two such devices had each mirrored the drink.
+  func standing(for drinks: [LoggedDrink], arrived: Set<UUID>) async throws -> [StandingSample] {
+    guard !drinks.isEmpty else { return [] }
+    var either = [
+      HKQuery.predicateForObjects(
+        withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: drinks.map(\.id.uuidString)
+      ),
+      HKQuery.predicateForObjects(with: Set(drinks.compactMap(\.healthKitSampleID)))
+    ]
+    either += drinks.map { drink in
+      HKQuery.predicateForSamples(
+        withStart: drink.loggedAt.addingTimeInterval(-0.5), end: drink.loggedAt.addingTimeInterval(0.5)
       )
-      guard let sampleID else { return deleted > 0 ? .retired : .notOurs }
-      if deleted > 0 { retired.insert(sampleID) }
-      // Deleted a turn ago, it was ours no less.
-      return retired.contains(sampleID) ? .retired : .notOurs
-    } catch {
-      return .kept
+    }
+    let query = HKSampleQueryDescriptor(
+      predicates: [.quantitySample(type: beverageType, predicate: NSCompoundPredicate(orPredicateWithSubpredicates: either))],
+      sortDescriptors: []
+    )
+    return try await query.result(for: store).map { sample in
+      // What another app puts there is its own business.
+      let isOwn = Self.isOwn(sample)
+      let identifier = isOwn ? sample.metadata?[HKMetadataKeySyncIdentifier] as? String : nil
+      return StandingSample(
+        id: sample.uuid,
+        isEdit: isOwn && (Self.version(of: sample).map { !$0.isFirst } ?? arrived.contains(sample.uuid)),
+        drinkID: identifier.flatMap(UUID.init(uuidString:)),
+        moment: sample.startDate,
+        count: sample.quantity.doubleValue(for: .count())
+      )
     }
   }
 
-  /// Takes back one sample the app has just written, for a drink the log turned
-  /// out not to hold.
+  /// Whether Health holds any sample of this app's but those `recent` ones. Every
+  /// one it has ever written, on any device, says how many grams it stands for.
+  func holdsAny(besides recent: Set<UUID>) async throws -> Bool {
+    let query = HKSampleQueryDescriptor(
+      predicates: [.quantitySample(type: beverageType, predicate: HKQuery.predicateForObjects(withMetadataKey: Self.gramsOfAlcoholKey))],
+      sortDescriptors: [],
+      limit: recent.count + 1
+    )
+    return try await query.result(for: store).contains { !recent.contains($0.uuid) }
+  }
+
+  /// What became of a sample the app asked to delete.
   ///
-  /// By the sample's own id alone, never the entry's: an edit that landed
-  /// meanwhile has a sample of its own under the entry's identifier, and that
-  /// one stays.
+  /// Defined in the core package, so what a removed drink carries into its Undo
+  /// is a pure value pinned at tier 1 (`HealthSampleRetirement`). This service is
+  /// the only thing that produces one.
+  typealias RetireOutcome = HealthSampleRetirement.Outcome
+
+  /// Deletes this app's samples for an entry that has just been removed, and says
+  /// whether there was one. Health deletes only what this app wrote, and says how
+  /// many it deleted.
+  func retireSample(_ sampleID: UUID?, for entryID: UUID) async -> RetireOutcome {
+    // Replaced or deleted a turn ago, it was ours no less, and it is not in Health
+    // whatever that says now.
+    let isGone = sampleID.map(gone.contains) == true
+    guard authorization == .authorized else { return isGone ? .retired : .kept }
+    do {
+      let deleted = try await store.deleteObjects(
+        of: beverageType, predicate: Self.samples(for: entryID, named: sampleID)
+      )
+      if deleted > 0, let sampleID { gone.insert(sampleID) }
+      return deleted > 0 || isGone ? .retired : .notOurs
+    } catch {
+      return isGone ? .retired : .kept
+    }
+  }
+
+  /// What an entry removed some time ago has left in Health, or been sent there since
+  /// (`HealthSampleRetirement.isLeftBehind`). None when Health would not say.
+  func leftBehind(by debt: Debt, for entryID: UUID) async -> Set<UUID>? {
+    let held = await ownSamples(for: entryID, named: debt.sampleID)
+    guard held.owner != .unknown else { return nil }
+    return Set(held.standing.filter {
+      $0.id == debt.sampleID || HealthSampleRetirement.isLeftBehind($0.version, by: debt.since, asOf: Date())
+    }.map(\.id))
+  }
+
+  /// Deletes these samples of the app's by their own ids alone. False when Health
+  /// would not.
+  func deleteSamples(_ sampleIDs: Set<UUID>) async -> Bool {
+    let deleted = try? await store.deleteObjects(
+      of: beverageType, predicate: HKQuery.predicateForObjects(with: sampleIDs)
+    )
+    return deleted != nil
+  }
+
+  /// Takes back one sample the app has just written, by its own id alone.
   func retract(_ sampleID: UUID) async {
     _ = try? await store.deleteObjects(of: beverageType, predicate: HKQuery.predicateForObject(with: sampleID))
   }
@@ -219,6 +358,59 @@ final class HealthKitService {
     return !found.isEmpty
   }
 
+  // MARK: - What Health has yet to hear of (ADR-0071)
+
+  /// A change to the log that Health may not have.
+  struct Debt: Codable, Equatable, Sendable {
+    /// The sample the entry's row named, if any.
+    var sampleID: UUID?
+    /// When the log had the change.
+    var since: Date
+    /// Whether the log removed the drink. A changed one whose row is not there was
+    /// not removed: the log empties for a time when iCloud is signed out of.
+    var isRemoval: Bool
+
+    /// For how long one is looked at again. After a removal, another device can
+    /// have written a sample for the drink before iCloud told it, and that reaches
+    /// this Health whenever the two next sync. An edit may be waiting for the
+    /// sample it is to replace, on a new device whose Health is still filling.
+    static let isRemembered: TimeInterval = 30 * 24 * 60 * 60
+  }
+
+  /// The entries the log has changed or removed, until Health is known to have it.
+  ///
+  /// Health can refuse, with its access turned off or the phone locked, and the
+  /// app can be stopped before it has asked. Either left Health with the drink as
+  /// it was, or with one the log had removed, for good. Now each is written down as
+  /// the log changes, and done again at the next foreground unless it has been
+  /// struck out (`DrinkStore.settleWithHealth`). In the App Group's defaults,
+  /// because the process that wrote it may be gone by then.
+  private(set) var owed: [UUID: Debt] {
+    get {
+      guard let stored = AppGroup.defaults.data(forKey: Self.owedKey) else { return [:] }
+      return (try? JSONDecoder().decode([UUID: Debt].self, from: stored)) ?? [:]
+    }
+    set {
+      AppGroup.defaults.set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), forKey: Self.owedKey)
+    }
+  }
+
+  private static let owedKey = "healthOwedEntries"
+
+  /// A drink with no sample, where the app may not write one, has nothing in Health
+  /// for a change to reach.
+  func owe(_ entryID: UUID, _ sampleID: UUID?, isRemoval: Bool, since: Date = Date()) {
+    guard sampleID != nil || authorization == .authorized else { return }
+    owed[entryID] = Debt(sampleID: sampleID, since: since, isRemoval: isRemoval)
+  }
+
+  /// Strikes one out, unless the log has changed the drink again since `debt` was read.
+  /// That change has a turn of its own coming, and Health may not have it yet.
+  func settled(_ entryID: UUID, _ debt: Debt?) {
+    guard let debt, owed[entryID] == debt else { return }
+    owed[entryID] = nil
+  }
+
   // "DrinkTrackerStandardDrinks" existed as a second key but never shipped a
   // sample: the value passed for it was the crashing method reference above, so
   // every save that would have written it threw instead. No compatibility to
@@ -230,7 +422,24 @@ final class HealthKitService {
   /// What changed in Health since the last look.
   struct ExternalBeverageDelta: Sendable {
     let added: [ExternalBeverageSample]
+    /// The app's own among those added, from this device or another. Never taken in.
+    let ownAdded: Set<UUID>
+    /// Those of them that do not say which drink they are for, which a device still
+    /// on 1.8 wrote.
+    let unidentified: Set<UUID>
+    /// Every sample Health no longer holds, whoever wrote it and whoever deleted it.
     let deletedIDs: [UUID]
+    /// The entries the app's own samples among those stood for. Health keeps the
+    /// identifier of a sample it no longer holds (`save`), and nothing else of it.
+    let deletedEntries: Set<UUID>
+    /// From when the app may read what other apps write, where the reader gave it
+    /// less than everything (iOS 27). It is told of an older record's deletion all
+    /// the same, and not that it was written again.
+    let hiddenBefore: Date?
+    /// Whether a drink may leave the log on the strength of them. Not the first
+    /// time this version looks: what was deleted before then was deleted when
+    /// Tallyist said the log would keep it (ADR-0071).
+    let followsDeletions: Bool
     /// The anchor this delta advances to, archived. Written by `commit`, not
     /// by the fetch, so a sweep killed mid-application replays what it never
     /// applied instead of skipping it — which matters most on the one-time
@@ -261,11 +470,11 @@ final class HealthKitService {
     let stored = Self.storedAnchor()
     let generationIsCurrent = Self.anchorGenerationIsCurrent
     var addedSamples: [HKQuantitySample] = []
-    var deletedIDs: [UUID] = []
+    var deletedObjects: [HKDeletedObject] = []
 
-    // A stale generation means "walk history again from nothing". A walk
-    // from no anchor reports no deletions, though — they exist only relative
-    // to an anchor — so drain the outgoing one first, or anything deleted at
+    // A stale generation means "walk history again from nothing". Apple does
+    // not say that a walk from no anchor reports deletions (on iOS 26.5 and
+    // 27.2 it does), so drain the outgoing one first, or anything deleted at
     // the source since the last sweep under the old reading would leave a
     // mirror nothing can ever remove.
     if let stored, !generationIsCurrent {
@@ -275,7 +484,7 @@ final class HealthKitService {
       )
       guard let drained = try? await drain.result(for: store) else { return nil }
       addedSamples += drained.addedSamples
-      deletedIDs += drained.deletedObjects.map(\.uuid)
+      deletedObjects += drained.deletedObjects
     }
 
     let descriptor = HKAnchoredObjectQueryDescriptor(
@@ -284,13 +493,12 @@ final class HealthKitService {
     )
     guard let result = try? await descriptor.result(for: store) else { return nil }
     addedSamples += result.addedSamples
-    deletedIDs += result.deletedObjects.map(\.uuid)
+    deletedObjects += result.deletedObjects
     guard let anchor = Self.archive(result.newAnchor) else { return nil }
 
-    let ownBundleID = Bundle.main.bundleIdentifier ?? ""
     var seen = Set<UUID>()
     let added = addedSamples.compactMap { sample -> ExternalBeverageSample? in
-      guard sample.sourceRevision.source.bundleIdentifier != ownBundleID else { return nil }
+      guard !Self.isOwn(sample) else { return nil }
       // The drain and the walk overlap; one offer per sample is enough.
       guard seen.insert(sample.uuid).inserted else { return nil }
       let count = sample.quantity.doubleValue(for: .count())
@@ -300,17 +508,45 @@ final class HealthKitService {
       guard count.isFinite, count >= 0 else { return nil }
       return ExternalBeverageSample(id: sample.uuid, count: count, loggedAt: sample.startDate)
     }
-    // Deletions are reported for every source; the repository only acts on ones
-    // that mirror external samples, so the app's own log never follows a pruned
-    // mirror sample.
-    let deleted = Array(Set(deletedIDs))
+    let own = addedSamples.filter(Self.isOwn)
+    // Reported for every source, this app's own edits among them. Which of them
+    // the log follows is for `HealthDeletions` to say.
+    let deleted = Set(deletedObjects.map(\.uuid))
+    let identified = deletedObjects.filter { $0.metadata?[HKMetadataKeySyncIdentifier] is String }
+    var hiddenBefore: Date?
+    if !deleted.isEmpty {
+      do { hiddenBefore = try await readLimit() } catch { return nil }
+    }
+    // An edit writes a sample of the app's own where the one its row names is known
+    // to be gone. Another app's may have been written again out of sight.
+    gone.formUnion(hiddenBefore == nil ? deleted : Set(identified.map(\.uuid)))
 
     guard !added.isEmpty || !deleted.isEmpty else {
       // Nothing to apply, so nothing to lose by advancing now.
       Self.storeAnchor(anchor)
       return nil
     }
-    return ExternalBeverageDelta(added: added, deletedIDs: deleted, anchor: anchor)
+    return ExternalBeverageDelta(
+      added: added, ownAdded: Set(own.map(\.uuid)),
+      unidentified: Set(own.filter { $0.metadata?[HKMetadataKeySyncIdentifier] == nil }.map(\.uuid)),
+      deletedIDs: Array(deleted),
+      deletedEntries: Set(identified.compactMap {
+        ($0.metadata?[HKMetadataKeySyncIdentifier] as? String).flatMap(UUID.init(uuidString:))
+      }),
+      hiddenBefore: hiddenBefore, followsDeletions: Self.followsDeletions, anchor: anchor
+    )
+  }
+
+  /// From when the app may read what other apps write. None where the reader set no
+  /// such day, which Health says of an app that may read nothing too.
+  private func readLimit() async throws -> Date? {
+    guard #available(iOS 27, *) else { return nil }
+    #if compiler(>=6.4)
+    return try await store.earliestAuthorizedSampleDate(for: [beverageType])[beverageType]
+    #else
+    // Built without the means to ask, so nothing of another app's is taken for gone.
+    return .distantFuture
+    #endif
   }
 
   /// Records that `delta` has been applied: the anchor advances and the
@@ -357,6 +593,16 @@ final class HealthKitService {
   private static func storeAnchor(_ anchor: Data) {
     AppGroup.defaults.set(anchor, forKey: anchorKey)
     AppGroup.defaults.set(currentAnchorGeneration, forKey: anchorGenerationKey)
+    AppGroup.defaults.set(true, forKey: followsDeletionsKey)
+  }
+
+  /// Whether the stored anchor is this version's, so that what is reported from it
+  /// was deleted while the log followed deletions. A generation of its own would
+  /// walk all of Health's history again to say as much.
+  private static let followsDeletionsKey = "healthDeletionsFollowed"
+
+  private static var followsDeletions: Bool {
+    AppGroup.defaults.bool(forKey: followsDeletionsKey)
   }
 
   // MARK: - The health pairing's reads (ADR-0048, ADR-0049)

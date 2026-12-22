@@ -4,7 +4,9 @@
 ADR-0011, PRD invariants 3 and 7 · **Amended by:** ADR-0025 — a zero-count
 sample, which this record never mentioned and the code silently dropped, is now
 a read-only no-alcohol marker, and deletion sync removes that marker as it
-removes a count-based mirror (the sync-mechanics bullet below predates it)
+removes a count-based mirror (the sync-mechanics bullet below predates it);
+and ADR-0071 — a drink of the log's own whose sample is deleted in Health now
+leaves the log too
 
 ## Context
 
@@ -48,7 +50,7 @@ reason.
 - Deletion sync removes only count-based mirrors. A Tallyist-written sample
   deleted in the Health app does *not* delete the log entry: the log is the
   source of truth for the app's own records (the mirror direction never
-  inverts).
+  inverts). *(Reversed on 2026-12-22 by ADR-0071.)*
 - Imports route through `saveOrThrow`, so an imported drink clears a same-day
   alcohol-free marker exactly like a logged one — evidence beats assertion,
   whichever app recorded the evidence. Calendar bulk fill skips days with

@@ -638,7 +638,8 @@ written as its version.** Apple's documentation: "If the new object has a greate
 the system replaces the old object with the new one." Its 2020 talk on synchronizing Health data
 says the identifier lets HealthKit "recognize a sample anywhere in the health ecosystem across
 any of the user's devices", and that a version that has not increased is ignored. The version is
-a time so that an edit always raises it with nothing new to store.
+a time so that an edit always raises it with nothing new to store. *(Since ADR-0071 it also says
+whether the sample only mirrors the drink or stands for a change to it: `HealthSampleVersion`.)*
 
 **What HealthKit does with the pair**, asked of it directly on an iOS 27.2 simulator:
 
@@ -653,7 +654,8 @@ So the sample id on a row can name a sample Health does not hold, and every look
 entry's identifier as well as by that id. Three things follow in `DrinkStore`:
 
 - An edit or a removal retires whatever stands for the entry (`HealthKitService.retireSample`),
-  whether or not the row names a sample.
+  whether or not the row names a sample. *(Since ADR-0071 an edit writes its sample first, and
+  what stood for the entry goes after.)*
 - A sample can find its row naming another by the time Health answers, one that iCloud has brought
   from another device. If Health has that device's sample as well, the two share no identifier, so
   the other was written by 1.8 or earlier, and ours is taken back. If not, ours stays: it has
@@ -679,7 +681,9 @@ that is gone, and writes another.
 So a save, a removal and each backfilled drink take turns (`Turns`, `HealthKitService.turns`). The
 log does not wait for them: each is in the store before Health is asked anything. At its turn each
 goes by what the row says then, and leaves a drink that has been edited again or removed to the
-turn that change has asked for. Samples Health has deleted are remembered while the app runs,
+turn that change has asked for. *(Since ADR-0071 it mirrors one edited meanwhile again at once.
+The edit can be another device's, for which no turn is coming, and Health was left without the
+drink.)* Samples Health has deleted are remembered while the app runs,
 because an edit written to the log meanwhile still names the old one, and deleting it again finds
 nothing.
 
@@ -694,10 +698,11 @@ nothing.
   two, as two devices always could.
 - If the app dies between retiring an edit's old sample and writing its new one, Health lacks
   that drink from then on: the next edit finds no sample of ours and writes none (ADR-0016's
-  amendment of this date). Before, the next edit wrote one.
+  amendment of this date). Before, the next edit wrote one. *(No longer, since ADR-0071: the new
+  one is in first.)*
 - A call Health never answered would hold up every later one until the app is started again. The
   backfill then mirrors the new drinks; an edit that was waiting leaves Health with the drink as it
-  was. No drink waits to reach the log, though ＋ and − on one screen wait for one another, as they
+  was *(until the next foreground, since ADR-0071)*. No drink waits to reach the log, though ＋ and − on one screen wait for one another, as they
   did.
 
 **One sweep at a time, whatever becomes of the views.** The recovery above rebuilds every screen,
