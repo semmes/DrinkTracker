@@ -276,6 +276,37 @@ struct DrinkRepositoryTests {
     #expect(repository.drinks(on: start).count == 1)
   }
 
+  /// Santiago's clocks went forward at midnight on 2025-09-07, so that day
+  /// starts at 01:00. It used to end a day after that, at 01:00 on the 8th, and
+  /// the day sheet's − on the 7th took a drink logged at 00:30 the next morning.
+  @Test("A day whose clocks changed at midnight ends at the next midnight")
+  func changeDayEndsAtMidnight() throws {
+    var santiago = Calendar(identifier: .gregorian)
+    santiago.timeZone = try #require(TimeZone(identifier: "America/Santiago"))
+    func at(_ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
+      try #require(santiago.date(
+        from: DateComponents(year: 2025, month: 9, day: day, hour: hour, minute: minute)
+      ))
+    }
+    let first = drink(at: try at(7, 1))
+    let last = drink(at: try at(7, 23, 59))
+    let nextMorning = drink(at: try at(8, 0, 30))
+    for item in [first, last, nextMorning] {
+      try repository.saveOrThrow(item, calendar: santiago)
+    }
+    let changeDay = try at(7, 12)
+
+    #expect(try repository.drinksOrThrow(on: changeDay, calendar: santiago).map(\.id) == [last.id, first.id])
+    #expect(try repository.drinksOrThrow(on: try at(8, 12), calendar: santiago).map(\.id) == [nextMorning.id])
+
+    // Emptied, the day can be recorded as no alcohol: the drink that refused it
+    // was the next day's.
+    try repository.deleteOrThrow(id: last.id)
+    try repository.deleteOrThrow(id: first.id)
+    #expect(try repository.markAlcoholFreeOrThrow(changeDay, calendar: santiago))
+    #expect(try allEntries().map(\.logged.id) == [nextMorning.id])
+  }
+
   // MARK: - Reads that can say they failed (ADR-0047)
 
   /// The widget and the complication read through `drinksOrThrow` so a failed

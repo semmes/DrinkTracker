@@ -364,11 +364,15 @@ struct DrinkRepository {
   /// that asks "does this day have drinks?" — the no-alcohol marker's, in
   /// both its user and its Health forms — because there a failed read passed
   /// off as an empty day *is* the answer that lets the write through.
+  ///
+  /// The day ends where the next one starts (`DayBounds`), so a day whose clocks
+  /// changed at midnight does not take in the first hour of the day after.
   func drinksOrThrow(on day: Date, calendar: Calendar = .current) throws -> [LoggedDrink] {
-    let start = calendar.startOfDay(for: day)
-    guard let end = calendar.date(byAdding: .day, value: 1, to: start) else {
+    guard let bounds = DayBounds(containing: day, calendar: calendar) else {
       throw DayReadError.unrepresentableDay
     }
+    let start = bounds.start
+    let end = bounds.end
     let descriptor = FetchDescriptor<DrinkEntry>(
       predicate: #Predicate { $0.loggedAt >= start && $0.loggedAt < end },
       sortBy: [SortDescriptor(\.loggedAt, order: .reverse)]

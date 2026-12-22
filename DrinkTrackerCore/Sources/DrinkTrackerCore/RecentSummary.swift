@@ -291,7 +291,6 @@ extension TrendSummary {
   ) -> Date {
     if calendar.isDate(day, inSameDayAs: now) { return now }
 
-    let startOfDay = calendar.startOfDay(for: day)
     let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
     let latest = drinks
       .filter { calendar.isDate($0.loggedAt, inSameDayAs: day) }
@@ -299,8 +298,7 @@ extension TrendSummary {
       .max()
     guard let latest else { return noon }
 
-    let lastSecond = calendar.date(byAdding: .day, value: 1, to: startOfDay)?
-      .addingTimeInterval(-1) ?? noon
+    let lastSecond = DayBounds(containing: day, calendar: calendar)?.lastSecond ?? noon
     return min(max(noon, latest.addingTimeInterval(1)), lastSecond)
   }
 }

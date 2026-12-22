@@ -142,6 +142,52 @@ struct LogExportTests {
     #expect(lines[1].hasSuffix(",Apple Health"))
   }
 
+  /// Two devices can write a drink and a marker for one day before CloudKit
+  /// merges. Every screen shows the drink; the file showed both, a row saying
+  /// "No alcohol recorded" beside the day's beer.
+  @Test("A marker on a day that has drinks is not printed, whoever recorded it")
+  func contradictedMarkersAreLeftOut() {
+    let csv = LogExport.csv(
+      drinks: [
+        LoggedDrink(loggedAt: date(2026, 8, 24, 21, 0), type: .beer, volumeOunces: 12, abvPercent: 5),
+        .importedFromHealth(sampleID: UUID(), count: 1, loggedAt: date(2026, 8, 25, 20, 0)),
+      ],
+      alcoholFreeDays: [date(2026, 8, 24), date(2026, 8, 26)],
+      alcoholFreeDaysFromHealth: [date(2026, 8, 25)],
+      region: .unitedStates,
+      calendar: calendar
+    )
+    let lines = csv.split(separator: "\n").map(String.init)
+    #expect(lines.count == 4)
+    #expect(lines[1].hasPrefix("2026-08-24,21:00,Beer"))
+    #expect(lines[2].hasPrefix("2026-08-25,20:00,Imported drink"))
+    #expect(lines[3] == "2026-08-26,,No alcohol recorded,,,0,US standard drink,Tallyist")
+  }
+
+  /// The file is data, and both exports' names are dated with `dayString`. iOS
+  /// offers the Buddhist and Japanese calendars beside the Gregorian, and each
+  /// numbered the year its own way: 2569 and 0008 for 2026.
+  @Test("Dates are Gregorian whichever calendar the device uses", arguments: [
+    Calendar.Identifier.gregorian, .buddhist, .japanese,
+  ])
+  func datesAreGregorian(_ identifier: Calendar.Identifier) throws {
+    var device = Calendar(identifier: identifier)
+    device.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+    // 23:30 on the 23rd in Tokyo, which is the 23rd at 14:30 in UTC.
+    let evening = date(2026, 12, 23, 14, 30)
+    #expect(LogExport.dayString(evening, calendar: device) == "2026-12-23")
+
+    let csv = LogExport.csv(
+      drinks: [LoggedDrink(loggedAt: evening, type: .beer, volumeOunces: 12, abvPercent: 5)],
+      alcoholFreeDays: [device.startOfDay(for: date(2026, 12, 22, 3, 0))],
+      region: .unitedStates,
+      calendar: device
+    )
+    let lines = csv.split(separator: "\n").map(String.init)
+    #expect(lines[1].hasPrefix("2026-12-22,,No alcohol recorded"))
+    #expect(lines[2].hasPrefix("2026-12-23,23:30,Beer"))
+  }
+
   @Test("Drinks come out oldest first regardless of input order")
   func chronologicalOrder() {
     let csv = LogExport.csv(

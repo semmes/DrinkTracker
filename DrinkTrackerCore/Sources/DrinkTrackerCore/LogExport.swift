@@ -34,7 +34,9 @@ public enum LogExport {
   /// - Parameters:
   ///   - drinks: Every logged drink, in any order.
   ///   - alcoholFreeDays: Start-of-day dates the user marked alcohol-free in
-  ///     this app.
+  ///     this app. A marker on a day that has drinks is left out, whoever wrote
+  ///     it: two devices can each write one before CloudKit merges, and the
+  ///     drinks are what every screen shows for that day (ADR-0011).
   ///   - alcoholFreeDaysFromHealth: Start-of-day dates marked by another
   ///     app's zero-count Health sample (ADR-0025). Printed with Apple Health
   ///     as the source, exactly as an imported drink is. A day in both sets
@@ -43,7 +45,8 @@ public enum LogExport {
   ///   - region: The unit lens for the `standard_drinks` column — the user's
   ///     current region, never a per-entry one (PRD invariant 3).
   ///   - calendar: Supplies the time zone dates are rendered in, matching how
-  ///     the app itself groups entries into days.
+  ///     the app itself groups entries into days. Never the year: see
+  ///     `formatter`.
   public static func csv(
     drinks: [LoggedDrink],
     alcoholFreeDays: Set<Date>,
@@ -64,11 +67,13 @@ public enum LogExport {
       ])
       return (day, line)
     }
-    rows += alcoholFreeDays.subtracting(alcoholFreeDaysFromHealth).map { markerLine($0, appName) }
-    rows += alcoholFreeDaysFromHealth.map { markerLine($0, healthName) }
+    let daysWithDrinks = Set(drinks.map { calendar.startOfDay(for: $0.loggedAt) })
+    let stands = { (day: Date) in !daysWithDrinks.contains(calendar.startOfDay(for: day)) }
+    rows += alcoholFreeDays.subtracting(alcoholFreeDaysFromHealth).filter(stands)
+      .map { markerLine($0, appName) }
+    rows += alcoholFreeDaysFromHealth.filter(stands).map { markerLine($0, healthName) }
 
-    // Oldest first: the file reads as a timeline. Ties (an alcohol-free
-    // marker never shares a day with a drink, but two drinks can share a
+    // Oldest first: the file reads as a timeline. Ties (two drinks can share a
     // second) break by line content so the output is deterministic.
     let sorted = rows
       .sorted { ($0.sortKey, $0.line) < ($1.sortKey, $1.line) }
@@ -127,7 +132,7 @@ public enum LogExport {
   /// `yyyy-MM-dd` / `HH:mm` in the calendar's time zone, matching how the app
   /// assigns entries to days. Fixed `en_US_POSIX` locale: this is a data
   /// format, and a device set to a 12-hour locale must not change the file.
-  /// Public because the app also dates the export's file name with it.
+  /// Public because the app also dates both exports' file names with it.
   public static func dayString(_ date: Date, calendar: Calendar) -> String {
     formatter(format: "yyyy-MM-dd", calendar: calendar).string(from: date)
   }
@@ -136,10 +141,15 @@ public enum LogExport {
     formatter(format: "HH:mm", calendar: calendar).string(from: date)
   }
 
+  /// Always the Gregorian calendar, whichever the device is set to, for the
+  /// locale's reason: the year is data. The device's own calendar wrote
+  /// 2026-12-23 as 2569-12-23 under the Buddhist calendar and as 0008-12-23
+  /// under the Japanese one, which numbers years within an era. Spending's file
+  /// already writes ISO dates (`CalendarDate`).
   private static func formatter(format: String, calendar: Calendar) -> DateFormatter {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.calendar = calendar
+    formatter.calendar = Calendar(identifier: .gregorian)
     formatter.timeZone = calendar.timeZone
     formatter.dateFormat = format
     return formatter
