@@ -543,10 +543,20 @@ the one that runs on memory because neither rung would open.
   rows still are, and holds none of them. Taken row by row, as this was first written, a
   drink could land, be removed on a screen that was still showing memory, and come back with
   the next try.
+- **Memory is not mirrored to iCloud.** Its configuration named no CloudKit database, and that
+  does not mean none: it means the app's own, for a store in memory as for one in a file. While
+  memory ended with the process, that did no harm. Carried into the store, a drink logged on
+  memory would have gone to iCloud from both, as two records with one entry's id, and so would
+  one that memory had fetched and the store had not: counted twice on every device, for good.
+  The configuration now says `.none`. A drink logged on memory reaches iCloud from the store once
+  that opens, and otherwise ends with the process, as the warning on Today says.
 - **While on memory the phone writes nothing to Health and takes nothing from it.**
   `DrinkStore` asks the container (`DrinkRepository.isInMemory`), not the breadcrumb, which
   any process in the App Group can write. Rows carried in arrive unsampled and backfill
   mirrors them, as it does a widget's.
+- **The phone reads its settings again when the store opens.** They are read once, at launch, and
+  before the first unlock they can be as unreadable as the store. Read as never set, they show
+  onboarding to a reader with a log, and ＋ logs what it would for a new one.
 - **Today says it**, above the counter: the watch's strip, in Settings' words, "Not saving —
   storage unavailable". ＋ stays, because what it logs is kept if the store opens while the
   app is still running.
@@ -577,9 +587,15 @@ back to a store still broken and stayed; with the file restored, the next activa
 three drinks, one stored and two carried, and the strip was gone. In light, dark and at the
 largest text size.
 
-**Not verified:** a real failure to open on a device, before first unlock above all; Health
-itself, which needs its permission sheet answered, so the guards rest on the source scan; and
-the sweep and backfill that follow a recovery with Health allowed. *(Both Health items were
+A review of the change before it merged found the mirroring and the settings. That SwiftData
+mirrors a store in memory was seen on macOS 27.3: the configuration as it was written resolves to
+the iCloud container, CloudKit's rules for a model are applied, and mirroring sets itself up. Two
+more source scans hold the two.
+
+**Not verified:** a drink on memory reaching iCloud, which takes a signed app and an account; a
+real failure to open on a device, before first unlock above all, and with it unreadable settings;
+Health itself, which needs its permission sheet answered, so the guards rest on the source scan;
+and the sweep and backfill that follow a recovery with Health allowed. *(Both Health items were
 checked on a simulator the next day; the second 2026-12-22 amendment below.)*
 
 ## Amendment, 2026-12-22 — a rollback is finished by the store's next answer

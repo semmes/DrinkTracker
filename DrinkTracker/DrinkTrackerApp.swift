@@ -26,17 +26,7 @@ struct DrinkTrackerApp: App {
     // A CSV staged for a share sheet last session has no reason to still exist.
     LogExportFile.removeStaleExports()
 
-    // The settings bridge to a paired watch (watch Phase 2, ADR-0041): the
-    // region and counter seed cross to the wrist whenever either changes, and
-    // the publisher re-sends the current pair on activation and on every
-    // foregrounding, below. Only these two values cross, and never a row.
-    let settings = AppSettings()
-    settings.watchBridge = { region, counterSeed in
-      WatchContextPublisher.shared.publish(
-        WatchContext(region: region, counterSeed: counterSeed, sentAt: .now)
-      )
-    }
-    _settings = State(initialValue: settings)
+    _settings = State(initialValue: Self.readSettings())
     WatchContextPublisher.shared.activate()
 
     // What mirroring actually does, as opposed to what it was asked for or
@@ -87,6 +77,22 @@ struct DrinkTrackerApp: App {
     _store = State(initialValue: StoreSession())
   }
 
+  /// The settings as they are stored now.
+  ///
+  /// With the settings bridge to a paired watch (watch Phase 2, ADR-0041): the
+  /// region and counter seed cross to the wrist whenever either changes, and
+  /// the publisher re-sends the current pair on activation and on every
+  /// foregrounding, below. Only these two values cross, and never a row.
+  private static func readSettings() -> AppSettings {
+    let settings = AppSettings()
+    settings.watchBridge = { region, counterSeed in
+      WatchContextPublisher.shared.publish(
+        WatchContext(region: region, counterSeed: counterSeed, sentAt: .now)
+      )
+    }
+    return settings
+  }
+
   var body: some Scene {
     WindowGroup {
       StoreRoot(store: store)
@@ -135,6 +141,10 @@ struct DrinkTrackerApp: App {
     case .notNeeded:
       break
     case .reopened:
+      // They are read once, and before the first unlock after a restart they are
+      // as far out of reach as the store. Read as never set, they would show
+      // onboarding to a reader whose log is back.
+      settings = Self.readSettings()
       WidgetReloads.reload(because: "store opened after a launch on memory")
     case .failed(let error):
       Diagnostics.appendTimeline("still on memory: \(error)")
