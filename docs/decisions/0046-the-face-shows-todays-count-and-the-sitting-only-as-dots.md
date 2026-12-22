@@ -100,12 +100,15 @@ gapThreshold` carrying the post-session state — nothing else wakes a
 complication when a session ends, and without it a dead sitting's dots would
 sit on the face. The refresh is the earlier of the session's end and the
 next midnight. All entries derive from one read of the store: the session
-and its band are functions of the drinks and the clock.
+and its band are functions of the drinks and the clock. (Since 2026-12-22 the
+next day's first moment has an entry too, and the sitting's run on past it:
+ADR-0047's amendment.)
 
 **The face follows the store, not only the wrist's writes.** Every write on
 the watch reloads all timelines — the counter's ＋, −, the picker's log and
-the no-alcohol record, which the phone's store skips because its widget
-draws nothing for a marker and the face does. And the watch app observes
+the no-alcohol record, which the phone's store skipped because its widget
+drew nothing for a marker and the face does (the Lock Screen's draws it since
+1.6, and the phone's app reloads it on being left). And the watch app observes
 `NSPersistentStoreRemoteChange` and reloads once a CloudKit import settles
 (coalesced over two seconds), plus on every raise of the app. The residual,
 stated: an evening logged entirely on the phone with the watch app never

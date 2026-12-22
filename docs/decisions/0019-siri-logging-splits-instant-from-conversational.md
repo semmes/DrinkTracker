@@ -97,6 +97,14 @@ All three are fixed here, and they are the reason the rule is worth stating:
   intents themselves run fine as manually added actions; true phrase
   invocation is a tier-4 device check.
 
+## Amendment, 2026-12-22 — recording no alcohol redraws the widgets
+
+`RecordNoAlcoholIntent` reloaded nothing, and said why beside the missing line: the widget
+showed a count, and a day with no alcohol counts what an unlogged day counts. The Lock
+Screen's widget has said "No alcohol today" since 1.6 (ADR-0061), and Siri runs this with
+the app closed, so nothing else told it. It now reloads when the day was recorded, and not
+when the day already had drinks. ADR-0047's amendment of the same date has the check.
+
 ## How to reopen
 
 - If real users ask to specify size/strength by voice mid-conversation, make

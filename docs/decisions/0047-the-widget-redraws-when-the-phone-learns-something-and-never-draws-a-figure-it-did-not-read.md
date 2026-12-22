@@ -1,6 +1,6 @@
 # 0047 — The home-screen widget redraws when the phone learns something, and never draws a figure it did not read
 
-**Status:** accepted · **Date:** 2026-09-16 · **Relates to:** ADR-0004, ADR-0041, ADR-0046; PRD invariants 4 and 5
+**Status:** accepted, amended 2026-12-22 (a timeline carries the next day) · **Date:** 2026-09-16 · **Relates to:** ADR-0004, ADR-0041, ADR-0046; PRD invariants 4 and 5
 
 ## Context
 
@@ -212,6 +212,63 @@ without mirroring. Two things above change with it.
   that speed this gives up is not known. The route this record leaves undecided for the
   phone, running the intent in the app's process, has no documented watchOS form
   (ADR-0055's option (d)).
+
+## Amendment, 2026-12-22 — a timeline carries the next day
+
+**Why.** The figure a widget drew was one it had read, of a day that could be over. Both
+counter widgets' timelines held today and asked for another at midnight, and Apple calls
+the date in that policy "the earliest date WidgetKit requests a new timeline"
+(`TimelineReloadPolicy`), adding that it "may coalesce reloads across multiple widgets,
+affecting the exact time a widget is reloaded" ("Keeping a widget up to date"). Until the
+new timeline came, the Home Screen said "2 drinks today" of yesterday's two, and the Lock
+Screen "No alcohol today" of a day nobody had recorded. A review of the whole repository
+found it by reading (its item 7).
+
+**What changed.**
+
+- **Each timeline has an entry dated at its day's end**, with no drinks, no marker and
+  nothing for the − to remove. Apple's page recommends exactly this: "By planning these
+  times in advance, WidgetKit automatically refreshes your widget when the appropriate time
+  arrives." The refresh at midnight is still asked for, because it is what reads anything
+  logged since.
+- **`DayFigures`** in the core package holds what a widget says of a day and when that day
+  is over (`DayBounds`), and `standing(at:)` is what it says at a given moment. Both
+  providers draw every entry through it, where each had folded the day's drinks itself.
+- **The watch's sitting no longer stops at midnight in the timeline.** Its entries, one as
+  each drink leaves the two-hour window and one when the sitting ends (ADR-0046), were cut
+  at midnight, so a sitting that ran past it kept its dots until the system rebuilt.
+  `SessionPace.changes` lists those moments with no notice of the day.
+- **Recording no alcohol by voice reloads the widgets.** `RecordNoAlcoholIntent` did not,
+  because no widget drew the marker when it was written; the Lock Screen has since 1.6
+  (item 8). The app's own button still asks for nothing at the tap: no widget can be seen
+  while the app is in front, and the app reloads every one when it is left.
+
+**Verified,** on throwaway iPhone 17 Pro simulators on iOS 27.2, with the widget's process
+in a time zone whose midnight was about a minute away and the store read before it:
+
+- Two drinks. The old build still said "2 drinks today" 43 seconds after midnight, and left
+  alone in another run it was rebuilt 4 minutes 11 seconds after. The new one said 0 within
+  three seconds, before the system's rebuild a second later in one run, and with no rebuild
+  in the 45 seconds watched in the other.
+- A day recorded as no alcohol, through the Lock Screen widget's own provider, in a scratch
+  copy that lets that widget stand on the Home Screen: the check became 0 within four
+  seconds.
+- The no-alcohol intent, run in the app: the old build stored the marker and no widget was
+  built again; the new one's was, in the same second.
+
+Tier 1 has `DayFigures` and `SessionPace.changes`; tier 2 reads both providers' sources and
+the intent's, since no test bundle compiles them.
+
+**The cost, after a flight west.** The next day's entry is dated by the zone the timeline was
+built in. With nothing logged since landing, the widget says 0 from midnight there, while the
+day goes on here, until the system makes the refresh asked for at that moment. The count used
+to stand until then. Apple's pages on timelines do not say whether a new time zone rebuilds
+one. Opening the app and leaving it does.
+
+**Not verified:** a phone; the watch's face and a sitting across midnight on it; the Lock
+Screen itself across midnight. Apple also asks for entries "at least about 5 minutes apart".
+One a minute after the first was drawn on time here, but if the system ever holds one back,
+the watch's dots could change that much late.
 
 ## How to reopen
 

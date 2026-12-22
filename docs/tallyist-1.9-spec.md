@@ -35,6 +35,8 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 10 | Two devices that both save a drink to Health leave one sample there, once both run 1.9. Edits that follow each other closely no longer lose the drink from Health | ADR-0004's second 2026-12-22 amendment |
 | 11 | With Tallyist not allowed to read Health, editing, removing or undoing a drink that came from another app no longer adds a second one to Health | ADR-0016's 2026-12-22 amendment |
 | 19 | Taking in years of another app's drinks no longer freezes Today | ADR-0014's 2026-12-22 amendment |
+| 7 | At midnight the widgets and the watch's complication start the new day at once, instead of showing yesterday's count until the system redraws them | ADR-0047's 2026-12-22 amendment |
+| 8 | Recording no alcohol by voice shows on the Lock Screen straight away | ADR-0019's and ADR-0047's 2026-12-22 amendments |
 
 Items 6 and 10 are for two devices on one iCloud account, and have not been tried on two.
 
@@ -43,3 +45,5 @@ Found on the way, and fixed with them:
 - On iOS 26, a change that could not be saved could not be made again straight away, and a
   drink recorded in another app could be passed over for good (ADR-0004's first 2026-12-22
   amendment).
+- The watch complication kept a sitting's dots past midnight until the system redrew it
+  (ADR-0047's 2026-12-22 amendment).
