@@ -55,7 +55,7 @@ struct DrinkRepository {
         try place(drink, calendar: calendar)
       }
       for marker in markers {
-        try placeMarker(on: marker.day, calendar: calendar)
+        try placeMarker(on: marker.start(in: calendar), calendar: calendar)
       }
       for entry in spending {
         guard let record = entry.record else { continue }
@@ -103,7 +103,7 @@ struct DrinkRepository {
     // calendar backfill, and the widget's intent alike.
     // Every marker on the day, not the first: two can land on one day when
     // two devices act before CloudKit merges, and each contradicts the drink.
-    let markers = try alcoholFreeDaysOrThrow(on: calendar.startOfDay(for: drink.loggedAt))
+    let markers = try alcoholFreeDaysOrThrow(on: drink.loggedAt, calendar: calendar)
 
     if let existing {
       existing.apply(drink)
@@ -478,8 +478,7 @@ struct DrinkRepository {
   /// `unmarkAlcoholFree`, throwing when the day's markers cannot be read or
   /// their removal cannot be saved — having removed nothing.
   func unmarkAlcoholFreeOrThrow(_ day: Date, calendar: Calendar = .current) throws {
-    let startOfDay = calendar.startOfDay(for: day)
-    let own = try alcoholFreeDaysOrThrow(on: startOfDay).filter { !$0.isImportedFromHealth }
+    let own = try alcoholFreeDaysOrThrow(on: day, calendar: calendar).filter { !$0.isImportedFromHealth }
     guard !own.isEmpty else { return }
     for marker in own {
       context.delete(marker)
@@ -488,52 +487,35 @@ struct DrinkRepository {
   }
 
   func isMarkedAlcoholFree(_ day: Date, calendar: Calendar = .current) -> Bool {
-    alcoholFreeDay(on: calendar.startOfDay(for: day)) != nil
+    (try? isMarkedAlcoholFreeOrThrow(day, calendar: calendar)) ?? false
   }
 
   /// `isMarkedAlcoholFree(_:)`, throwing where that answers `false` — so a
   /// face cannot draw a count and a band on a day recorded as no alcohol
   /// because the marker read failed.
   func isMarkedAlcoholFreeOrThrow(_ day: Date, calendar: Calendar = .current) throws -> Bool {
-    let startOfDay = calendar.startOfDay(for: day)
-    var descriptor = FetchDescriptor<AlcoholFreeDay>(
-      predicate: #Predicate { $0.day == startOfDay }
-    )
-    descriptor.fetchLimit = 1
-    return try !read(descriptor).isEmpty
+    try !alcoholFreeDaysOrThrow(on: day, calendar: calendar).isEmpty
   }
 
-  func alcoholFreeDay(on startOfDay: Date) -> AlcoholFreeDay? {
-    var descriptor = FetchDescriptor<AlcoholFreeDay>(
-      predicate: #Predicate { $0.day == startOfDay }
-    )
-    descriptor.fetchLimit = 1
-    return (try? read(descriptor))?.first
-  }
-
-  /// Every marker on the day. One is the rule; the repository enforces it on
-  /// a single device, but two devices writing before CloudKit merges can
-  /// leave two, and anything that clears a day must clear them all.
-  func alcoholFreeDays(on startOfDay: Date) -> [AlcoholFreeDay] {
-    (try? alcoholFreeDaysOrThrow(on: startOfDay)) ?? []
-  }
-
-  /// `alcoholFreeDays(on:)`, for a write that clears a day: read as none, a
-  /// failed fetch clears nothing and the drink lands beside the marker.
-  func alcoholFreeDaysOrThrow(on startOfDay: Date) throws -> [AlcoholFreeDay] {
-    let descriptor = FetchDescriptor<AlcoholFreeDay>(
-      predicate: #Predicate { $0.day == startOfDay }
-    )
-    return try read(descriptor)
+  /// Every marker on the day that holds `day`, wherever each was made
+  /// (ADR-0070). One is the rule; the repository enforces it on a single device,
+  /// but two devices writing before CloudKit merges can leave two, and anything
+  /// that clears a day must clear them all.
+  ///
+  /// It throws because a write that clears a day asks it: read as none, a failed
+  /// fetch clears nothing and the drink lands beside the marker.
+  func alcoholFreeDaysOrThrow(on day: Date, calendar: Calendar = .current) throws -> [AlcoholFreeDay] {
+    let start = calendar.startOfDay(for: day)
+    return try alcoholFreeDays(from: start, through: start).filter { $0.marks(start, in: calendar) }
   }
 
   /// Every marked day, as start-of-day dates.
   ///
   /// A `Set` because the calendar asks "is this day marked" once per cell — 365
   /// times for a year grid — and a linear scan per cell would be quadratic.
-  func allAlcoholFreeDays() -> Set<Date> {
+  func allAlcoholFreeDays(calendar: Calendar = .current) -> Set<Date> {
     let entries = (try? read(FetchDescriptor<AlcoholFreeDay>())) ?? []
-    return Set(entries.map(\.day))
+    return Set(entries.map { $0.start(in: calendar) })
   }
 
   // MARK: - Imported Health entries (ADR-0014)
@@ -658,7 +640,9 @@ struct DrinkRepository {
     var known = Set(try entries(mirroring: drinks.map(\.id)).compactMap(\.healthKitSampleID))
     let markersKnown = Set(try alcoholFreeDays(mirroring: zeros.map(\.id)).compactMap(\.healthKitSampleID))
     let days = samples.map { calendar.startOfDay(for: $0.loggedAt) }
-    var markers = Dictionary(grouping: try alcoholFreeDays(from: days.min()!, through: days.max()!), by: \.day)
+    var markers = Dictionary(grouping: try alcoholFreeDays(from: days.min()!, through: days.max()!)) {
+      $0.start(in: calendar)
+    }
     var daysWithDrinks = try daysWithDrinks(among: zeros.map(\.loggedAt), calendar: calendar)
 
     var newDrinks: [ExternalBeverageSample] = []
@@ -706,10 +690,14 @@ struct DrinkRepository {
     return Set(entries.map { calendar.startOfDay(for: $0.loggedAt) })
   }
 
-  /// Every marker dated from `first` through `last`, two starts of day.
+  /// Every marker of the days from `first` through `last`, two starts of day,
+  /// and some of the days beside them: one made elsewhere stores another instant
+  /// for its day, so whose day each is of is for the caller to ask (`start(in:)`).
   private func alcoholFreeDays(from first: Date, through last: Date) throws -> [AlcoholFreeDay] {
-    try read(FetchDescriptor<AlcoholFreeDay>(
-      predicate: #Predicate { $0.day >= first && $0.day <= last }
+    let earliest = first.addingTimeInterval(-MarkerDay.reach)
+    let latest = last.addingTimeInterval(MarkerDay.reach)
+    return try read(FetchDescriptor<AlcoholFreeDay>(
+      predicate: #Predicate { $0.day >= earliest && $0.day <= latest }
     ))
   }
 

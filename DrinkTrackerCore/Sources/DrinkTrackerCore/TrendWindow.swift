@@ -92,10 +92,10 @@ extension TrendSummary {
   /// 26 days and a minute after it was made. The interval rule ADR-0030 used
   /// (28 × 24 hours) cleared the same record at 23:59 on 1 October.
   ///
-  /// A no-alcohol marker's day is a start-of-day instant from the zone it was
-  /// written in, read here in the current one, as every surface reads it; a
-  /// marker written east of the reader dates the window, and the floor, from the
-  /// day before (ADR-0058's readings, the "markers stored as instants" limit).
+  /// For a no-alcohol marker that is the start of its day here (`MarkerDay`), so
+  /// one written in another zone dates the window, and the floor, from its own
+  /// date and not from the one before (ADR-0070, which ends ADR-0058's "markers
+  /// stored as instants" limit).
   public static func trendWindow(
     range: TrendRange,
     endingOn endDate: Date,

@@ -606,8 +606,8 @@ open, without the day sheet's swipes; it is not the submitted build, and 31 merg
 worktrees were removed so Xcode cannot reopen one (the bullet "1.8 is submitted for
 review…").**
 **On 2026-12-22 the fixes from a review of the whole repository opened 1.9: twenty of its 23
-findings, in eight stacked branches. Three wait for the owner: no-alcohol records that vanish
-after a time zone change (12), a VoiceOver name for the watch's type picker (18), and what the
+findings, in eight stacked branches, and a no-alcohol record that keeps its date in every time
+zone (12, ADR-0070). Two are left: a VoiceOver name for the watch's type picker (18), and what the
 Home Screen widget shows on a locked phone (21) (the bullet "A review of the whole repository
 opens 1.9…").**
 These
@@ -853,7 +853,8 @@ Open items for v1.2:
   midnight. Recorded rather than fixed (design consequences, ADR-0023
   amendment): the untyped row's fixed "One standard drink" title beside a
   lensed figure; Health imports entering the population comparison at the
-  current region's grams; alcohol-free markers stored as instants; an older
+  current region's grams; alcohol-free markers stored as instants *(read back as dates since
+  2026-12-22, ADR-0070)*; an older
   build's edit or repeat rewriting an untyped row as a genuine "Other,
   0.6oz, 100%" entry. **Still tier 3/4, for the owner's device pass:** Siri
   phrase invocation for all four shortcuts (the Shortcuts app prints "Log a
@@ -5054,7 +5055,8 @@ Open items for v1.2:
   one whose rows are all after today, clips nothing ("7 of 7" on a new install); a record
   on the range's first day clips nothing; the drinking days need only their own bundled
   file; a no-alcohol marker written east of the reader dates the window a day early (the
-  markers-as-instants limit, not repaired). **One question is the owner's:** decisions 3
+  markers-as-instants limit, not repaired) *(repaired on 2026-12-22: ADR-0070)*. **One question is
+  the owner's:** decisions 3
   and 5 read literally make Quarter's line on a log under a week old its days projected
   to a week, so one day with 4 drinks draws "Your weekly average · 28" above a bar of 4,
   where main drew no line. It is built as decided and pinned by `quarterLineUnderAWeek`;
@@ -7549,15 +7551,15 @@ Open items for v1.2:
   - **Tooling:** an archive's `Info.plist` `Distributions` entries carry
     `uploadedBuildNumber`, the number App Store Connect actually received, which can
     differ from the archive's own `CFBundleVersion`.
-- **A review of the whole repository opens 1.9: twenty of its 23 findings are fixed, and three
-  wait for the owner (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
+- **A review of the whole repository opens 1.9: twenty-one of its 23 findings are fixed, and two
+  are left (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
   Xcode listed them at 75e14b9, and the owner asked for them to be fixed here. Each was confirmed
   in the code first; none was wrong. The spec's table says what each changes for a reader and
-  where it is recorded. They are eight stacked branches: `claude/store-fallback`,
+  where it is recorded. They are nine stacked branches: `claude/store-fallback`,
   `claude/day-bounds`, `claude/failed-write-again`, `claude/health-mirror`,
-  `claude/widget-truth`, `claude/sheet-access`, `claude/calendar-drag` and
-  `claude/scripts-and-ci`. No schema change, no CloudKit step and no new words on screen: Today's
-  storage warning is Settings' own.
+  `claude/widget-truth`, `claude/sheet-access`, `claude/calendar-drag`,
+  `claude/scripts-and-ci` and `claude/marker-dates`. No schema change, no CloudKit step and no new
+  words on screen: Today's storage warning is Settings' own.
   - **Rules that came out of it:**
     - `StoreSession` (`Shared/AppGroup.swift`) holds the store a launch runs on, for the phone and
       the watch. On memory it asks for the store again at each foreground and carries across, in
@@ -7579,17 +7581,17 @@ Open items for v1.2:
       (`HealthMirrors`, ADR-0014).
     - A widget's timeline carries the next day (`DayFigures`, ADR-0047): WidgetKit builds the
       timeline asked for at midnight when it chooses.
+    - **A no-alcohol record is a date** (item 12, ADR-0070, the owner's choice over a new stored
+      field). What it stores is still the first moment of its day where it was made, so ask it
+      `start(in:)` or `marks(_:in:)`, never `day`: `MarkerDay` reads the date from the instant,
+      right for every zone but Kiritimati, Midway, Niue and Pago Pago, which are right at home.
     - A custom size has to be a size to log (`CustomSize`), and a calendar drag is `DaySelection`,
       ended by a `@GestureState`, because `onEnded` never comes for a gesture the system takes away.
   - **A cost to know (item 11):** a drink whose own Health sample someone deleted in the Health
     app is no longer put back there by an edit. The app cannot tell that from another app's sample
     it may not see, and a drink missing from Health is the smaller fault of the two.
-  - **Waiting for the owner:** 12, no-alcohol records that vanish after a time zone change; 18, a
-    name for the watch's type picker in VoiceOver; 21, what the Home Screen widget shows on a locked
-    phone. On 12: a marker is a local midnight, and that instant alone gives its date back in 439 of
-    443 time zones (the date in UTC 13 h 59 m on; wrong only for Kiritimati, Midway, Niue and Pago
-    Pago, which are right at home by today's rule). So the fix may need no schema version 4 and no
-    CloudKit step, and a new field would need the same rule for every marker already stored.
+  - **Left:** 18, a name for the watch's type picker in VoiceOver; 21, what the
+    Home Screen widget shows on a locked phone.
   - **Not seen on hardware:** two devices on one iCloud account (6, 10); a phone's own midnight, and
     the watch face's with a sitting across it (7); a store that cannot be opened before the first
     unlock (3); VoiceOver itself and a real Arabic keypad (5, 17); a call arriving under a drag (13).
@@ -7605,6 +7607,10 @@ Open items for v1.2:
       away by `UIApplication.shared.perform(NSSelectorFromString("suspend"))` under it.
     - VoiceOver's actions with no taps: a scratch build that calls `_AXSSetAutomationEnabled(1)`
       from libAccessibility and walks its own window's elements.
+    - One log in another time zone: `SIMCTL_CHILD_TZ=Asia/Tokyo xcrun simctl launch …` gives the app
+      that zone. In a source scan, Swift's `Regex` reads `alcoholFreeDays.first` as one word, so `\b`
+      needs `.wordBoundaryKind(.simple)`; a scan that had missed a use was found by putting the old
+      code back.
     - A midnight a minute away for a widget: set `NSTimeZone.default` inside the provider's
       `getTimeline`, from an App Group setting; in the bundle's `init` it is ignored.
     - Health's permission without its sheet: with the simulator shut down, the `status` of object

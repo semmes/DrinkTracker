@@ -35,6 +35,7 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 10 | Two devices that both save a drink to Health leave one sample there, once both run 1.9. Edits that follow each other closely no longer lose the drink from Health | ADR-0004's second 2026-12-22 amendment |
 | 11 | With Tallyist not allowed to read Health, editing, removing or undoing a drink that came from another app no longer adds a second one to Health | ADR-0016's 2026-12-22 amendment |
 | 19 | Taking in years of another app's drinks no longer freezes Today | ADR-0014's 2026-12-22 amendment |
+| 12 | A day recorded as no alcohol stays recorded, on its own date, after a flight or a move to another time zone. Before, every one of them was blank until its reader flew home | ADR-0070 |
 | 7 | At midnight the widgets and the watch's complication start the new day at once, instead of showing yesterday's count until the system redraws them | ADR-0047's 2026-12-22 amendment |
 | 8 | Recording no alcohol by voice shows on the Lock Screen straight away | ADR-0019's and ADR-0047's 2026-12-22 amendments |
 | 5 | A custom size can be typed in Arabic, Persian or Hindi digits. With the field empty, at 0 or holding anything that is not a size, the drink cannot be logged at the size before it | `CustomSize` in the core package, with its tests; design system, the sheet |
@@ -64,5 +65,5 @@ Three change nothing a reader sees:
 - **23, `ci.yml`.** No checkout leaves its token in git's config for the packages the jobs
   build, and the workflow's own token may only read. A CI step counts the checkouts.
 
-Three wait for the owner: 12 (no-alcohol records and time zones), 18 (a name for the watch's
-type picker in VoiceOver) and 21 (what the Home Screen widget shows on a locked phone).
+Two are left: 18 (a name for the watch's type picker in VoiceOver) and 21 (what the
+Home Screen widget shows on a locked phone).

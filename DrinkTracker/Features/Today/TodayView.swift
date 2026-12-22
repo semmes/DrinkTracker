@@ -699,14 +699,16 @@ struct TodayView: View {
   }
 
   private var isTodayMarkedAlcoholFree: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.marks(today, in: calendar) }
   }
 
   /// Whether another app's Health zero is what marked today (ADR-0025).
   private var isTodayMarkedFromHealth: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today && $0.isImportedFromHealth }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.isImportedFromHealth && $0.marks(today, in: calendar) }
   }
 
   /// Factual in both directions: states what was recorded, awards nothing.

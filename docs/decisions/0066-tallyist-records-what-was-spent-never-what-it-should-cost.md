@@ -33,6 +33,7 @@ Three things made this a decision rather than a feature request.
   evening before, and the reader knows which. A drink is an instant, and a no-alcohol
   marker is a start-of-day instant from the zone it was written in (ADR-0058's "markers
   stored as instants" limit); both read onto a different day once the reader changes zone.
+  *(Since 2026-12-22 the marker does not: ADR-0070.)*
 
 ## Decision
 

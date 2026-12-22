@@ -228,13 +228,15 @@ struct CalendarView: View {
   }
 
   private var markedDays: Set<Date> {
-    Set(alcoholFreeDays.map(\.day))
+    let calendar = calendar
+    return Set(alcoholFreeDays.map { $0.start(in: calendar) })
   }
 
   /// The subset another app's Health zero put there (ADR-0025). The grid
   /// paints them like any marked day; only the day sheet tells them apart.
   private var healthMarkedDays: Set<Date> {
-    Set(alcoholFreeDays.filter(\.isImportedFromHealth).map(\.day))
+    let calendar = calendar
+    return Set(alcoholFreeDays.filter(\.isImportedFromHealth).map { $0.start(in: calendar) })
   }
 
   private var totalsByDay: [Date: Double] {

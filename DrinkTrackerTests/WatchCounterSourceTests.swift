@@ -13,7 +13,7 @@ struct WatchCounterSourceTests {
   func markedDayComesFromTheBand() throws {
     let source = try SourceScan.code("DrinkTrackerWatch/CounterView.swift")
     #expect(source.contains("} else if band == .alcoholFree {\n          markedState"))
-    let marker = try Regex(#"\bisTodayMarked\b"#)
+    let marker = try Regex(#"\bisTodayMarked\b"#).wordBoundaryKind(.simple)
     let uses: Int = source.matches(of: marker).count
     // Its declaration, and `band`.
     #expect(uses == 2)

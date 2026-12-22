@@ -149,13 +149,15 @@ struct CounterView: View {
   /// own: a marker and a drink can meet on one day while two devices' writes are
   /// still merging, and the band is where the drink wins (`DayIntensity.bucket`).
   private var isTodayMarked: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.marks(today, in: calendar) }
   }
 
   private var isTodayMarkedFromHealth: Bool {
-    let today = Calendar.current.startOfDay(for: Date())
-    return alcoholFreeDays.contains { $0.day == today && $0.isImportedFromHealth }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    return alcoholFreeDays.contains { $0.isImportedFromHealth && $0.marks(today, in: calendar) }
   }
 
   /// The same fold as the phone's hero and the calendar cell (ADR-0034).

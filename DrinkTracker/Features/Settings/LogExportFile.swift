@@ -66,11 +66,13 @@ struct LogExportFile: Transferable {
 
     // Markers split by who recorded them, so the source column stays true
     // for a no-alcohol day another app put in Health (ADR-0025).
+    let calendar = Calendar.current
     return LogExport.csv(
       drinks: drinks,
-      alcoholFreeDays: Set(markers.filter { !$0.isImportedFromHealth }.map(\.day)),
-      alcoholFreeDaysFromHealth: Set(markers.filter(\.isImportedFromHealth).map(\.day)),
-      region: region
+      alcoholFreeDays: Set(markers.filter { !$0.isImportedFromHealth }.map { $0.start(in: calendar) }),
+      alcoholFreeDaysFromHealth: Set(markers.filter(\.isImportedFromHealth).map { $0.start(in: calendar) }),
+      region: region,
+      calendar: calendar
     )
   }
 

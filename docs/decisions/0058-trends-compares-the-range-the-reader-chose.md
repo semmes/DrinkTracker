@@ -421,3 +421,9 @@ stat card, the range's total with "last 12 months" or "since Aug 12", goes: the 
 carries the total and the same span, capitalized as the comparisons' headers print it. The
 window and every figure that divides by it are unchanged. With spending off, both are as
 before.
+
+## Note (2026-12-22): a marker dates the window from its own date
+
+The reading above, that a no-alcohol marker written east of the reader dates the window and
+the floor a day early, no longer holds. A marker is read as the date it is about wherever it
+was made (`MarkerDay`, ADR-0070).
