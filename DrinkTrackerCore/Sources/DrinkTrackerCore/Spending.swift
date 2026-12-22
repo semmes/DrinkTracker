@@ -404,10 +404,7 @@ public enum AmountParser {
         seenSeparator = true
         continue
       }
-      guard character.unicodeScalars.count == 1,
-        character.unicodeScalars.first?.properties.numericType == .decimal,
-        let digit = character.wholeNumberValue
-      else { return nil }
+      guard let digit = character.decimalDigitValue else { return nil }
       sawDigit = true
       if seenSeparator {
         fractionDigits += 1

@@ -91,24 +91,53 @@ struct OnboardingProgressDots: View {
 // MARK: - Shared layout
 
 /// Common onboarding scaffold: content centred, action pinned to the bottom.
+///
+/// Where the two do not fit, on a small phone at the largest text sizes, the
+/// content scrolls and the action stays where it was. A stack with nothing in it
+/// that scrolls runs past both edges of the screen instead, and the button that
+/// went past the bottom one was the only way on. `ViewThatFits` rather than a
+/// scroll view for every size, so that wherever it fits this is the plain layout.
 struct OnboardingScaffold<Content: View, Actions: View>: View {
   @ViewBuilder var content: Content
   @ViewBuilder var actions: Actions
 
   var body: some View {
-    VStack(spacing: 0) {
-      Spacer(minLength: GlassTokens.Spacing.block)
-      VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
-        content
+    ViewThatFits(in: .vertical) {
+      VStack(spacing: 0) {
+        Spacer(minLength: GlassTokens.Spacing.block)
+        contentStack
+        Spacer(minLength: GlassTokens.Spacing.block)
+        actionStack
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      Spacer(minLength: GlassTokens.Spacing.block)
-      VStack(spacing: GlassTokens.Spacing.regular) {
-        actions
+      VStack(spacing: 0) {
+        ScrollView {
+          contentStack
+            .padding(.vertical, GlassTokens.Spacing.regular)
+        }
+        // The one sign that there is more when a line ends at the fold.
+        .scrollIndicatorsFlash(onAppear: true)
+        // Clear of the progress dots, which the text would scroll up against.
+        .padding(.top, GlassTokens.Spacing.regular)
+        actionStack
+          .padding(.top, GlassTokens.Spacing.regular)
       }
     }
-    .screenMargin()
     .padding(.bottom, GlassTokens.Spacing.section)
+  }
+
+  private var contentStack: some View {
+    VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
+      content
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .screenMargin()
+  }
+
+  private var actionStack: some View {
+    VStack(spacing: GlassTokens.Spacing.regular) {
+      actions
+    }
+    .screenMargin()
   }
 }
 

@@ -1,4 +1,5 @@
 import ComponentsKit
+import DrinkTrackerCore
 import SwiftUI
 
 /// Configures ComponentsKit's global theme so its components sit inside Apple's
@@ -112,7 +113,7 @@ extension SliderVM {
       $0.color = .accent
       $0.minValue = range.lowerBound
       $0.maxValue = range.upperBound
-      $0.step = 0.5
+      $0.step = DrinkDraft.abvStep
       $0.size = .medium
       $0.style = .light
     }
