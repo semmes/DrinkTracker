@@ -220,9 +220,10 @@ struct HealthSweepTests {
     #expect(try phone.removeDuplicateImports() == 0)
   }
 
-  /// Beside few other imports and beside many, which are looked for differently.
-  @Test("A drink the reader described keeps its entry, and the other device's import of it goes", arguments: [0, 600])
-  func describedImportStays(besides others: Int) throws {
+  /// Beside few other imports and beside many, which are looked for differently;
+  /// and with the other device's entry the one to go, or the one to stay.
+  @Test("A drink the reader described stays described, and counts once", arguments: [0, 600], [true, false])
+  func describedImportStays(besides others: Int, otherStays: Bool) throws {
     let repository = try memory()
     try repository.applyExternalChanges(
       added: (0..<others).map { ExternalBeverageSample(id: UUID(), count: 1, loggedAt: noon(5 + $0 % 20)) },
@@ -231,17 +232,20 @@ struct HealthSweepTests {
     let sample = ExternalBeverageSample(id: UUID(), count: 1, loggedAt: noon(3))
     try repository.applyExternalChanges(added: [sample], deletedIDs: [], calendar: calendar)
     let mirror = try #require(try repository.historyOrThrow().first { $0.healthKitSampleID == sample.id })
-    let described = mirror.adopting(type: .wine, volumeOunces: 5, abvPercent: 12, region: .unitedStates)
+    var described = mirror.adopting(type: .wine, volumeOunces: 5, abvPercent: 12, region: .unitedStates)
     try repository.saveOrThrow(described, calendar: calendar)
-    let other = LoggedDrink.importedFromHealth(sampleID: sample.id, count: 1, loggedAt: noon(3))
+    var other = LoggedDrink.importedFromHealth(sampleID: sample.id, count: 1, loggedAt: noon(3))
+    while (other.id.uuidString < described.id.uuidString) != otherStays { other.id = UUID() }
     try repository.saveOrThrow(other, calendar: calendar)
     try repository.logged(on: noon(3), calendar: calendar)
 
     #expect(try repository.removeDuplicateImports() == 1)
-    let left = try repository.historyOrThrow()
+    let left = try DrinkRepository(context: ModelContext(repository.context.container)).historyOrThrow()
     #expect(left.count == 2 + others)
+    if otherStays { described.id = other.id }
     #expect(left.contains(described))
     #expect(left.filter(\.isImportedFromHealth).count == others)
+    #expect(try repository.removeDuplicateImports() == 0)
   }
 
   @Test("A log with no duplicate, or none from Health, loses nothing")

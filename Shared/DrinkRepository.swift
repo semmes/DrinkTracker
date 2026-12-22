@@ -754,8 +754,8 @@ struct DrinkRepository {
   }
 
   /// Leaves one entry for each Health sample that several mirror, and says how
-  /// many went (ADR-0014's 2026-12-22 amendment). `HealthMirrors.surplus` has
-  /// the rule, which every device answers the same way.
+  /// many went (ADR-0014's 2026-12-22 amendment). `HealthMirrors.merge` has the
+  /// rule, which every device answers the same way.
   ///
   /// Two devices that import one sample before iCloud has brought either one the
   /// other's row each write it, and once the rows meet the drink counts twice in
@@ -780,9 +780,14 @@ struct DrinkRepository {
       : try read(FetchDescriptor<DrinkEntry>(predicate: #Predicate { $0.healthKitSampleID != nil }))
     let shared = Dictionary(grouping: mirrored, by: \.healthKitSampleID).values.filter { $0.count > 1 }.joined()
     guard !shared.isEmpty else { return 0 }
-    let surplus = HealthMirrors.surplus(in: shared.map(\.logged))
-    let doomed = shared.filter { $0.countedDrinks != nil && surplus.contains($0.entryID) }
-    guard !doomed.isEmpty else { return 0 }
+    let merge = HealthMirrors.merge(shared.map(\.logged))
+    guard !merge.isEmpty else { return 0 }
+    let imports = shared.filter { $0.countedDrinks != nil }
+    let doomed = imports.filter { merge.imports.contains($0.entryID) }
+      + shared.filter { $0.countedDrinks == nil && merge.takenOver.contains($0.entryID) }
+    for drink in merge.described {
+      imports.first { $0.entryID == drink.id }?.apply(drink)
+    }
     for entry in doomed {
       context.delete(entry)
     }
