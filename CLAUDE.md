@@ -606,10 +606,10 @@ open, without the day sheet's swipes; it is not the submitted build, and 31 merg
 worktrees were removed so Xcode cannot reopen one (the bullet "1.8 is submitted for
 review…").**
 **On 2026-12-22 the fixes from a review of the whole repository opened 1.9: twenty of its 23
-findings, in eight stacked branches, and a no-alcohol record that keeps its date in every time
-zone (12, ADR-0070). Two are left: a VoiceOver name for the watch's type picker (18), and what the
-Home Screen widget shows on a locked phone (21) (the bullet "A review of the whole repository
-opens 1.9…").**
+findings, in eight stacked branches. The owner answered the other three the same day: a
+no-alcohol record keeps its date in every time zone (12, ADR-0070), VoiceOver can open the
+watch's type picker (18), and the Home Screen widget goes on showing its count on a locked phone,
+as they meant it to (21) (the bullet "A review of the whole repository opens 1.9…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7551,15 +7551,16 @@ Open items for v1.2:
   - **Tooling:** an archive's `Info.plist` `Distributions` entries carry
     `uploadedBuildNumber`, the number App Store Connect actually received, which can
     differ from the archive's own `CFBundleVersion`.
-- **A review of the whole repository opens 1.9: twenty-one of its 23 findings are fixed, and two
-  are left (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
+- **A review of the whole repository opens 1.9: twenty-two of its 23 findings are fixed, and one
+  is as the owner meant it (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
   Xcode listed them at 75e14b9, and the owner asked for them to be fixed here. Each was confirmed
   in the code first; none was wrong. The spec's table says what each changes for a reader and
-  where it is recorded. They are nine stacked branches: `claude/store-fallback`,
+  where it is recorded. They are ten stacked branches: `claude/store-fallback`,
   `claude/day-bounds`, `claude/failed-write-again`, `claude/health-mirror`,
   `claude/widget-truth`, `claude/sheet-access`, `claude/calendar-drag`,
-  `claude/scripts-and-ci` and `claude/marker-dates`. No schema change, no CloudKit step and no new
-  words on screen: Today's storage warning is Settings' own.
+  `claude/scripts-and-ci`, `claude/marker-dates` and `claude/watch-voiceover`. No schema change, no
+  CloudKit step and no new words on screen: Today's storage warning is Settings' own, and the
+  action VoiceOver names on the watch has the words of Today's link.
   - **Rules that came out of it:**
     - `StoreSession` (`Shared/AppGroup.swift`) holds the store a launch runs on, for the phone and
       the watch. On memory it asks for the store again at each foreground and carries across, in
@@ -7590,8 +7591,9 @@ Open items for v1.2:
   - **A cost to know (item 11):** a drink whose own Health sample someone deleted in the Health
     app is no longer put back there by an edit. The app cannot tell that from another app's sample
     it may not see, and a drink missing from Health is the smaller fault of the two.
-  - **Left:** 18, a name for the watch's type picker in VoiceOver; 21, what the
-    Home Screen widget shows on a locked phone.
+  - **Not changed, on the owner's word:** the Home Screen widget's count and ≈ line are not
+    `.privacySensitive()`, so Today View and StandBy may show them on a locked phone (item 21,
+    ADR-0045's note). Do not raise it again.
   - **Not seen on hardware:** two devices on one iCloud account (6, 10); a phone's own midnight, and
     the watch face's with a sitting across it (7); a store that cannot be opened before the first
     unlock (3); VoiceOver itself and a real Arabic keypad (5, 17); a call arriving under a drag (13).

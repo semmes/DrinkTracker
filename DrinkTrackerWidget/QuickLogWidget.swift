@@ -259,6 +259,9 @@ struct QuickLogWidgetView: View {
     }
   }
 
+  /// Not `.privacySensitive()`, nor the ≈ line: the Home Screen widget shows its
+  /// figures wherever the system draws it, on purpose (the owner, 2026-12-22;
+  /// ADR-0045's note).
   private var countText: some View {
     Text("\(entry.drinkCount)")
       .font(numeralFont)

@@ -19,4 +19,19 @@ struct WatchCounterSourceTests {
     #expect(uses == 2)
     #expect(source.contains("isMarkedAlcoholFree: isTodayMarked,"))
   }
+
+  /// A touch opens the type picker by holding ＋. To VoiceOver the row is one
+  /// element with no ＋ in it, so until this had a name the picker could not be
+  /// reached at all.
+  @Test("VoiceOver can open the type picker from the counter, while the day can be read")
+  func typePickerHasAName() throws {
+    let source = try SourceScan.code("DrinkTrackerWatch/CounterView.swift")
+    let row = try SourceScan.block("private func counterRow(_ metrics: CounterMetrics)", in: source)
+    #expect(row.contains(".accessibilityElement(children: .ignore)"))
+    let actions = try SourceScan.block(".accessibilityActions {", in: row)
+    #expect(actions.contains("if !isTodayUnreadable {"))
+    #expect(actions.contains(#"Button("Add drink type") { showsPicker = true }"#))
+    // The phone's words for the same question.
+    #expect(try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift").contains(#"Text("Add drink type")"#))
+  }
 }

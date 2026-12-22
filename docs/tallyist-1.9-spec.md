@@ -41,6 +41,7 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 5 | A custom size can be typed in Arabic, Persian or Hindi digits. With the field empty, at 0 or holding anything that is not a size, the drink cannot be logged at the size before it | `CustomSize` in the core package, with its tests; design system, the sheet |
 | 16 | At the largest text on a small iPhone, each step of the introduction scrolls and keeps its button on screen. None had one there | Design system, §7 and onboarding |
 | 17 | VoiceOver can change a drink's strength, half a percent at a time | Design system, the sheet |
+| 18 | VoiceOver can open the watch's type picker, by an action on the counter named "Add drink type" | Design system, §9; copy review, 2026-12-22 |
 | 13 | A drag across the calendar that is interrupted, by a call or a swipe home, leaves no bar behind with buttons that do nothing | `DaySelection` in the core package, with its tests; design system, the selection action bar |
 | 20 | Dragging across the calendar keeps up with the finger on a long log | `CalendarSourceTests` |
 
@@ -65,5 +66,5 @@ Three change nothing a reader sees:
 - **23, `ci.yml`.** No checkout leaves its token in git's config for the packages the jobs
   build, and the workflow's own token may only read. A CI step counts the checkouts.
 
-Two are left: 18 (a name for the watch's type picker in VoiceOver) and 21 (what the
-Home Screen widget shows on a locked phone).
+**21 changes nothing.** The Home Screen widget may show its count on a locked phone, in Today
+View or StandBy. The owner meant it to (ADR-0045's 2026-12-22 note).

@@ -770,6 +770,8 @@ because the wearer put it there.
 
 - The counter is one adjustable element — "Drinks today", the count as its
   value, ＋ and − as increment and decrement; the discs and the tile add no stop.
+  Its one named action, "Add drink type", opens the type picker, which a touch
+  reaches by holding ＋.
 - Targets are 44 on every case: both discs, the record capsule's height, the
   card's ＋. The phone's 68pt hero does not apply; picker tiles are at least 62.
 - Catalog glyphs beside words are `Image(decorative:)` (tile, picker, complication). The storage strip's SF Symbol is combined with its sentence (`StorageWarningStrip.swift`) and spoken with it.

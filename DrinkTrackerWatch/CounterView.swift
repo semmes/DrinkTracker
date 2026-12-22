@@ -349,6 +349,14 @@ struct CounterView: View {
       @unknown default: break
       }
     }
+    // The way to the type picker is a hold on ＋, and to VoiceOver there is no ＋
+    // to hold: the row is one element. In the words of the phone's link to the
+    // same question.
+    .accessibilityActions {
+      if !isTodayUnreadable {
+        Button("Add drink type") { showsPicker = true }
+      }
+    }
   }
 
   private var discPlaceholder: some View {
