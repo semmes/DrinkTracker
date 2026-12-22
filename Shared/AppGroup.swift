@@ -511,11 +511,17 @@ enum SharedModelContainer {
   /// schema in memory, so it launches and says so rather than crash-looping a
   /// reader who then has no way to their log (ADR-0004). Nothing in it outlives
   /// the process. `StoreSession` is its one caller.
+  ///
+  /// **Never mirrored to iCloud, which has to be said.** A configuration that
+  /// names no CloudKit database takes the app's own, for memory as for a file.
+  /// `StoreSession` carries what memory holds into the store once that opens, and
+  /// the store sends it from there. Sent from both, each drink would be two in
+  /// iCloud, and count twice on every device.
   static func inMemory() -> ModelContainer {
     try! ModelContainer(
       for: schema,
       migrationPlan: DrinkTrackerMigrationPlan.self,
-      configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+      configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     )
   }
 }

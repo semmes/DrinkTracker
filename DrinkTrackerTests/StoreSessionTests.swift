@@ -232,6 +232,28 @@ struct StoreSessionTests {
   }
 
   /// The day drawn over memory is an ordinary empty one.
+  /// In a test bundle, which has no iCloud container, a configuration that asks
+  /// for mirroring and one that refuses it look the same.
+  @Test("Memory is never mirrored to iCloud, where the store sends the same rows")
+  func memoryIsNotMirrored() throws {
+    let memory = try SourceScan.block(
+      "static func inMemory() -> ModelContainer", in: SourceScan.code("Shared/AppGroup.swift")
+    )
+    #expect(memory.contains("isStoredInMemoryOnly: true, cloudKitDatabase: .none)"))
+  }
+
+  @Test("The phone reads its settings again when the store comes back")
+  func settingsComeBackToo() throws {
+    let app = try SourceScan.code("DrinkTracker/DrinkTrackerApp.swift")
+    let reopen = try SourceScan.block("func reopenStoreIfNeeded()", in: app)
+    let reopened = try #require(reopen.range(of: "case .reopened:"))
+    let failed = try #require(reopen.range(of: "case .failed("))
+    #expect(reopen[reopened.upperBound..<failed.lowerBound].contains("settings = Self.readSettings()"))
+    // One way to make them, so the watch goes on hearing of a change.
+    #expect(app.components(separatedBy: "AppSettings()").count == 2)
+    #expect(try SourceScan.block("static func readSettings()", in: app).contains("settings.watchBridge = {"))
+  }
+
   @Test("Today says when nothing is being saved")
   func todaySaysSo() throws {
     let today = try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift")
