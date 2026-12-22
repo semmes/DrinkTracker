@@ -23,6 +23,10 @@ import Testing
 /// - **A timeline build writes collapsed lines.** One reload builds a widget's
 ///   timeline several times in a second, and a line written each time pushed a
 ///   tap's intent lines out of Settings' twenty-line timeline.
+/// - **A timeline carries the next day** (ADR-0047's amendment): the system
+///   rebuilds a widget when it chooses, not at midnight, so the build before it
+///   must already hold what the widget says from midnight on.
+/// - **Recording no alcohol redraws the surfaces that say so.**
 @Suite("Widget and control intents")
 struct WidgetIntentTests {
   private var repository: URL {
@@ -222,5 +226,57 @@ struct WidgetIntentTests {
     // The scan found the writers: the Home Screen widget's three lines, the
     // control's two and the Lock Screen's one.
     #expect(collapsed == 6)
+  }
+
+  /// `DayFigures.standing(at:)`, tier-1 tested, is what each entry says. These
+  /// two files only have to ask it, for every entry, and date one at its day's
+  /// end; no bundle compiles either.
+  @Test("Both counter timelines carry the next day, and every entry says whose day it is")
+  func timelinesCarryTheNextDay() throws {
+    let home = try SourceScan.code("DrinkTrackerWidget/QuickLogWidget.swift")
+    #expect(home.contains("let dates = [now, figures.end]"))
+    #expect(home.contains("entries: dates.map { .standing(figures, at: $0, region: region) }"))
+    #expect(home.contains("let standing = figures.standing(at: date)"))
+
+    let shared = try SourceScan.code("Shared/CounterProvider.swift")
+    #expect(shared.contains("isMarkedAlcoholFree: repository.isMarkedAlcoholFreeOrThrow(now)"))
+    #expect(shared.contains("let nextMidnight = snapshot.today.end"))
+    #expect(shared.contains("var changes: Set<Date> = [nextMidnight]"))
+    #expect(shared.contains("changes.formUnion(SessionPace.changes(in: snapshot.recent, after: now))"))
+    #expect(shared.contains("entries: [first] + changes.sorted().map { snapshot.entry(at: $0) }"))
+    #expect(shared.contains("let day = today.standing(at: date)"))
+  }
+
+  /// The defect ADR-0004 names: losing the store looks like an empty log. A
+  /// widget has nobody to tell, so it draws a glyph and no figure (ADR-0047).
+  @Test("A store that cannot be read is never drawn as a day with nothing in it")
+  func unreadableIsNotEmpty() throws {
+    let providers: [(path: String, timeline: String, read: String)] = [
+      ("DrinkTrackerWidget/QuickLogWidget.swift", "guard let figures else", "private func figures(at now: Date, region: Region)"),
+      ("Shared/CounterProvider.swift", "guard let snapshot = Self.load(at: now) else", "static func load(at now: Date)"),
+    ]
+    for provider in providers {
+      let source = try SourceScan.code(provider.path)
+      let unread = try SourceScan.block(provider.timeline, in: source)
+      #expect(unread.contains("entries: [.unavailable(at: now"), "\(provider.path) draws something it did not read")
+
+      // The figures come from what was read, once, and every way out says so.
+      let read = try SourceScan.block(provider.read, in: source)
+      #expect(read.components(separatedBy: "DayFigures(").count == 2)
+      #expect(read.contains("let todays = try repository.drinksOrThrow(on: now)"))
+      #expect(read.contains("of: todays"))
+      #expect(read.contains("guard AppGroup.isAvailable else { return nil }"))
+      let failures = read.components(separatedBy: "} catch {").dropFirst()
+      #expect(!failures.isEmpty)
+      #expect(failures.allSatisfy { $0.contains("return nil") })
+    }
+  }
+
+  /// Until 1.6 no surface drew the marker, and this intent said so in a comment
+  /// beside the reload it did not make.
+  @Test("Recording no alcohol by voice reloads the widgets, and a refusal does not")
+  func noAlcoholIntentReloads() throws {
+    let body = try body(of: "RecordNoAlcoholIntent")
+    #expect(body.contains("if recorded { CounterSurfaces.reload() }"))
   }
 }

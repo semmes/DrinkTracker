@@ -227,8 +227,9 @@ struct DrinkStore {
   /// on a day with no entries, so the refusal case can't be reached from there, and
   /// a discarded Bool at every call site would suggest otherwise.
   ///
-  /// No widget reload — the widget shows today's total, and a day with no alcohol
-  /// totals what an unlogged day totals.
+  /// No widget reload here. The Lock Screen's widget says "No alcohol today",
+  /// but it cannot be seen while the app is in front, and the app reloads every
+  /// widget when it is left (`WidgetReloads.appLeftForeground`).
   func markAlcoholFree(_ day: Date) {
     repository.markAlcoholFree(day)
   }

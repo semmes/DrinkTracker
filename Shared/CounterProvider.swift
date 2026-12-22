@@ -67,22 +67,23 @@ struct CounterProvider: TimelineProvider {
   /// and the clock, so later entries need no second read.
   struct Snapshot {
     let recent: [LoggedDrink]
-    let todaysCount: Int
-    let total: Double
+    let today: DayFigures
     let region: Region
-    let isMarkedAlcoholFree: Bool
     let showsSession: Bool
-    var canRemove = false
 
+    /// The count, the band and the marker are of the day that holds `date`: the
+    /// one that was read, or once it is over the next, with nothing in it yet.
+    /// A sitting is neither day's, and runs on across midnight.
     func entry(at date: Date) -> CounterEntry {
+      let day = today.standing(at: date)
       let session = showsSession ? SessionPace.currentSession(in: recent, now: date) : nil
       return CounterEntry(
-        date: date, drinkCount: todaysCount, total: total, region: region,
-        isMarkedAlcoholFree: isMarkedAlcoholFree,
+        date: date, drinkCount: day.count, total: day.total, region: region,
+        isMarkedAlcoholFree: day.isMarkedAlcoholFree,
         session: session,
         sessionBand: session == nil ? nil : Self.sessionBand(in: recent, now: date, region: region),
         isUnavailable: false,
-        canRemove: canRemove
+        canRemove: day.canRemove
       )
     }
 
@@ -110,28 +111,29 @@ struct CounterProvider: TimelineProvider {
     completion(Self.load(at: now)?.entry(at: now) ?? .unavailable(at: now, region: AppSettings.storedRegion()))
   }
 
-  /// While a sitting runs, an entry at each moment the face would change on
-  /// its own: when a drink leaves the two-hour window (the dots' band drains
-  /// — the counter recomputes it every minute, and the face must not lag it
-  /// by up to two hours) and at the session's end, `lastDrinkAt +
-  /// gapThreshold`, carrying the post-session state — nothing else wakes a
-  /// complication when a session ends, and without that entry a dead
-  /// sitting's dots would sit on the face. The refresh is the earlier of the
-  /// session's end and the next midnight, when the count resets with the
-  /// day. Logging on the watch, and a change arriving from the phone's store
-  /// by CloudKit, reload the timeline directly (`DrinkTrackerWatchApp`).
+  /// An entry for now, and one at each moment the surface would change on its
+  /// own, because the system rebuilds a timeline when it chooses and not when
+  /// it was asked to.
   ///
-  /// On the Lock Screen there is no session, so the timeline is one entry
-  /// and a refresh at midnight; the ＋ reloads it when it logs, and the
-  /// phone app's `WidgetReloads` reloads every timeline on its own writes, on
-  /// a CloudKit import and on leaving the foreground (ADR-0047).
+  /// The next day's first moment is one of them on both hosts: no drinks, no
+  /// band, no marker. Until the refresh asked for at midnight came, yesterday's
+  /// count stood as today's, and "No alcohol today" over a day nobody had
+  /// recorded (ADR-0047's amendment).
+  ///
+  /// While a sitting runs, so are `SessionPace.changes`: a drink leaving the
+  /// two-hour window (the dots' band drains — the counter recomputes it every
+  /// minute, and the face must not lag it by up to two hours) and the session's
+  /// end, without which a dead sitting's dots would sit on the face. They run
+  /// on past midnight, as the sitting does.
+  ///
+  /// The refresh is the earlier of the session's end and the next midnight.
+  /// Logging on the watch, and a change arriving from the phone's store by
+  /// CloudKit, reload the timeline directly (`DrinkTrackerWatchApp`). On the
+  /// Lock Screen there is no session; the ＋ reloads when it logs, and the phone
+  /// app's `WidgetReloads` reloads every timeline on its own writes, on a
+  /// CloudKit import and on leaving the foreground (ADR-0047).
   func getTimeline(in context: Context, completion: @escaping (Timeline<CounterEntry>) -> Void) {
     let now = Date()
-    let nextMidnight = Calendar.current.nextDate(
-      after: now,
-      matching: DateComponents(hour: 0, minute: 0),
-      matchingPolicy: .nextTime
-    ) ?? now.addingTimeInterval(3600)
     #if os(iOS)
     // As the Home Screen widget's build does: after midnight, the control's
     // count belongs to yesterday until it is asked again (ADR-0063's
@@ -142,34 +144,22 @@ struct CounterProvider: TimelineProvider {
     guard let snapshot = Self.load(at: now) else {
       completion(Timeline(
         entries: [.unavailable(at: now, region: AppSettings.storedRegion())],
-        policy: .after(min(nextMidnight, now.addingTimeInterval(15 * 60)))
+        policy: .after(now.addingTimeInterval(15 * 60))
       ))
       return
     }
 
+    let nextMidnight = snapshot.today.end ?? now.addingTimeInterval(3600)
     let first = snapshot.entry(at: now)
-    var entries = [first]
+    var changes: Set<Date> = [nextMidnight]
     var refresh = nextMidnight
     if let session = first.session {
-      let end = session.lastDrinkAt.addingTimeInterval(SessionPace.gapThreshold)
-      let horizon = min(end, nextMidnight)
-      // A second past each exit and the end, so the recomputation sees the
-      // drink outside the window rather than on its edge.
-      // Capped: a long sitting has an exit per drink, and a timeline is not
-      // the place to spend them. The earliest ones are the ones that change
-      // the band; the refresh at the horizon rebuilds from there.
-      let exits = snapshot.recent
-        .map { min($0.loggedAt, now).addingTimeInterval(SessionPace.rollingWindow + 1) }
-        .filter { $0 > now && $0 < horizon }
-      for exit in Set(exits).sorted().prefix(12) {
-        entries.append(snapshot.entry(at: exit))
-      }
-      if end < nextMidnight {
-        entries.append(snapshot.entry(at: end.addingTimeInterval(1)))
-      }
-      refresh = horizon
+      changes.formUnion(SessionPace.changes(in: snapshot.recent, after: now))
+      refresh = min(session.lastDrinkAt.addingTimeInterval(SessionPace.gapThreshold), nextMidnight)
     }
-    completion(Timeline(entries: entries, policy: .after(refresh)))
+    completion(Timeline(
+      entries: [first] + changes.sorted().map { snapshot.entry(at: $0) }, policy: .after(refresh)
+    ))
   }
 
   /// Timeline callbacks run off the main actor, so this builds its own
@@ -198,7 +188,6 @@ struct CounterProvider: TimelineProvider {
       let context = ModelContext(opened.container)
       let repository = DrinkRepository(context: context)
       let todays = try repository.drinksOrThrow(on: now)
-      let total = todays.reduce(0) { $0 + $1.standardDrinks(in: region) }
 
       #if os(watchOS)
       // The sitting's raw material reaches back a day, as the counter's does,
@@ -217,12 +206,11 @@ struct CounterProvider: TimelineProvider {
 
       let snapshot = try Snapshot(
         recent: recent,
-        todaysCount: todays.count,
-        total: total,
+        today: DayFigures(
+          of: todays, on: now, isMarkedAlcoholFree: repository.isMarkedAlcoholFreeOrThrow(now), region: region
+        ),
         region: region,
-        isMarkedAlcoholFree: repository.isMarkedAlcoholFreeOrThrow(now),
-        showsSession: showsSession,
-        canRemove: LoggedDrink.removableNewest(in: todays, on: now) != nil
+        showsSession: showsSession
       )
       note("read \(todays.count) · \(opened.mode)")
       return snapshot

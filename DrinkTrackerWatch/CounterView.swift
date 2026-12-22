@@ -662,8 +662,8 @@ struct CounterView: View {
       do {
         let recorded = try repository.markAlcoholFreeOrThrow(Date())
         recorded ? WatchHaptics.acknowledged() : WatchHaptics.refused()
-        // The phone's store skips this reload because its widget draws
-        // nothing for a marker; the face draws the marker (ADR-0046).
+        // The face draws the marker (ADR-0046), and the watch app has no
+        // reload of its own on being left, as the phone's has.
         if recorded { WidgetCenter.shared.reloadAllTimelines() }
       } catch {
         Diagnostics.record("watch no-alcohol failed: \(error)")

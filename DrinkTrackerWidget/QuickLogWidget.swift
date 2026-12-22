@@ -66,6 +66,15 @@ struct QuickLogEntry: TimelineEntry {
   static func unavailable(at date: Date, region: Region) -> QuickLogEntry {
     QuickLogEntry(date: date, drinkCount: 0, total: 0, region: region, isUnavailable: true)
   }
+
+  /// What the widget says at `date` of a day already read.
+  static func standing(_ figures: DayFigures, at date: Date, region: Region) -> QuickLogEntry {
+    let standing = figures.standing(at: date)
+    return QuickLogEntry(
+      date: date, drinkCount: standing.count, total: standing.total, region: region,
+      canRemove: standing.canRemove
+    )
+  }
 }
 
 struct QuickLogProvider: TimelineProvider {
@@ -74,35 +83,55 @@ struct QuickLogProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (QuickLogEntry) -> Void) {
-    completion(context.isPreview ? .placeholder : currentEntry())
+    if context.isPreview {
+      completion(.placeholder)
+      return
+    }
+    let now = Date()
+    let region = AppSettings.storedRegion()
+    completion(
+      figures(at: now, region: region).map { .standing($0, at: now, region: region) }
+        ?? .unavailable(at: now, region: region)
+    )
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<QuickLogEntry>) -> Void) {
-    // Refresh at the next midnight so the count resets with the day. Between
-    // midnights the widget is told to redraw, not polled: the ＋ reloads it
-    // when it logs, the app reloads it on its own writes, and — since
-    // ADR-0047 — the app also reloads it when a CloudKit import lands and when
-    // the app leaves the foreground, which are the moments a drink logged on
-    // the watch or another device reaches this store. An unreadable store
-    // tries again in fifteen minutes rather than holding its glyph until
-    // midnight, the complication's policy.
-    let entry = currentEntry()
+    let now = Date()
+    let region = AppSettings.storedRegion()
+    let figures = figures(at: now, region: region)
     // The build that runs after midnight is also when the control's count
     // goes stale, and nothing else asks it to read again (ADR-0063's
     // amendment).
-    CounterSurfaces.reloadControlIfStale(now: entry.date)
-    let nextMidnight = Calendar.current.nextDate(
-      after: entry.date,
-      matching: DateComponents(hour: 0, minute: 0),
-      matchingPolicy: .nextTime
-    ) ?? entry.date.addingTimeInterval(3600)
-    let refresh = entry.isUnavailable
-      ? min(nextMidnight, entry.date.addingTimeInterval(15 * 60))
-      : nextMidnight
+    CounterSurfaces.reloadControlIfStale(now: now)
 
-    completion(Timeline(entries: [entry], policy: .after(refresh)))
+    // An unreadable store tries again in fifteen minutes rather than holding
+    // its glyph until midnight, the complication's policy.
+    guard let figures else {
+      completion(Timeline(
+        entries: [.unavailable(at: now, region: region)], policy: .after(now.addingTimeInterval(15 * 60))
+      ))
+      return
+    }
+
+    // Two entries: the day as it was read, and the next one from its first
+    // moment, with nothing in it. Asking for a refresh at midnight is not
+    // enough, because the system makes it when it chooses, and until then
+    // yesterday's count stood as "drinks today" (ADR-0047's amendment).
+    //
+    // Between midnights the widget is told to redraw, not polled: the ＋
+    // reloads it when it logs, the app reloads it on its own writes, and —
+    // since ADR-0047 — the app also reloads it when a CloudKit import lands and
+    // when the app leaves the foreground, which are the moments a drink logged
+    // on the watch or another device reaches this store.
+    let dates = [now, figures.end].compactMap { $0 }
+    completion(Timeline(
+      entries: dates.map { .standing(figures, at: $0, region: region) },
+      policy: .after(figures.end ?? now.addingTimeInterval(3600))
+    ))
   }
 
+  /// Today, read from the store, or nil when it could not be read.
+  ///
   /// Timeline callbacks run off the main actor, so this builds its own
   /// `ModelContext` rather than touching the container's `mainContext`.
   ///
@@ -113,40 +142,31 @@ struct QuickLogProvider: TimelineProvider {
   /// timeline saying which; a missing App Group cannot, because the timeline
   /// lives in the App Group — that failure is the glyph on the widget with no
   /// widget lines in Settings' timeline at all.
-  private func currentEntry() -> QuickLogEntry {
-    let now = Date()
-    let region = AppSettings.storedRegion()
-
+  private func figures(at now: Date, region: Region) -> DayFigures? {
     // Without the App Group, `make()` opens a private store of this
     // extension's own and returns normally — an empty log that is not the
     // user's. Check first, because nothing downstream would throw.
-    guard AppGroup.isAvailable else {
-      return .unavailable(at: now, region: region)
-    }
+    guard AppGroup.isAvailable else { return nil }
 
     let opened: (container: ModelContainer, mode: String)
     do {
       opened = try SharedModelContainer.open()
     } catch {
       Diagnostics.appendTimelineCollapsingRepeats("widget: store did not open — \(error)")
-      return .unavailable(at: now, region: region)
+      return nil
     }
 
     do {
       let repository = DrinkRepository(context: ModelContext(opened.container))
       let todays = try repository.drinksOrThrow(on: now)
-      let total = todays.reduce(0) { $0 + $1.standardDrinks(in: region) }
       // Collapsed, as the Lock Screen's and the control's lines are: one reload
       // builds the timeline about four times in a second, and four identical
       // lines pushed a tap's intent lines out of the twenty-line timeline.
       Diagnostics.appendTimelineCollapsingRepeats("widget: read \(todays.count) · \(opened.mode)")
-      return QuickLogEntry(
-        date: now, drinkCount: todays.count, total: total, region: region,
-        canRemove: LoggedDrink.removableNewest(in: todays, on: now) != nil
-      )
+      return DayFigures(of: todays, on: now, region: region)
     } catch {
       Diagnostics.appendTimelineCollapsingRepeats("widget: read failed — \(error)")
-      return .unavailable(at: now, region: region)
+      return nil
     }
   }
 }
