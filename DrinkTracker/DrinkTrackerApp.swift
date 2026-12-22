@@ -15,24 +15,16 @@ struct DrinkTrackerApp: App {
   @AppStorage(AppearancePreference.storageKey)
   private var appearanceRaw = AppearancePreference.system.rawValue
 
-  private let container: ModelContainer
+  /// The store this launch runs on: the shared one, or memory while that cannot
+  /// be opened.
+  @State private var store: StoreSession
 
   init() {
     AppTheme.install()
     // A CSV staged for a share sheet last session has no reason to still exist.
     LogExportFile.removeStaleExports()
 
-    // The settings bridge to a paired watch (watch Phase 2, ADR-0041): the
-    // region and counter seed cross to the wrist whenever either changes, and
-    // the publisher re-sends the current pair on activation and on every
-    // foregrounding, below. Only these two values cross, and never a row.
-    let settings = AppSettings()
-    settings.watchBridge = { region, counterSeed in
-      WatchContextPublisher.shared.publish(
-        WatchContext(region: region, counterSeed: counterSeed, sentAt: .now)
-      )
-    }
-    _settings = State(initialValue: settings)
+    _settings = State(initialValue: Self.readSettings())
     WatchContextPublisher.shared.activate()
 
     // What mirroring actually does, as opposed to what it was asked for or
@@ -73,38 +65,35 @@ struct DrinkTrackerApp: App {
     // CloudKit-backed so the log follows the user's existing iCloud account —
     // there is no sign-in.
     //
-    // The iCloud-unavailable fallback is inside make(), so the widget takes the
-    // same path this does. Reaching the catch below means the store could not be
-    // opened *at all*, with or without mirroring — which no configuration fixes.
-    do {
-      // This launch, and only this launch, records how the store opened: the
-      // key is what Settings' "IN MEMORY" warning reads, so nothing that opens
-      // the store later — an extension, or an intent in this same process — may
-      // write over it (ADR-0047).
-      let opened = try SharedModelContainer.open()
-      container = opened.container
-      Diagnostics.recordStoreMode(opened.mode)
-    } catch {
-      // Launch anyway, rather than crash-looping a user who then has no way to
-      // reach their log. The cost is that this session's drinks don't persist,
-      // so it is recorded rather than swallowed: Settings → Diagnostics shows
-      // the store mode, and this is the one state where it says "in memory".
-      // See docs/decisions/0004-a-failed-store-degrades-to-memory.md.
-      Diagnostics.recordStoreMode("IN MEMORY — nothing will be saved — \(error)")
-      container = try! ModelContainer(
-        for: SharedModelContainer.schema,
-        migrationPlan: DrinkTrackerMigrationPlan.self,
-        configurations: ModelConfiguration(
-          schema: SharedModelContainer.schema,
-          isStoredInMemoryOnly: true
-        )
+    // The iCloud-unavailable fallback is inside `SharedModelContainer.open()`,
+    // so the widget takes the same path this does. A session on memory means
+    // the store could not be opened *at all*, with or without mirroring, which
+    // no configuration fixes. It launches anyway, rather than crash-looping a
+    // user who then has no way to reach their log; it says so on Today and in
+    // Settings, writes nothing to Health, and asks for the store again on each
+    // activation, below. See docs/decisions/0004-a-failed-store-degrades-to-memory.md.
+    _store = State(initialValue: StoreSession())
+  }
+
+  /// The settings as they are stored now.
+  ///
+  /// With the settings bridge to a paired watch (watch Phase 2, ADR-0041): the
+  /// region and counter seed cross to the wrist whenever either changes, and
+  /// the publisher re-sends the current pair on activation and on every
+  /// foregrounding, below. Only these two values cross, and never a row.
+  private static func readSettings() -> AppSettings {
+    let settings = AppSettings()
+    settings.watchBridge = { region, counterSeed in
+      WatchContextPublisher.shared.publish(
+        WatchContext(region: region, counterSeed: counterSeed, sentAt: .now)
       )
     }
+    return settings
   }
 
   var body: some Scene {
     WindowGroup {
-      RootView()
+      StoreRoot(store: store)
         .environment(settings)
         .environment(health)
         .environment(tipJar)
@@ -112,10 +101,12 @@ struct DrinkTrackerApp: App {
           AppearancePreference(rawValue: appearanceRaw)?.colorScheme
         )
     }
-    .modelContainer(container)
     .onChange(of: scenePhase) { previous, phase in
       switch phase {
       case .active:
+        // Before anything else here reads the log. Does nothing unless this
+        // launch is on memory.
+        reopenStoreIfNeeded()
         // Settings can change while the watch is out of reach; an application
         // context is latest-value-wins, so re-sending the current pair on every
         // foreground costs nothing and covers a watch paired since last time.
@@ -138,6 +129,41 @@ struct DrinkTrackerApp: App {
         break
       }
     }
+  }
+
+  /// Asks again for a store this launch could not open, and says in the
+  /// timeline what came of it. The widgets drew the store without whatever was
+  /// logged on memory, so they redraw once it has been carried in.
+  private func reopenStoreIfNeeded() {
+    switch store.retryIfInMemory() {
+    case .notNeeded:
+      break
+    case .reopened:
+      // They are read once, and before the first unlock after a restart they are
+      // as far out of reach as the store. Read as never set, they would show
+      // onboarding to a reader whose log is back.
+      settings = Self.readSettings()
+      WidgetReloads.reload(because: "store opened after a launch on memory")
+    case .failed(let error):
+      Diagnostics.appendTimeline("still on memory: \(error)")
+    }
+  }
+}
+
+/// The app's screens, on the store this launch runs on.
+///
+/// A view of its own so that it observes the session. When a store that could
+/// not be opened at launch opens later, `.id` rebuilds every screen on it: each
+/// one's queries, sheets and Undo belong to the container it was built with. On
+/// a launch whose store opened, which is every ordinary one, the identity never
+/// changes.
+private struct StoreRoot: View {
+  let store: StoreSession
+
+  var body: some View {
+    RootView()
+      .id(ObjectIdentifier(store.container))
+      .modelContainer(store.container)
   }
 }
 

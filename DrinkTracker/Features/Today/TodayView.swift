@@ -68,6 +68,12 @@ struct TodayView: View {
     return _recentEntries.fetchError != nil || _alcoholFreeDays.fetchError != nil
   }
 
+  /// Whether this screen's log is memory standing in for a store that could not
+  /// be opened, so nothing logged here is being saved (ADR-0004). Read from the
+  /// container this view was given: when the store opens later, the whole page
+  /// is rebuilt on it (`StoreSession`).
+  private var isStoreInMemory: Bool { store.repository.isInMemory }
+
   @State private var draft: DrinkDraft?
   /// The imported entry being given typed details, if any (ADR-0016).
   @State private var adopting: LoggedDrink?
@@ -270,6 +276,9 @@ struct TodayView: View {
   private func counterSection(lowered: Bool) -> some View {
     Section {
       VStack(spacing: GlassTokens.Spacing.block) {
+        // Above whichever hero is drawn: on memory the count below is only what
+        // this launch has logged.
+        if isStoreInMemory { StorageWarningStrip() }
         if isTodayUnreadable {
           unreadableHero
         } else {
@@ -278,8 +287,12 @@ struct TodayView: View {
         }
       }
       // The unreadable state is lowered too, so the page does not jump when a
-      // read recovers.
-      .padding(.top, GlassTokens.Spacing.tight + (lowered ? TodayCounterPosition.lowering : 0))
+      // read recovers. The strip stands in that room when it shows, so ＋ and −
+      // stay about where they are.
+      .padding(
+        .top,
+        GlassTokens.Spacing.tight + (lowered && !isStoreInMemory ? TodayCounterPosition.lowering : 0)
+      )
     }
     .listRowBackground(Color.clear)
     .listRowSeparator(.hidden)

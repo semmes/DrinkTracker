@@ -21,6 +21,51 @@ struct DrinkRepository {
     self.context = context
   }
 
+  // MARK: - A store that could not be opened (ADR-0004)
+
+  /// Whether this log is memory standing in for a store that could not be
+  /// opened, so nothing in it outlives the process.
+  ///
+  /// Asked of the container itself rather than of `Diagnostics.storeMode`, which
+  /// any process in the App Group can write. While it is true the app writes
+  /// nothing to Health and takes nothing from it (`DrinkStore`), and Today says
+  /// that nothing is being saved.
+  var isInMemory: Bool {
+    context.container.configurations.contains(where: \.isStoredInMemoryOnly)
+  }
+
+  /// Writes everything `other` holds into this store: what an app logged on
+  /// memory, once the store it could not open does open (`StoreSession`).
+  ///
+  /// By the rules a tap's write keeps, so they hold between a day's drinks and
+  /// its marker across the two stores: a drink logged on memory clears a stored
+  /// marker on its day, and a day recorded as no alcohol on memory is refused if
+  /// the store has drinks on it.
+  ///
+  /// All of it in one save, or none of it. A store that took some rows and
+  /// refused the rest left the reader on memory, where a drink removed from the
+  /// screen may already have landed; the next try had no way to know, and the
+  /// drink came back.
+  func takeIn(_ other: DrinkRepository, calendar: Calendar = .current) throws {
+    let drinks = try other.historyOrThrow().sorted { $0.loggedAt < $1.loggedAt }
+    let markers = try other.context.fetch(FetchDescriptor<AlcoholFreeDay>())
+    let spending = try other.context.fetch(FetchDescriptor<SpendingEntry>())
+    try commit {
+      for drink in drinks {
+        try place(drink, calendar: calendar)
+      }
+      for marker in markers {
+        try placeMarker(on: marker.day, calendar: calendar)
+      }
+      for entry in spending {
+        guard let record = entry.record else { continue }
+        try place(record, recordedAt: entry.recordedAt, unknownPlace: entry.unknownPlace)
+      }
+    }
+  }
+
+  // MARK: - Drinks
+
   /// Inserts, or overwrites in place when an entry with this id already exists.
   ///
   /// The overwrite is what makes edit-after replace the original's contribution to
@@ -44,6 +89,11 @@ struct DrinkRepository {
   /// no alcohol, the contradiction ADR-0011 forbids. An edit whose id read
   /// failed inserted a second row with the same id the same way.
   func saveOrThrow(_ drink: LoggedDrink, calendar: Calendar = .current) throws {
+    try commit { try place(drink, calendar: calendar) }
+  }
+
+  /// `saveOrThrow`'s changes, made and not saved.
+  private func place(_ drink: LoggedDrink, calendar: Calendar) throws {
     let existing = try entryOrThrow(with: drink.id)
     // Evidence beats assertion: a drink landing on a day marked alcohol-free
     // removes the marker. Leaving it dormant would be worse than a visible
@@ -63,10 +113,9 @@ struct DrinkRepository {
     for marker in markers {
       context.delete(marker)
     }
-    try commit()
   }
 
-  /// Saves, or puts the context back as it was and throws.
+  /// Makes changes and saves them, or puts the context back as it was and throws.
   ///
   /// Every write in this type ends here. A failed `ModelContext.save()` keeps
   /// its changes pending, and the context writes them on the next save that
@@ -76,8 +125,9 @@ struct DrinkRepository {
   /// the context, not only this write's, which is safe because no write here
   /// leaves a change unsaved — the rule `DrinkStore.backfillHealthKit` keeps
   /// too, by recording each sample id as its own save.
-  private func commit() throws {
+  private func commit(_ changes: () throws -> Void = {}) throws {
     do {
+      try changes()
       try context.save()
     } catch {
       context.rollback()
@@ -364,11 +414,18 @@ struct DrinkRepository {
   /// Nothing is inserted until both reads have answered.
   @discardableResult
   func markAlcoholFreeOrThrow(_ day: Date, calendar: Calendar = .current) throws -> Bool {
+    var isMarked = false
+    try commit { isMarked = try placeMarker(on: day, calendar: calendar) }
+    return isMarked
+  }
+
+  /// `markAlcoholFreeOrThrow`'s change, made and not saved.
+  @discardableResult
+  private func placeMarker(on day: Date, calendar: Calendar) throws -> Bool {
     let startOfDay = calendar.startOfDay(for: day)
     guard try drinksOrThrow(on: startOfDay, calendar: calendar).isEmpty else { return false }
     guard try !isMarkedAlcoholFreeOrThrow(startOfDay, calendar: calendar) else { return true }
     context.insert(AlcoholFreeDay(day: startOfDay))
-    try commit()
     return true
   }
 
@@ -655,12 +712,16 @@ extension DrinkRepository {
   func saveSpendingOrThrow(
     _ record: SpendingRecord, recordedAt: Date = Date(), unknownPlace: String? = nil
   ) throws {
+    try commit { try place(record, recordedAt: recordedAt, unknownPlace: unknownPlace) }
+  }
+
+  /// `saveSpendingOrThrow`'s change, made and not saved.
+  private func place(_ record: SpendingRecord, recordedAt: Date, unknownPlace: String?) throws {
     if let existing = try spendingEntryOrThrow(with: record.id) {
       existing.apply(record)
     } else {
       context.insert(SpendingEntry(record, recordedAt: recordedAt, unknownPlace: unknownPlace))
     }
-    try commit()
   }
 
   /// Removes the spending entry with this id and returns it as it was stored,

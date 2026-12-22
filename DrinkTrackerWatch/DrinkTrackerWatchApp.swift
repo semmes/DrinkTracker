@@ -5,10 +5,10 @@ import WidgetKit
 
 /// The watch app's entry point.
 ///
-/// Opens the shared store through `SharedModelContainer.make()` — the same
-/// ladder the phone and its widget run, so every process opens the store with
-/// identical configuration (PRD invariant 5) — and degrades to memory the way
-/// the phone does (ADR-0004) rather than crash-looping. On the wrist the store
+/// Opens the shared store through `StoreSession`, which takes the ladder the
+/// phone and its widget run, so every process opens the store with identical
+/// configuration (PRD invariant 5), and degrades to memory the way the phone
+/// does (ADR-0004) rather than crash-looping. On the wrist the store
 /// is the only data path (ADR-0041): it fills from the user's own CloudKit
 /// database, and the counter writes to it.
 ///
@@ -22,36 +22,18 @@ import WidgetKit
 /// — so a store change from outside this process reloads every timeline.
 @main
 struct DrinkTrackerWatchApp: App {
-  private let container: ModelContainer
-  /// Whether the store fell back to memory at launch. The counter reads this,
-  /// the app's own knowledge of this launch, rather than reading the App
-  /// Group's store-mode breadcrumb back. Until 2026-09-16 the complication's
-  /// own container overwrote that key on every timeline build; only the two
-  /// apps' launches write it now (ADR-0047), but a value this process holds
-  /// still cannot be written over by anything else.
-  private let isStoreInMemory: Bool
+  /// The store this launch runs on: the shared one, or memory while that cannot
+  /// be opened (ADR-0004). The counter reads the warning from here, the app's
+  /// own knowledge of what it runs on, rather than reading the App Group's
+  /// store-mode breadcrumb back. Until 2026-09-16 the complication's own
+  /// container overwrote that key on every timeline build; only the two apps
+  /// write it now (ADR-0047), but a value this process holds still cannot be
+  /// written over by anything else.
+  @State private var store: StoreSession
   private let storeChanges = StoreChangeReloader()
 
   init() {
-    do {
-      let opened = try SharedModelContainer.open()
-      container = opened.container
-      Diagnostics.recordStoreMode(opened.mode)
-      isStoreInMemory = false
-    } catch {
-      // Launch anyway, recorded rather than swallowed: the counter shows the
-      // storage-failure strip whenever the store is in memory.
-      Diagnostics.recordStoreMode("IN MEMORY — nothing will be saved — \(error)")
-      container = try! ModelContainer(
-        for: SharedModelContainer.schema,
-        migrationPlan: DrinkTrackerMigrationPlan.self,
-        configurations: ModelConfiguration(
-          schema: SharedModelContainer.schema,
-          isStoredInMemoryOnly: true
-        )
-      )
-      isStoreInMemory = true
-    }
+    _store = State(initialValue: StoreSession())
     WatchContextStore.shared.activate()
     storeChanges.start()
     // The wrist's only data path is CloudKit (ADR-0041), so whether it is
@@ -61,9 +43,36 @@ struct DrinkTrackerWatchApp: App {
 
   var body: some Scene {
     WindowGroup {
-      CounterView(isStoreInMemory: isStoreInMemory)
+      StoreRoot(store: store)
     }
-    .modelContainer(container)
+  }
+}
+
+/// The counter, on the store this launch runs on.
+///
+/// Asks again for a store the launch could not open each time the app is
+/// raised, as the phone does (`StoreSession`), and rebuilds the counter on it
+/// when it opens. The face drew the store without whatever was logged on
+/// memory, so it redraws then.
+private struct StoreRoot: View {
+  let store: StoreSession
+  @Environment(\.scenePhase) private var scenePhase
+
+  var body: some View {
+    CounterView(isStoreInMemory: store.isInMemory)
+      .id(ObjectIdentifier(store.container))
+      .modelContainer(store.container)
+      .onChange(of: scenePhase) { _, phase in
+        guard phase == .active else { return }
+        switch store.retryIfInMemory() {
+        case .notNeeded:
+          break
+        case .reopened:
+          WidgetCenter.shared.reloadAllTimelines()
+        case .failed(let error):
+          Diagnostics.appendTimeline("still on memory: \(error)")
+        }
+      }
   }
 }
 

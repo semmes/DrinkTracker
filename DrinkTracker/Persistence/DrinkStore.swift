@@ -82,6 +82,13 @@ struct DrinkStore {
     }
     WidgetReloads.reload(because: "app saved a drink")
 
+    // Nothing goes to Health from memory standing in for a store that could not
+    // be opened (ADR-0004's 2026-12-21 amendment). The row ends with the process
+    // and the sample would not: a drink in Health that no log holds, which
+    // nothing in the app can see again. If the store opens later the row is
+    // carried into it unsampled, and backfill mirrors it.
+    guard !repository.isInMemory else { return drink }
+
     // Then Health.
     let written = drink.healthKitSampleID
     if let oldSampleID = retirement.sampleToRetire {
@@ -217,7 +224,8 @@ struct DrinkStore {
   /// id, and this sweeps them up the next time the app is foregrounded.
   ///
   /// Cheap to call repeatedly: with Health denied nothing is ever written, the ids
-  /// stay nil, and each pass is one fetch that changes nothing.
+  /// stay nil, and each pass is one fetch that changes nothing. Nothing is
+  /// written from a log on memory either, for `save`'s reason.
   ///
   /// Each sample id is saved as soon as Health answers, never held unsaved
   /// across the next await: a store write that fails meanwhile rolls the
@@ -226,7 +234,7 @@ struct DrinkStore {
   /// values, not models, so a row removed while Health answers is a missed
   /// compare rather than a write to a deleted model.
   func backfillHealthKit() async {
-    guard health.authorization == .authorized else { return }
+    guard health.authorization == .authorized, !repository.isInMemory else { return }
     // Each drink stamped here becomes one the widgets' − may no longer remove
     // (ADR-0062), so they redraw once the sweep has stamped any — at the end,
     // or where it stops.
@@ -268,7 +276,14 @@ struct DrinkStore {
   /// the repository dedups by sample UUID — so it rides the same foreground
   /// sweep as `backfillHealthKit`. The two never touch the same rows: backfill
   /// writes entries with no sample id, imports arrive with one.
+  ///
+  /// Not on memory standing in for a store that could not be opened (ADR-0004's
+  /// 2026-12-21 amendment). The anchor outlives the process and what was applied
+  /// to memory does not, so every drink, zero and deletion such a sweep took in
+  /// would be passed over for good. `fetchExternalChanges` moves the anchor
+  /// itself when Health has nothing for the log, so it is not asked either.
   func syncFromHealth() async {
+    guard !repository.isInMemory else { return }
     guard let delta = await health.fetchExternalChanges() else { return }
     // The repository owns the order (deletions first — see
     // `applyExternalChanges`); the anchor advances only once it has applied
