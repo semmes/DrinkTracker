@@ -99,13 +99,15 @@ def record(status, title, detail=""):
     results.append((status, title, detail))
 
 
-def git(*args):
+def git(*args, strip=True):
     try:
         out = subprocess.run(
             ["git", "-C", ROOT, *args],
             capture_output=True, text=True, timeout=30,
         )
-        return out.stdout.strip() if out.returncode == 0 else None
+        if out.returncode != 0:
+            return None
+        return out.stdout.strip() if strip else out.stdout
     except Exception:
         return None
 
@@ -564,18 +566,23 @@ def check_git():
     record(INFO, "Sync agent",
            ("installed" if installed else "not installed (scripts/install-sync-agent.sh)")
            + ("; watches the main clone, not this worktree" if is_worktree else ""))
-    dirty = git("status", "--porcelain") or ""
+    # sync-main.sh's own rule (its `uncommitted`): a submodule's checkout does
+    # not pause it, and anything else about one does.
+    paths = git("config", "--file", ".gitmodules", "--get-regexp", r"^submodule\..*\.path$") or ""
+    checkouts = {" M " + line.split(" ", 1)[1] for line in paths.splitlines()}
+    dirty = [line for line in (git("status", "--porcelain", strip=False) or "").splitlines()
+             if line not in checkouts]
     if is_worktree or not installed:
         pass
     elif branch != "main":
         record(PEND, "Sync agent is free to run",
                f"main clone is on '{branch}', so sync-main.sh will leave it alone")
     elif dirty:
-        n = len(dirty.splitlines())
+        n = len(dirty)
         record(FAIL, "Sync agent is free to run",
                f"{n} uncommitted change(s) in the main clone — sync-main.sh is "
                "paused until they are committed, moved to a branch, or stashed")
-        for line in dirty.splitlines()[:10]:
+        for line in dirty[:10]:
             record(INFO, "uncommitted", line)
     else:
         record(PASS, "Sync agent is free to run", "main clone clean and on main")

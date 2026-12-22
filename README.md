@@ -38,7 +38,8 @@ notification:
 you have uncommitted work, if you are on a branch other than `main`, or if the
 update isn't a clean fast-forward — it says why and exits quietly. A watcher that
 can eat your changes is worse than no watcher, and one that shouts every minute
-gets turned off.
+gets turned off. `contract/` follows the commit `main` pins by the same rule:
+forward only, and not while it holds work of yours.
 
 macOS notifications say what landed. When the update touches `project.pbxproj`,
 `Package.resolved`, or a scheme, it says so explicitly:
