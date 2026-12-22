@@ -194,6 +194,8 @@ second after the app fell back to memory would have erased the warning, and so w
 a Siri or Shortcuts intent running in the app's own process. `open()` now records
 nothing and returns the mode; `DrinkTrackerApp.init` and `DrinkTrackerWatchApp.init`
 write it. The widget reports the rung it opened on in its own diagnostic line.
+*(Since the 2026-12-21 amendment below, `StoreSession` writes it for both apps: at
+launch, and once more if a launch on memory opens the store later.)*
 
 **Retracted: "a CloudKit-mirrored store opened without CloudKit will still read,
 but writes fail silently."** It stood in `make()`'s doc comment, in PRD invariant
@@ -510,6 +512,75 @@ owner's devices, on an Xcode build of ADR-0055 (CloudKit Development), the watch
 sent the complication's writes only once it was opened, one after 21 minutes 46 seconds
 (ADR-0055's section "Measured on the owner's devices"). On the phone it is still unread.
 ADR-0055's device check, on a TestFlight build, is the gate before 1.4 ships.
+
+## Amendment, 2026-12-21 — a launch on memory asks for the store again, and leaves Health alone
+
+A review of the whole repository found three faults in the session this record created,
+the one that runs on memory because neither rung would open.
+
+1. **It wrote to Health.** Each drink logged on memory got its sample. The row ended
+   with the process and the sample did not: a drink in Health that no log holds, which is
+   the state the third 2026-09-16 amendment put the log first to avoid. Backfill had the
+   same reach.
+2. **It moved the import anchor.** The Health sweep applied other apps' changes to memory
+   and then committed the anchor (ADR-0014), so every drink, zero and deletion it took in
+   was passed over for good, on a device whose store may have opened a minute later.
+3. **It never asked again, and Today did not say.** The open ran once, in the app's
+   `init`. A process that started while the store was out of reach (before the first unlock
+   after a restart, or with the disk full) stayed on memory for the rest of its life. Today
+   drew an ordinary empty day over it; only Settings, and the watch's strip, said that
+   nothing was being saved.
+
+**Decision.**
+
+- **`StoreSession` holds the store a launch runs on, for the phone and the watch.** It
+  opens the ladder at launch, falls back to memory, and records which. When the app next
+  becomes active and is still on memory, it opens the ladder again.
+- **What was logged on memory goes into the store before the app moves to it**, by the rules a
+  tap's write keeps (`DrinkRepository.takeIn`). So a drink logged on memory clears a stored
+  marker on its day, and a day marked on memory is refused if the store has drinks on it. It
+  is one save. A store that opens and will not take it leaves the app on memory, where the
+  rows still are, and holds none of them. Taken row by row, as this was first written, a
+  drink could land, be removed on a screen that was still showing memory, and come back with
+  the next try.
+- **While on memory the phone writes nothing to Health and takes nothing from it.**
+  `DrinkStore` asks the container (`DrinkRepository.isInMemory`), not the breadcrumb, which
+  any process in the App Group can write. Rows carried in arrive unsampled and backfill
+  mirrors them, as it does a widget's.
+- **Today says it**, above the counter: the watch's strip, in Settings' words, "Not saving —
+  storage unavailable". ＋ stays, because what it logs is kept if the store opens while the
+  app is still running.
+
+Consequences:
+
+- When the store opens, every screen is rebuilt on it, so an open sheet closes with its
+  draft and the app is back on Today. It happens only on the activation that ends a launch on
+  memory; on any other launch nothing changes identity.
+- Settings' footnote still says "Restarting the app usually fixes this." That is true, and
+  leaving the app and coming back now tries too, without losing what memory holds, which
+  quitting it still does. Saying so would be new copy, and is the owner's call.
+- A store that never opens is asked for on every activation. Each attempt costs one failed
+  open and one line on the Diagnostics timeline.
+- The memory the app has moved on from is kept until it quits. A `ModelContext` does not keep
+  its container alive, and asking one whose container has gone for anything ends the process.
+  A foreground sweep that was waiting its turn when the store opened holds nothing else.
+
+**Verified.** Tier 2, ten tests: the launch, a retry that fails, the carry over (read back
+from the file, spending's `recordedAt` included), drinks against markers across the two
+stores, a store that opens and refuses the rows and then takes each once, the one save, the
+memory kept, and three source scans: both apps ask again when they are opened, Today shows
+the warning, and `DrinkStore`'s ways to Health ask first. Each of the last five fails with
+its part taken out of a scratch copy. Tier 3 on throwaway simulators (iPhone 17 Pro
+on iOS 27.2, Series 12 46mm on watchOS 27.2), the store file overwritten with noise and then
+put back, in one process each time: on memory the strip shows and ＋ logs two; the phone came
+back to a store still broken and stayed; with the file restored, the next activation held
+three drinks, one stored and two carried, and the strip was gone. In light, dark and at the
+largest text size.
+
+**Not verified:** a real failure to open on a device, before first unlock above all; Health
+itself, which needs its permission sheet answered, so the guards rest on the source scan; and
+the sweep and backfill that follow a recovery with Health allowed. *(Both Health items were
+checked on a simulator the next day; the second 2026-12-22 amendment below.)*
 
 ## How to reopen
 

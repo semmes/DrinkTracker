@@ -1,0 +1,30 @@
+# Tallyist 1.9 — feature spec
+
+Opened 2026-12-21 with the first fixes from a review of the whole repository. Same shape as
+the 1.8 spec: the project constraints and the App Review claims are hard rules, each feature
+states what it adds and what it must not become, and a claims table, added at release, is the
+record of what was said to Apple and why it stays true.
+
+**1.8 is in review** (build 1.8 (2), archived from 878d32c, submitted 2026-12-17; the App
+Store still showed 1.7 on 2026-12-21). `MARKETING_VERSION` is 1.9 on main from this train's
+first commit. A fix 1.8 needs is cut from 878d32c, not from `main`, and says so.
+
+**The archive rule** is 1.8's: a checkout up to date with `origin/main`, Xcode 27.1 or later
+(ADR-0065; the day sheet's swipes need the Xcode 27 SDK), and the archive's source paths read
+before it is uploaded.
+
+## Project constraints
+
+Unchanged from `docs/tallyist-1.2-spec.md` ("Project constraints" and "Stop conditions"),
+and restated platform-neutrally in the product contract (`contract/constraints.md`).
+
+## The review's fixes
+
+A review of the whole repository at 75e14b9 listed 23 findings, made in a session with no
+Xcode. Each was confirmed in the code before it was changed. The numbers are the review's.
+
+| Item | What changes for a reader | Record |
+|---|---|---|
+| 1 | While the store cannot be opened, logging writes nothing to Apple Health | ADR-0004's 2026-12-21 amendment |
+| 2 | While it cannot be opened, nothing other apps recorded in Health is taken in and lost | The same |
+| 3 | The app asks for its store again when it comes to the front, keeps what was logged meanwhile, and Today says when nothing is being saved. The watch asks again too | The same |

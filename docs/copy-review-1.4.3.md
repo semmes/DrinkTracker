@@ -3469,3 +3469,14 @@ CSV" wraps to two lines inside its row.
   the app. Pass.
 - **Reviewer notes, the export:** "Export log adds them" becomes "Settings > Export log as
   CSV adds them", the row's label since #218. Pass.
+
+## 2026-12-21 — The storage warning, on Today as well (ADR-0004's amendment of the day)
+
+- **"Not saving — storage unavailable"**, above Today's counter while the store could not be
+  opened. Verbatim from Settings' iCloud row and the watch's strip, where it was reviewed as
+  the one deliberately alarming line; no new string. It moves to where the logging happens,
+  because Today drew an ordinary empty day in that state. Its em dash is the status label's
+  separator, left as the other two places have it. Pass.
+- **Not changed:** Settings' footnote, "Restarting the app usually fixes this." Still true.
+  Leaving the app and coming back now tries again too, and keeps what was logged; saying so
+  would be new copy for the owner to decide.
