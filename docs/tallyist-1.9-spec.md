@@ -28,3 +28,6 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 1 | While the store cannot be opened, logging writes nothing to Apple Health | ADR-0004's 2026-12-21 amendment |
 | 2 | While it cannot be opened, nothing other apps recorded in Health is taken in and lost | The same |
 | 3 | The app asks for its store again when it comes to the front, keeps what was logged meanwhile, and Today says when nothing is being saved. The watch asks again too | The same |
+| 4 | In a zone whose clocks change at midnight, the day of the change no longer takes in the first hour of the next, so its − cannot remove the next day's drink | `DayBounds` in the core package, with its tests |
+| 9 | The exported CSV and both export files' names carry Gregorian dates on a device set to the Buddhist or Japanese calendar | ADR-0015's 2026-12-21 amendment |
+| 14 | A no-alcohol record on a day that also has drinks is left out of the export, and the watch no longer draws it under a count | The same; `WatchCounterSourceTests` |

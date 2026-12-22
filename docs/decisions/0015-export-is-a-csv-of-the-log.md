@@ -71,6 +71,26 @@ the main actor.
 - No bulk *import* of the CSV. The export is one-way; the file format is not
   an ingestion contract.
 
+## Amendment, 2026-12-21 — Gregorian dates, and no marker on a day with drinks
+
+A review of the whole repository found two rows this file should never have held.
+
+- **The year followed the device's calendar.** `yyyy-MM-dd` was formatted with it, so a
+  device set to the Buddhist calendar wrote 2569-12-23 for 2026-12-23, and one set to the
+  Japanese calendar 0008-12-23, a year within an era. iOS offers both in Settings. The date
+  columns are data, for the reason their locale was already fixed, so they are Gregorian
+  whatever the device uses; the time zone is still the device's. The names of both export
+  files take the same function. Spending's rows were right already (ADR-0066 stores the ISO
+  date), as were the share images' names (ADR-0064).
+- **A no-alcohol marker was printed on a day that also had drinks.** Two devices can each
+  write one before CloudKit merges. Every screen shows the drinks (ADR-0011: evidence beats
+  assertion), and a file that said "No alcohol recorded" beside the day's beer disagreed with
+  all of them. The marker is now left out, whether it is the reader's or came from Health.
+
+The columns do not change, so this is not the breaking change the Consequences warn about. A
+file from an older build, on a device set to one of those calendars, keeps the dates it was
+written with. Pinned at tier 1 under all three calendars iOS offers.
+
 ## How to reopen
 
 - If real users ask for a summarising report (ranges, weekly totals) to hand

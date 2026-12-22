@@ -145,6 +145,9 @@ struct CounterView: View {
     todaysDrinks.reduce(0) { $0 + $1.standardDrinks(in: region) }
   }
 
+  /// Whether a marker is stored for today. An input to `band`, never read on its
+  /// own: a marker and a drink can meet on one day while two devices' writes are
+  /// still merging, and the band is where the drink wins (`DayIntensity.bucket`).
   private var isTodayMarked: Bool {
     let today = Calendar.current.startOfDay(for: Date())
     return alcoholFreeDays.contains { $0.day == today }
@@ -227,7 +230,9 @@ struct CounterView: View {
         if isTodayUnreadable {
           unreadableLines
             .padding(.top, WatchLayout.rowToUnitWord)
-        } else if isTodayMarked {
+        } else if band == .alcoholFree {
+          // The band, as the face reads it, not the marker: a stored marker drew
+          // "Recorded as no alcohol today" under a count of 2.
           markedState
             .padding(.top, WatchLayout.rowToMarkedLine)
         } else {

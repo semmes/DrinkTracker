@@ -77,8 +77,7 @@ public struct DrinkDraft: Equatable, Sendable {
     // tomorrow's template seeded before tomorrow began (ADR-0023). If the
     // seconds would cross midnight the whole run shifts earlier instead, so
     // every stamp stays distinct and inside `loggedAt`'s day.
-    let lastSecond = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: loggedAt))
-      .map { $0.addingTimeInterval(-1) } ?? .distantFuture
+    let lastSecond = DayBounds(containing: loggedAt, calendar: calendar)?.lastSecond ?? .distantFuture
     let base = min(loggedAt, lastSecond.addingTimeInterval(-Double(count - 1)))
     return (0..<count).map { index in
       LoggedDrink(
