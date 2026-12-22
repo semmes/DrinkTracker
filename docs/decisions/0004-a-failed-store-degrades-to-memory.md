@@ -598,6 +598,34 @@ Health itself, which needs its permission sheet answered, so the guards rest on 
 and the sweep and backfill that follow a recovery with Health allowed. *(Both Health items were
 checked on a simulator the next day; the second 2026-12-22 amendment below.)*
 
+## Amendment, 2026-12-22 — a rollback is finished by the store's next answer
+
+The third 2026-09-16 amendment rolls a context back when its save fails, so that a thrown error
+means nothing changed. On iOS 26 that is not true at once. Until the store has answered the
+context something, a read goes on answering as if the write had landed: a drink that was not
+saved is there, an edit reads as made, a removed row as gone. Measured on iOS 26.5 with the store
+damaged from inside the save and then put back; on 27.2 the rollback is complete when it returns.
+
+So a write that failed and was made again straight away met its own ghost. Eight kinds of write
+did not land on 26.5: a removal, the counter's − (which said the day had no drinks), taking back a
+no-alcohol day, a Health sample's id, a removed spending entry, and a drink, a zero and a deletion
+from Health. A reader can tap again. The Health sweep loses something for good: offered its delta
+again, it took the sample it had failed to save for one it had, and the anchor then passed it.
+Tallyist 1.5 to 1.8 have this on iOS 26, for a delta whose first sample is the one that failed.
+
+Nothing done to the context alone settles it: rolling back twice, `processPendingChanges`,
+deleting the inserts first, reading the models again. Any answer from the store does, a count
+included, and an answer that fails does not. So `DrinkRepository` has the store count a small
+table after a failed save, for whatever reads the context next, and again before each of its own
+reads, for a store that was not answering then either. It costs 0.015 ms on a log of 3,000 drinks.
+
+`WritesMadeAgainTests` fails each write in the repository once and makes it again. They pass on 27
+either way, so it is CI, on iOS 26, that holds this. It was found by running the integration suite on
+26.5 as well as 27.2, which a change to a write now needs.
+
+**What it does not reach:** a screen's own query, if the first thing the store answers once it is
+back is that query. It can draw the ghost until its next read.
+
 ## How to reopen
 
 If Tier 4 testing shows the no-CloudKit rung corrupts or silently drops writes on a

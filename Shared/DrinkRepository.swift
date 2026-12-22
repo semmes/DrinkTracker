@@ -48,8 +48,8 @@ struct DrinkRepository {
   /// drink came back.
   func takeIn(_ other: DrinkRepository, calendar: Calendar = .current) throws {
     let drinks = try other.historyOrThrow().sorted { $0.loggedAt < $1.loggedAt }
-    let markers = try other.context.fetch(FetchDescriptor<AlcoholFreeDay>())
-    let spending = try other.context.fetch(FetchDescriptor<SpendingEntry>())
+    let markers = try other.read(FetchDescriptor<AlcoholFreeDay>())
+    let spending = try other.read(FetchDescriptor<SpendingEntry>())
     try commit {
       for drink in drinks {
         try place(drink, calendar: calendar)
@@ -125,14 +125,37 @@ struct DrinkRepository {
   /// the context, not only this write's, which is safe because no write here
   /// leaves a change unsaved — the rule `DrinkStore.backfillHealthKit` keeps
   /// too, by recording each sample id as its own save.
+  ///
+  /// The rollback is then settled, for whatever reads this context next, if the
+  /// store still answers reads (`settle`).
   private func commit(_ changes: () throws -> Void = {}) throws {
     do {
       try changes()
       try context.save()
     } catch {
       context.rollback()
+      try? settle()
       throw error
     }
+  }
+
+  /// Every read in this type, made on a context that is settled.
+  private func read<Model: PersistentModel>(_ descriptor: FetchDescriptor<Model>) throws -> [Model] {
+    try settle()
+    return try context.fetch(descriptor)
+  }
+
+  /// Finishes a rollback, by having the store answer something.
+  ///
+  /// On iOS 26 a context rolled back after a failed save goes on answering as
+  /// if the write had landed until the store has answered it once (measured on
+  /// 26.5; 27.2 settles by itself). The first read of the same write made again
+  /// was that once: a removal found nothing to remove and said so, and a Health
+  /// sweep took the drink it had failed to save for one it had, and let the
+  /// anchor pass it. A count is the cheapest answer there is, and one that fails
+  /// settles nothing, so each read asks for its own.
+  private func settle() throws {
+    _ = try context.fetchCount(FetchDescriptor<AlcoholFreeDay>())
   }
 
   // MARK: - The counter's ＋
@@ -171,7 +194,7 @@ struct DrinkRepository {
   /// The whole log, for a seed — never an empty one standing in for a read
   /// that failed.
   func historyOrThrow() throws -> [LoggedDrink] {
-    try context.fetch(FetchDescriptor<DrinkEntry>()).loggedDrinks
+    try read(FetchDescriptor<DrinkEntry>()).loggedDrinks
   }
 
   /// When the day sheet's ＋ dates a drink on `day`: now for today, else
@@ -304,7 +327,7 @@ struct DrinkRepository {
       predicate: #Predicate { $0.entryID == id }
     )
     descriptor.fetchLimit = 1
-    return try context.fetch(descriptor).first
+    return try read(descriptor).first
   }
 
   // MARK: - The Health sample a row points at
@@ -377,7 +400,7 @@ struct DrinkRepository {
       predicate: #Predicate { $0.loggedAt >= start && $0.loggedAt < end },
       sortBy: [SortDescriptor(\.loggedAt, order: .reverse)]
     )
-    return try context.fetch(descriptor).map(\.logged)
+    return try read(descriptor).map(\.logged)
   }
 
   /// Total for the given day, expressed in `region`'s units.
@@ -468,7 +491,7 @@ struct DrinkRepository {
       predicate: #Predicate { $0.day == startOfDay }
     )
     descriptor.fetchLimit = 1
-    return try !context.fetch(descriptor).isEmpty
+    return try !read(descriptor).isEmpty
   }
 
   func alcoholFreeDay(on startOfDay: Date) -> AlcoholFreeDay? {
@@ -476,7 +499,7 @@ struct DrinkRepository {
       predicate: #Predicate { $0.day == startOfDay }
     )
     descriptor.fetchLimit = 1
-    return (try? context.fetch(descriptor))?.first
+    return (try? read(descriptor))?.first
   }
 
   /// Every marker on the day. One is the rule; the repository enforces it on
@@ -492,7 +515,7 @@ struct DrinkRepository {
     let descriptor = FetchDescriptor<AlcoholFreeDay>(
       predicate: #Predicate { $0.day == startOfDay }
     )
-    return try context.fetch(descriptor)
+    return try read(descriptor)
   }
 
   /// Every marked day, as start-of-day dates.
@@ -500,7 +523,7 @@ struct DrinkRepository {
   /// A `Set` because the calendar asks "is this day marked" once per cell — 365
   /// times for a year grid — and a linear scan per cell would be quadratic.
   func allAlcoholFreeDays() -> Set<Date> {
-    let entries = (try? context.fetch(FetchDescriptor<AlcoholFreeDay>())) ?? []
+    let entries = (try? read(FetchDescriptor<AlcoholFreeDay>())) ?? []
     return Set(entries.map(\.day))
   }
 
@@ -624,7 +647,7 @@ struct DrinkRepository {
     guard !sampleIDs.isEmpty else { return }
     let mirrors = try sampleIDs
       .flatMap { id in
-        try context.fetch(FetchDescriptor<DrinkEntry>(
+        try read(FetchDescriptor<DrinkEntry>(
           predicate: #Predicate { $0.healthKitSampleID == id }
         ))
       }
@@ -645,7 +668,7 @@ struct DrinkRepository {
     // Every match: two devices can each mirror the same zero before CloudKit
     // merges, and a survivor would be a Health marker nothing can remove.
     let mirrors = try sampleIDs.flatMap { id in
-      try context.fetch(FetchDescriptor<AlcoholFreeDay>(
+      try read(FetchDescriptor<AlcoholFreeDay>(
         predicate: #Predicate { $0.healthKitSampleID == id }
       ))
     }
@@ -661,7 +684,7 @@ struct DrinkRepository {
       predicate: #Predicate { $0.healthKitSampleID == id }
     )
     descriptor.fetchLimit = 1
-    return try context.fetch(descriptor).first
+    return try read(descriptor).first
   }
 
   private func entryForHealthSample(_ id: UUID) throws -> DrinkEntry? {
@@ -669,7 +692,7 @@ struct DrinkRepository {
       predicate: #Predicate { $0.healthKitSampleID == id }
     )
     descriptor.fetchLimit = 1
-    return try context.fetch(descriptor).first
+    return try read(descriptor).first
   }
 
   // MARK: - HealthKit backfill
@@ -684,7 +707,7 @@ struct DrinkRepository {
       predicate: #Predicate { $0.healthKitSampleID == nil },
       sortBy: [SortDescriptor(\.loggedAt, order: .forward)]
     )
-    return (try? context.fetch(descriptor)) ?? []
+    return (try? read(descriptor)) ?? []
   }
 }
 
@@ -754,7 +777,7 @@ extension DrinkRepository {
     let descriptor = FetchDescriptor<SpendingEntry>(
       sortBy: [SortDescriptor(\.date), SortDescriptor(\.recordedAt)]
     )
-    return try context.fetch(descriptor).compactMap(\.record)
+    return try read(descriptor).compactMap(\.record)
   }
 
   /// A date's entries, in the order they were recorded.
@@ -767,7 +790,7 @@ extension DrinkRepository {
       predicate: #Predicate { $0.date == key },
       sortBy: [SortDescriptor(\.recordedAt)]
     )
-    return try context.fetch(descriptor).compactMap(\.record)
+    return try read(descriptor).compactMap(\.record)
   }
 
   /// The entries from `first` through `last`, both included, by date and
@@ -782,7 +805,7 @@ extension DrinkRepository {
       predicate: #Predicate { $0.date >= lower && $0.date <= upper },
       sortBy: [SortDescriptor(\.date), SortDescriptor(\.recordedAt)]
     )
-    return try context.fetch(descriptor).compactMap(\.record)
+    return try read(descriptor).compactMap(\.record)
   }
 
   /// The currencies spending has been recorded in, each once, the most
@@ -794,7 +817,7 @@ extension DrinkRepository {
       sortBy: [SortDescriptor(\.recordedAt, order: .reverse)]
     )
     var seen = Set<String>()
-    return try context.fetch(descriptor)
+    return try read(descriptor)
       .compactMap(\.record)
       .map(\.amount.currencyCode)
       .filter { seen.insert($0).inserted }
@@ -807,7 +830,7 @@ extension DrinkRepository {
       predicate: #Predicate { $0.entryID == id }
     )
     descriptor.fetchLimit = 1
-    return try context.fetch(descriptor).first
+    return try read(descriptor).first
   }
 }
 

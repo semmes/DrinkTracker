@@ -31,3 +31,9 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 4 | In a zone whose clocks change at midnight, the day of the change no longer takes in the first hour of the next, so its − cannot remove the next day's drink | `DayBounds` in the core package, with its tests |
 | 9 | The exported CSV and both export files' names carry Gregorian dates on a device set to the Buddhist or Japanese calendar | ADR-0015's 2026-12-21 amendment |
 | 14 | A no-alcohol record on a day that also has drinks is left out of the export, and the watch no longer draws it under a count | The same; `WatchCounterSourceTests` |
+
+Found on the way, and fixed with them:
+
+- On iOS 26, a change that could not be saved could not be made again straight away, and a
+  drink recorded in another app could be passed over for good (ADR-0004's first 2026-12-22
+  amendment).
