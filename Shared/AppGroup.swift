@@ -1,6 +1,7 @@
 import CoreData
 import DrinkTrackerCore
 import Foundation
+import Observation
 import SwiftData
 
 /// The App Group that lets the app, its widget, the watch app and its
@@ -207,12 +208,12 @@ enum Diagnostics {
   /// looks like an empty log. Recording the mode is what makes them
   /// distinguishable after the fact.
   ///
-  /// **Only the two apps' launches write it** — `DrinkTrackerApp.init` and
-  /// `DrinkTrackerWatchApp.init`, with the mode `SharedModelContainer.open()`
-  /// hands back. The key is last-writer-wins across every process in the
-  /// group, and `isStoreInMemory` — the one release-visible degraded state
-  /// (ADR-0004) — reads it, so it has to mean *how this launch opened the
-  /// store*. When `open()` itself wrote it, any later open overwrote that: an
+  /// **Only the two apps' `StoreSession` writes it**: at launch, with the mode
+  /// `SharedModelContainer.open()` hands back, and again if a launch that ran
+  /// on memory opens the store later. The key is last-writer-wins across every
+  /// process in the group, and `isStoreInMemory` — the one release-visible
+  /// degraded state (ADR-0004) — reads it, so it has to mean *what this app
+  /// runs on*. When `open()` itself wrote it, any later open overwrote that: an
   /// extension a second after the app fell back to memory, or a Siri intent
   /// running in the app's own process, would erase the warning while the app
   /// kept writing to memory (ADR-0047).
@@ -486,8 +487,8 @@ enum SharedModelContainer {
   }
 
   /// `make()`, plus which rung the store opened on. Records nothing: the two
-  /// apps' launches write `Diagnostics.storeMode` with the mode this returns,
-  /// and every other caller only reads it (see `recordStoreMode`).
+  /// apps' `StoreSession` writes `Diagnostics.storeMode` with the mode this
+  /// returns, and every other caller only reads it (see `recordStoreMode`).
   static func open() throws -> (container: ModelContainer, mode: String) {
     do {
       let container = try ModelContainer(
@@ -503,6 +504,100 @@ enum SharedModelContainer {
         configurations: configuration(cloudKit: .none)
       )
       return (container, "shared, no CloudKit — \(error)")
+    }
+  }
+
+  /// What an app runs on when the store cannot be opened at all: the same
+  /// schema in memory, so it launches and says so rather than crash-looping a
+  /// reader who then has no way to their log (ADR-0004). Nothing in it outlives
+  /// the process. `StoreSession` is its one caller.
+  static func inMemory() -> ModelContainer {
+    try! ModelContainer(
+      for: schema,
+      migrationPlan: DrinkTrackerMigrationPlan.self,
+      configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+    )
+  }
+}
+
+/// The store one launch of an app runs on, and its way back when that store
+/// could not be opened (ADR-0004's 2026-12-21 amendment).
+///
+/// Both apps used to open the store once, in `init`, and a process that started
+/// while it was out of reach stayed on memory for the rest of its life, however
+/// often it was brought to the front: started before the first unlock after a
+/// restart, say, or with the disk full. `retryIfInMemory()` asks again, and each
+/// app calls it whenever it becomes active.
+///
+/// **What was logged meanwhile goes into the store before the app moves to
+/// it**, all of it or none. Moving first would make those drinks vanish from
+/// the screen at the moment things got better. If the store opens but cannot
+/// take them, the app stays on memory, where they still are, and asks again
+/// next time.
+///
+/// Observable, so the view that hands `container` to the screens is rebuilt when
+/// it changes. The opener and the breadcrumb are passed in for the tests.
+@MainActor
+@Observable
+final class StoreSession {
+  /// What the app's screens read and write.
+  private(set) var container: ModelContainer
+  /// Whether that is memory standing in for the store, so nothing is saved.
+  private(set) var isInMemory: Bool
+
+  /// The memory the app has moved on from. A `ModelContext` does not keep its
+  /// container alive, and asking one whose container has gone for anything is a
+  /// crash. A foreground sweep that was waiting its turn when the store opened
+  /// still holds the old context, so its container is kept as long as the app.
+  @ObservationIgnored private var outgrown: ModelContainer?
+
+  @ObservationIgnored private let open: () throws -> (container: ModelContainer, mode: String)
+  @ObservationIgnored private let recordMode: (String) -> Void
+
+  /// What asking again did.
+  enum Retry {
+    /// The store is open already, as on every ordinary launch.
+    case notNeeded
+    /// The store opened and holds what memory held; the app runs on it now.
+    case reopened
+    /// Still on memory: the store would not open, or would not take the rows.
+    case failed(any Error)
+  }
+
+  init(
+    open: @escaping () throws -> (container: ModelContainer, mode: String) = SharedModelContainer.open,
+    recordMode: @escaping (String) -> Void = Diagnostics.recordStoreMode
+  ) {
+    self.open = open
+    self.recordMode = recordMode
+    do {
+      let opened = try open()
+      container = opened.container
+      isInMemory = false
+      recordMode(opened.mode)
+    } catch {
+      container = SharedModelContainer.inMemory()
+      isInMemory = true
+      // The prefix is what `Diagnostics.isStoreInMemory` looks for.
+      recordMode("IN MEMORY — nothing will be saved — \(error)")
+    }
+  }
+
+  /// Opens the store if this launch could not, carries what memory holds into
+  /// it, and only then moves the app to it.
+  func retryIfInMemory() -> Retry {
+    guard isInMemory else { return .notNeeded }
+    do {
+      let opened = try open()
+      try DrinkRepository(context: opened.container.mainContext)
+        .takeIn(DrinkRepository(context: container.mainContext))
+      outgrown = container
+      container = opened.container
+      isInMemory = false
+      recordMode(opened.mode)
+      return .reopened
+    } catch {
+      return .failed(error)
     }
   }
 }

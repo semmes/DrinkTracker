@@ -1,0 +1,270 @@
+import DrinkTrackerCore
+import Foundation
+import SwiftData
+import Testing
+
+/// Tier 2 (docs/PRD.md §4) — an app whose store cannot be opened, and its way
+/// back (ADR-0004's 2026-12-21 amendment).
+///
+/// The two apps are app-target code no test bundle reaches, so what they rely on
+/// is pinned here through the shared session with its opener passed in, and the
+/// phone's Health guards are read from the source, `InkTests`' way.
+@Suite("A store that could not be opened")
+@MainActor
+struct StoreSessionTests {
+  private struct CannotOpen: Error {}
+
+  /// Noon today, so no test sits near a day boundary.
+  private let day = Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 60 * 60)
+
+  /// An opener that fails `failures` times and then hands back `store`.
+  private func opener(
+    failing failures: Int, then store: DamageableStore
+  ) -> () throws -> (container: ModelContainer, mode: String) {
+    var remaining = failures
+    return {
+      if remaining > 0 {
+        remaining -= 1
+        throw CannotOpen()
+      }
+      return (store.container, "shared, test")
+    }
+  }
+
+  // MARK: - The launch
+
+  @Test("A launch whose store opens runs on it, and asking again does nothing")
+  func opensAtLaunch() throws {
+    let store = try DamageableStore()
+    var modes: [String] = []
+    let session = StoreSession(open: opener(failing: 0, then: store), recordMode: { modes.append($0) })
+
+    #expect(session.container === store.container)
+    #expect(!session.isInMemory)
+    guard case .notNeeded = session.retryIfInMemory() else {
+      Issue.record("Asked for a store that was already open")
+      return
+    }
+    #expect(modes == ["shared, test"])
+  }
+
+  @Test("A launch whose store will not open runs on memory, says so, and keeps what it logged when asking again fails")
+  func staysOnMemory() throws {
+    let store = try DamageableStore()
+    var modes: [String] = []
+    let session = StoreSession(open: opener(failing: 2, then: store), recordMode: { modes.append($0) })
+    let onMemory = session.container
+    try DrinkRepository(context: onMemory.mainContext).saveOrThrow(beer(at: day))
+
+    #expect(session.isInMemory)
+    #expect(DrinkRepository(context: onMemory.mainContext).isInMemory)
+    // `Diagnostics.isStoreInMemory`, which Settings reads, looks for the prefix.
+    #expect(modes.count == 1)
+    #expect(modes.first?.hasPrefix("IN MEMORY") == true)
+
+    guard case .failed = session.retryIfInMemory() else {
+      Issue.record("The opener failed and the session did not say so")
+      return
+    }
+    #expect(session.container === onMemory)
+    #expect(session.isInMemory)
+    #expect(DrinkRepository(context: session.container.mainContext).drinks(on: day).count == 1)
+    #expect(modes.count == 1)
+  }
+
+  // MARK: - The way back
+
+  @Test("Once the store opens, it holds what it had and everything logged on memory")
+  func carriesMemoryIntoTheStore() throws {
+    let store = try DamageableStore()
+    let stored = beer(at: day.addingTimeInterval(-60))
+    try DrinkRepository(context: ModelContext(store.container)).saveOrThrow(stored)
+
+    var modes: [String] = []
+    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { modes.append($0) })
+    let memory = DrinkRepository(context: session.container.mainContext)
+    let wine = LoggedDrink(loggedAt: day, type: .wine, volumeOunces: 5, abvPercent: 12)
+    let earlier = day.addingTimeInterval(-3 * 24 * 60 * 60)
+    let tab = try spending()
+    let recorded = day.addingTimeInterval(-30)
+    try memory.saveOrThrow(wine)
+    try memory.markAlcoholFreeOrThrow(earlier)
+    try memory.saveSpendingOrThrow(tab, recordedAt: recorded)
+
+    guard case .reopened = session.retryIfInMemory() else {
+      Issue.record("The store opened and the session did not move to it")
+      return
+    }
+    #expect(session.container === store.container)
+    #expect(!session.isInMemory)
+    #expect(modes.last == "shared, test")
+
+    // Read back from the store itself, not the context that wrote it.
+    let fresh = DrinkRepository(context: ModelContext(store.container))
+    #expect(!fresh.isInMemory)
+    #expect(fresh.drinks(on: day) == [wine, stored])
+    #expect(fresh.isMarkedAlcoholFree(earlier))
+    #expect(try fresh.spendingOrThrow() == [tab])
+    // Undo and the day's order read when an entry was first recorded.
+    #expect(try fresh.deleteSpendingOrThrow(id: tab.id)?.recordedAt == recorded)
+  }
+
+  @Test("A day's drinks still outweigh its marker when the two were logged on either side")
+  func evidenceStillBeatsAssertion() throws {
+    let store = try DamageableStore()
+    let before = DrinkRepository(context: ModelContext(store.container))
+    let drinkDay = day.addingTimeInterval(-24 * 60 * 60)
+    // The store: today marked, yesterday with a drink.
+    try before.markAlcoholFreeOrThrow(day)
+    try before.saveOrThrow(beer(at: drinkDay))
+
+    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    let memory = DrinkRepository(context: session.container.mainContext)
+    // Memory, which showed both days empty: the other way round.
+    try memory.saveOrThrow(beer(at: day))
+    try memory.markAlcoholFreeOrThrow(drinkDay)
+
+    _ = session.retryIfInMemory()
+    let fresh = DrinkRepository(context: ModelContext(store.container))
+    #expect(fresh.drinks(on: day).count == 1)
+    #expect(!fresh.isMarkedAlcoholFree(day))
+    #expect(fresh.drinks(on: drinkDay).count == 1)
+    #expect(!fresh.isMarkedAlcoholFree(drinkDay))
+  }
+
+  /// The store opens and then refuses a write, as a full disk does. Moving to it
+  /// anyway would lose what had not been written yet.
+  @Test("A store that opens but will not take the rows leaves the app on memory, and the next try writes each once")
+  func aFailedCarryIsTriedAgain() throws {
+    let store = try DamageableStore()
+    var modes: [String] = []
+    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { modes.append($0) })
+    let onMemory = session.container
+    let memory = DrinkRepository(context: onMemory.mainContext)
+    let first = beer(at: day.addingTimeInterval(-60))
+    let second = beer(at: day)
+    try memory.saveOrThrow(first)
+    try memory.saveOrThrow(second)
+
+    store.damageOnNextSave(of: store.container.mainContext)
+    guard case .failed = session.retryIfInMemory() else {
+      Issue.record("The store refused a write and the session moved to it")
+      return
+    }
+    #expect(session.container === onMemory)
+    #expect(session.isInMemory)
+    #expect(modes.count == 1)
+    #expect(DrinkRepository(context: onMemory.mainContext).drinks(on: day).count == 2)
+
+    try store.restore()
+    guard case .reopened = session.retryIfInMemory() else {
+      Issue.record("The store takes writes again and the session did not move to it")
+      return
+    }
+    let fresh = DrinkRepository(context: ModelContext(store.container))
+    #expect(fresh.drinks(on: day).map(\.id) == [second.id, first.id])
+  }
+
+  /// A store that took one drink and refused the next left the reader on memory,
+  /// where they could remove the drink that had landed. The next try carried what
+  /// memory held by then, and the removed drink was back.
+  @Test("Everything logged on memory goes into the store in one save")
+  func theCarryIsOneSave() throws {
+    let store = try DamageableStore()
+    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    let memory = DrinkRepository(context: session.container.mainContext)
+    try memory.saveOrThrow(beer(at: day.addingTimeInterval(-60)))
+    try memory.saveOrThrow(beer(at: day))
+    try memory.markAlcoholFreeOrThrow(day.addingTimeInterval(-3 * 24 * 60 * 60))
+    try memory.saveSpendingOrThrow(try spending())
+
+    var saves = 0
+    let observer = NotificationCenter.default.addObserver(
+      forName: ModelContext.willSave, object: store.container.mainContext, queue: nil
+    ) { _ in saves += 1 }
+    defer { NotificationCenter.default.removeObserver(observer) }
+    guard case .reopened = session.retryIfInMemory() else {
+      Issue.record("The store opened and the session did not move to it")
+      return
+    }
+    #expect(saves == 1)
+  }
+
+  /// A context does not keep its container, and asking one whose container has
+  /// gone for anything ends the process. A foreground sweep that was waiting
+  /// when the store opened holds nothing but the context.
+  @Test("The memory the app moved on from lasts as long as the session")
+  func theOldContainerIsKept() throws {
+    let store = try DamageableStore()
+    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    weak var memory: ModelContainer?
+    memory = session.container
+    guard case .reopened = session.retryIfInMemory() else {
+      Issue.record("The store opened and the session did not move to it")
+      return
+    }
+    #expect(session.container === store.container)
+    #expect(memory != nil)
+  }
+
+  // MARK: - The apps, from their source
+
+  @Test("Both apps ask for the store again each time they are opened, and draw themselves on the one they have", arguments: [
+    "DrinkTracker/DrinkTrackerApp.swift", "DrinkTrackerWatch/DrinkTrackerWatchApp.swift",
+  ])
+  func theAppsAskAgain(_ path: String) throws {
+    let code = try SourceScan.code(path)
+    let onChange = try SourceScan.block(".onChange(of: scenePhase)", in: code)
+    if path.contains("Watch") {
+      #expect(onChange.contains("guard phase == .active else { return }"))
+      #expect(onChange.contains("store.retryIfInMemory()"))
+      #expect(code.contains("CounterView(isStoreInMemory: store.isInMemory)"))
+    } else {
+      // Before anything else that reads the log.
+      let active = try #require(onChange.range(of: "case .active:"))
+      let first = onChange[active.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+      #expect(first.hasPrefix("reopenStoreIfNeeded()"))
+      #expect(try SourceScan.block("func reopenStoreIfNeeded()", in: code).contains("store.retryIfInMemory()"))
+    }
+    let root = try SourceScan.block("struct StoreRoot: View", in: code)
+    #expect(root.contains(".id(ObjectIdentifier(store.container))"))
+    #expect(root.contains(".modelContainer(store.container)"))
+  }
+
+  /// The day drawn over memory is an ordinary empty one.
+  @Test("Today says when nothing is being saved")
+  func todaySaysSo() throws {
+    let today = try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift")
+    #expect(today.contains("private var isStoreInMemory: Bool { store.repository.isInMemory }"))
+    #expect(try SourceScan.block("func counterSection(lowered:", in: today).contains("if isStoreInMemory { StorageWarningStrip() }"))
+  }
+
+  // MARK: - Health, while on memory
+
+  /// `DrinkStore` is the one type that writes the log to Health, and no tier
+  /// reaches it. Each of its three ways to Health asks `isInMemory` before the
+  /// first thing it asks of Health, authorization aside.
+  @Test("The phone neither writes to Health nor takes from it while on memory", arguments: [
+    "func save(_ drink:", "func backfillHealthKit(", "func syncFromHealth(",
+  ])
+  func healthIsLeftAloneOnMemory(_ function: String) throws {
+    let body = try SourceScan.body(of: function, in: "DrinkTracker/Persistence/DrinkStore.swift")
+    let guardRange = try #require(
+      body.range(of: "!repository.isInMemory"), "\(function) no longer asks whether it runs on memory"
+    )
+    let firstCall = try #require(body.range(of: "await health."), "\(function) no longer reaches Health")
+    #expect(guardRange.lowerBound < firstCall.lowerBound, "\(function) reaches Health before asking")
+  }
+
+  // MARK: - Helpers
+
+  private func beer(at date: Date) -> LoggedDrink {
+    LoggedDrink(loggedAt: date, type: .beer, volumeOunces: 12, abvPercent: 5)
+  }
+
+  private func spending() throws -> SpendingRecord {
+    let date = try #require(CalendarDate(containing: day, calendar: .current))
+    let amount = try #require(MoneyAmount(minorUnits: 1_250, scale: 2, currencyCode: "USD"))
+    return SpendingRecord(date: date, amount: amount, place: .out)
+  }
+}
