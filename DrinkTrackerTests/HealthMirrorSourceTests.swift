@@ -182,11 +182,23 @@ struct HealthMirrorSourceTests {
   @Test("Foreground sweeps wait for one another whichever Today asked")
   func sweepsAreChainedOnTheService() throws {
     let today = try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift")
-    let sweep = try SourceScan.block("func runForegroundSweep()", in: today)
-    let before = try #require(sweep.range(of: "let previous = health.foregroundSweep"))
-    let next = try #require(sweep.range(of: "health.foregroundSweep = Task"))
-    let waits = try #require(sweep.range(of: "await previous?.value"))
-    #expect(before.lowerBound < next.lowerBound && next.lowerBound < waits.lowerBound)
+    let turn = try SourceScan.block("await health.sweeps.take", in: SourceScan.block("func runForegroundSweep()", in: today))
+    let refresh = try #require(turn.range(of: "health.refreshAuthorization()"))
+    let sweep = try #require(turn.range(of: "await store.sweep()"))
+    #expect(refresh.lowerBound < sweep.lowerBound)
+    #expect(calls("store.sweep()", in: today) == 1)
+    #expect(try SourceScan.code(service).contains("let sweeps = Turns()"))
+  }
+
+  /// A drink deleted in Health, or logged in another app, waited behind whatever the log
+  /// had for Health, which waits for iCloud.
+  @Test("Each foreground hears what Health has to tell before it does anything there")
+  func healthIsHeardFirst() throws {
+    let sweep = try SourceScan.body(of: "func sweep()", in: store)
+    let sync = try #require(sweep.range(of: "await syncFromHealth()"))
+    let settle = try #require(sweep.range(of: "await settleWithHealth()"))
+    let backfill = try #require(sweep.range(of: "await backfillHealthKit()"))
+    #expect(sync.lowerBound < settle.lowerBound && settle.lowerBound < backfill.lowerBound)
   }
 
   @Test("A removed drink goes to its Undo naming a sample only if ours was not removed")
@@ -234,10 +246,20 @@ struct HealthMirrorSourceTests {
   @Test("Nothing is followed while Tallyist may not write to Health, or from before it followed at all")
   func whenItFollows() throws {
     let follow = try SourceScan.body(of: "func followDeletions(", in: store)
-    let guarded = try #require(follow.range(of: "guard delta.followsDeletions, health.authorization == .authorized else { return [] }"))
+    let guarded = try #require(follow.range(of: "guard delta.followsDeletions else { return [] }"))
     let turn = try #require(follow.range(of: "try await health.turns.take"))
     #expect(guarded.lowerBound < turn.lowerBound)
     #expect(follow[turn.upperBound...].contains("await removeWhatIsGone("))
+    // Asked at every look, and by what the reader allows then: a sweep goes on for a
+    // while after the app is left, for the Settings app too.
+    let removal = try SourceScan.body(of: "func removeWhatIsGone(", in: store)
+    let allowed = try #require(removal.range(of: "guard health.authorization == .authorized else { return [] }"))
+    let asked = try #require(removal.range(of: "await "))
+    #expect(allowed.lowerBound < asked.lowerBound)
+    let changes = try SourceScan.body(of: "func fetchExternalChanges(", in: service)
+    let refreshed = try #require(changes.range(of: "refreshAuthorization()"))
+    let guards = try #require(changes.range(of: "guard authorization == .authorized || authorization == .denied else { return nil }"))
+    #expect(refreshed.lowerBound < guards.lowerBound)
 
     let look = try SourceScan.code(service)
     #expect(look.contains("followsDeletions: Self.followsDeletions"))
@@ -317,13 +339,10 @@ struct HealthMirrorSourceTests {
   @Test("What nobody asked for is written only after iCloud has gone first")
   func iCloudGoesFirst() throws {
     let code = try SourceScan.code(store)
-    func follows(_ last: String, _ first: String, in text: some StringProtocol) throws -> Bool {
-      let one = try #require(text.range(of: first), "\(first) is not there")
-      let other = try #require(text.range(of: last), "\(last) is not there")
-      return one.upperBound <= other.lowerBound
-    }
     let backfill = try SourceScan.block("func backfillHealthKit()", in: code)
-    #expect(try follows("for id in repository.awaitingHealthKitSync()", "await iCloud.goesFirst()", in: backfill))
+    #expect(try follows("for id in repository.awaitingHealthKitSync()", "await iCloudHasGoneFirst() else { return }", in: backfill))
+    let each = try SourceScan.block("for id in repository.awaitingHealthKitSync()", in: backfill)
+    #expect(try follows("await health.turns.take", "guard await iCloudHasGoneFirst() else { return }", in: each))
 
     // Whatever else a foreground writes, it stops short of the first time.
     let settle = try SourceScan.block("func settle(_ entryID:", in: code)
@@ -333,28 +352,63 @@ struct HealthMirrorSourceTests {
     #expect(writes.first?.contains("_ = await mirror(row, isNew: false)") == true)
     #expect(writes.last?.contains("await health.deleteSamples(left)") == true)
     let owed = try SourceScan.block("func settleWithHealth()", in: code)
-    #expect(try follows("await iCloud.goesFirst()", "settle(entryID, afterICloud: false)", in: owed))
-    #expect(try follows("settle(entryID, afterICloud: true)", "await iCloud.goesFirst()", in: owed))
+    #expect(try follows("guard await iCloudHasGoneFirst() else { return }", "settle(entryID, afterICloud: false)", in: owed))
+    #expect(try follows("settle(entryID, afterICloud: true)", "guard await iCloudHasGoneFirst() else { return }", in: owed))
 
     let look = try SourceScan.block("func removeWhatIsGone(", in: code)
     #expect(try follows("await mirror(drink, isNew: false)", "guard afterICloud || named.allSatisfy({ owed[$0.id] == nil }) else { return nil }", in: look))
     #expect(try follows("repository.recordHealthSample(sample", "guard afterICloud || found.moved.isEmpty else { return nil }", in: look))
+    // Health is asked again after the wait. A sample that came in it, for an edit made on
+    // 1.8, was otherwise taken for one that had been there all along, and the edit undone.
     let follow = try SourceScan.block("func followDeletions(", in: code)
-    #expect(try follows("await iCloud.goesFirst()", "if let missing = try await look(afterICloud: false) { return missing }", in: follow))
-    #expect(try follows("return try await look(afterICloud: true) ?? []", "await iCloud.goesFirst()", in: follow))
+    let asks = "guard await iCloudHasGoneFirst(), let now = await health.fetchExternalChanges() else { throw CancellationError() }"
+    #expect(try follows(asks, "if let missing = try await look(at: delta, afterICloud: false) { return missing }", in: follow))
+    #expect(try follows("return try await look(at: now, afterICloud: true) ?? []", asks, in: follow))
     // What the reader asks for by a tap waits for nothing.
-    #expect(calls("iCloud.goesFirst()", in: code) == 3)
+    #expect(calls("await iCloudHasGoneFirst()", in: code) == 4)
+    #expect(calls("iCloud.goesFirst", in: code) == 1)
+  }
 
+  /// Each of these let the app write before iCloud had brought the edit: an import that
+  /// failed for want of a connection, a look at the app that was over before the import
+  /// was, and an app that iOS had suspended in the middle of the wait.
+  @Test("The wait for iCloud ends when it has brought what it had, and not because the app was left")
+  func whatEndsTheWait() throws {
     #expect(try SourceScan.code("DrinkTracker/DrinkTrackerApp.swift").contains("CloudArrival.shared.start()"))
     let arrival = try SourceScan.code("DrinkTracker/Persistence/CloudArrival.swift")
-    #expect(try follows("while !wait.isOver(at: Date()), !Task.isCancelled {", "guard Diagnostics.cloudKitStatusCode == \"available\" else { return }", in: arrival))
-    for heard in ["note.finishedImport", "willEnterForegroundNotification", "didEnterBackgroundNotification"] {
-      #expect(arrival.contains(heard))
-    }
+    #expect(arrival.contains("guard note.finishedImport?.succeeded == true else { return }"))
+    #expect(arrival.contains("UIApplication.willEnterForegroundNotification"))
+    #expect(!arrival.contains("didEnterBackground"))
+    let first = try SourceScan.block("func goesFirst(unless isOvertaken: @MainActor () -> Bool) async -> Bool", in: arrival)
+    #expect(first.contains("guard ![\"noAccount\", \"restricted\"].contains(Diagnostics.cloudKitStatusCode) else { return true }"))
+    let wait = try SourceScan.block("while !wait.isOver(at: .now)", in: first)
+    #expect(wait.contains("if wait.isCutShort || isOvertaken() { return false }"))
+    let gap = try SourceScan.block("if .now - before > .seconds(5)", in: wait)
+    #expect(try follows("return false", "wait.comeToFront(at: .now)", in: gap))
+    #expect(try SourceScan.code(store).contains("await iCloud.goesFirst { health.sweeps.isAnotherWaiting }"))
+
+    // It goes on where the app is left, on the time iOS gives, which is given back. When
+    // that is up, a sweep that goes on later writes nothing.
+    let sweep = try SourceScan.block("func runForegroundSweep()", in: try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift"))
+    let held = try #require(sweep.range(of: "let time = BackgroundTime(for: \"Health sweep\") { CloudArrival.shared.timeIsUp() }"))
+    #expect(try SourceScan.block("func timeIsUp()", in: arrival).contains("wait.cutShort()"))
+    let work = try #require(sweep.range(of: "await health.sweeps.take {"))
+    let done = try #require(sweep.range(of: "time.end()"))
+    #expect(held.lowerBound < work.lowerBound && work.lowerBound < done.lowerBound)
+    let time = try SourceScan.code("DrinkTracker/Persistence/BackgroundTime.swift")
+    let isUp = try SourceScan.block("beginBackgroundTask(withName: name)", in: time)
+    #expect(try follows("self?.end()", "whenUp()", in: isUp))
+    #expect(time.contains("UIApplication.shared.endBackgroundTask(id)"))
   }
 
   private func calls(_ call: String, in text: some StringProtocol) -> Int {
     text.components(separatedBy: call).count - 1
+  }
+
+  private func follows(_ last: String, _ first: String, in text: some StringProtocol) throws -> Bool {
+    let one = try #require(text.range(of: first), "\(first) is not there")
+    let other = try #require(text.range(of: last), "\(last) is not there")
+    return one.upperBound <= other.lowerBound
   }
 
   /// On iOS 27 a reader can let the app read only from a day on. Health then tells it
@@ -383,11 +437,19 @@ struct HealthMirrorSourceTests {
       let turn = try #require(body.range(of: "health.turns.take"))
       #expect(owed.lowerBound < turn.lowerBound, "\(function) asks Health first")
     }
-    let sweep = try SourceScan.block("func runForegroundSweep()", in: try SourceScan.code("DrinkTracker/Features/Today/TodayView.swift"))
-    let settle = try #require(sweep.range(of: "await store.settleWithHealth()"))
-    let backfill = try #require(sweep.range(of: "await store.backfillHealthKit()"))
-    let sync = try #require(sweep.range(of: "await store.syncFromHealth()"))
-    #expect(settle.lowerBound < backfill.lowerBound && backfill.lowerBound < sync.lowerBound)
+    #expect(try SourceScan.body(of: "func sweep()", in: store).contains("await settleWithHealth()"))
+  }
+
+  /// Two edits a moment apart: the first one's turn gave Health both, and struck out the
+  /// only note. The app was then stopped in the second one's, and the row named a sample
+  /// that was gone, for good.
+  @Test("A turn that finds its change struck out writes it down again before it asks Health")
+  func writtenDownAgain() throws {
+    let mirror = try SourceScan.block("func mirror(_ drink:", in: try SourceScan.code(store))
+    let again = try #require(mirror.range(of: "if !isNew, health.owed[drink.id] == nil { health.owe(drink.id, old, isRemoval: false) }"))
+    let read = try #require(mirror.range(of: "let debt = health.owed[drink.id]"))
+    let asked = try #require(mirror.range(of: "await "))
+    #expect(again.lowerBound < read.lowerBound && read.lowerBound < asked.lowerBound)
   }
 
   /// A drink removed while the app was still asking about another device's sample for

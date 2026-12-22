@@ -57,6 +57,27 @@ struct TurnsTests {
     #expect(log.events == expected)
   }
 
+  /// A foreground sweep that is only waiting leaves the rest to the next one.
+  @Test("Work can tell whether anything else is waiting for it to end")
+  func anotherWaiting() async {
+    let turns = Turns()
+    let log = Log()
+    #expect(!turns.isAnotherWaiting)
+    let first = Task { @MainActor in
+      await turns.take {
+        log.events.append("first alone \(!turns.isAnotherWaiting)")
+        while !turns.isAnotherWaiting { await Task.yield() }
+        log.events.append("first gives way")
+      }
+    }
+    while log.events.isEmpty { await Task.yield() }
+    await turns.take { log.events.append("second alone \(!turns.isAnotherWaiting)") }
+    await first.value
+    let expected: [String] = ["first alone true", "first gives way", "second alone true"]
+    #expect(log.events == expected)
+    #expect(!turns.isAnotherWaiting)
+  }
+
   @Test("A turn hands back what its work returns")
   func returnsTheResult() async {
     let turns = Turns()

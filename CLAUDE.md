@@ -7589,10 +7589,19 @@ Open items for v1.2:
       bringing its row, and one written here first would go out as the newer word and undo the edit
       everywhere. A sample's version says whether to expect one: even where it only mirrors a drink,
       odd where somebody changed it or put it back (`HealthSampleVersion`, `StandingSample.isEdit`).
-    - **What a foreground writes unasked lets iCloud go first** (`CloudArrival.goesFirst()`), for up to
-      five seconds. A row goes to iCloud whole, so an iPad that gave a watch drink its sample before it
-      had heard of the iPhone's edit took the edit back, in 1.8 too. A new sweep that writes a row or a
-      sample waits there first. A tap never does, nor a drink leaving the log.
+    - **What a foreground writes unasked lets iCloud go first** (`CloudArrival.goesFirst`): until an
+      import has ended well, for up to fifteen seconds. As a rule it takes a few, since Core Data
+      asks by itself one second after the app comes to the front. A row goes to iCloud whole, so an
+      iPad that gave a watch drink its sample before it had heard of the iPhone's edit took the edit
+      back, in 1.8 too. New work in a sweep that writes a row or a sample asks there first, again
+      for each where there can be many, and stops where it answers false, since a later sweep does
+      the rest. A tap never waits, nor does a drink leaving the log.
+    - **Leaving the app does not end a sweep, and iOS suspending it does** (`BackgroundTime`,
+      `CloudArrival.timeIsUp`). A sweep goes on in the background for about half a minute.
+      Suspended, it goes on when the app next runs, hours later and perhaps before the app is told
+      that it is in front, so from iOS's notice until then it writes nothing.
+    - **A sweep hears what Health has to tell before it writes anything** (`DrinkStore.sweep`), or a
+      drink deleted there stands behind one that waits for iCloud.
     - **On iOS 27 a reader can let the app read Health only from a day on** (Limited Access). Its own
       samples still show, whatever their age. Another app's older ones do not, though their deletion
       is reported, so not seeing one of those proves nothing (`hiddenBefore`).

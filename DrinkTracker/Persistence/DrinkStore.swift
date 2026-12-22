@@ -146,9 +146,13 @@ struct DrinkStore {
       drink = now
     } catch {}
     let old = drink.healthKitSampleID
-    let debt = health.owed[drink.id]
     // A new drink the backfill got to first.
     if isNew, old != nil { return .unchanged }
+    // Two edits can be in the log before the first has its turn. That turn gave Health
+    // both and struck them out, and this one writes the drink once more. Stopped in the
+    // middle of it, the app has to find that written down.
+    if !isNew, health.owed[drink.id] == nil { health.owe(drink.id, old, isRemoval: false) }
+    let debt = health.owed[drink.id]
 
     // Nothing is written where the row names a sample that is not this app's. An
     // adopted import (ADR-0016) keeps the other app's sample id as its dedup key
@@ -306,6 +310,24 @@ struct DrinkStore {
     return removed
   }
 
+  /// What the app does about Health each time it comes to the front, in this order.
+  ///
+  /// First what Health has to tell. A drink deleted there, or logged in another app, then
+  /// does not stand behind what the log has for Health, which is held back for iCloud and
+  /// can take a while.
+  func sweep() async {
+    await syncFromHealth()
+    await settleWithHealth()
+    await backfillHealthKit()
+  }
+
+  /// Whether what nobody asked for may be written now. Not once another sweep is waiting
+  /// for this one to end, with the app back in front: that one hears from Health first,
+  /// and then does what this one leaves.
+  private func iCloudHasGoneFirst() async -> Bool {
+    await iCloud.goesFirst { health.sweeps.isAnotherWaiting }
+  }
+
   /// Makes in Health the changes it has not taken yet: those it refused, and those
   /// the app was stopped before making (`HealthKitService.owed`, ADR-0071).
   ///
@@ -319,7 +341,7 @@ struct DrinkStore {
       // A drink removed weeks ago has nothing left there as a rule, and then there is
       // nothing to wait for.
       if await !health.turns.take({ await settle(entryID, afterICloud: false) }) {
-        await iCloud.goesFirst()
+        guard await iCloudHasGoneFirst() else { return }
         _ = await health.turns.take { await settle(entryID, afterICloud: true) }
       }
     }
@@ -372,8 +394,7 @@ struct DrinkStore {
   /// is a missed compare rather than a write to a deleted model.
   func backfillHealthKit() async {
     guard health.authorization == .authorized, !repository.isInMemory,
-          !repository.awaitingHealthKitSync().isEmpty else { return }
-    await iCloud.goesFirst()
+          !repository.awaitingHealthKitSync().isEmpty, await iCloudHasGoneFirst() else { return }
     // Each drink stamped here becomes one the widgets' − may no longer remove
     // (ADR-0062), so they redraw once the sweep has stamped any — at the end,
     // or where it stops.
@@ -382,6 +403,9 @@ struct DrinkStore {
       if stamped > 0 { WidgetReloads.reload(because: "Health samples recorded") }
     }
     for id in repository.awaitingHealthKitSync().map(\.entryID) {
+      // Asked again for each: there can be hundreds, and iOS can suspend the app in the
+      // middle of them.
+      guard await iCloudHasGoneFirst() else { return }
       // A turn for each, so a drink logged meanwhile waits for one of them and
       // not for all.
       let mirrored = await health.turns.take { () -> Mirroring in
@@ -481,13 +505,15 @@ struct DrinkStore {
   ///
   /// iCloud goes first only where a row or Health is to be written. A drink that Health
   /// holds nowhere is on its way out of the log everywhere, and does not wait for it.
+  /// Health is asked again after the wait, or a sample that came in it would not be
+  /// known for new, and so for an edit's (`HealthKitService.standing`).
   private func followDeletions(
     in delta: HealthKitService.ExternalBeverageDelta, after earlier: Set<UUID> = [], isLast: Bool = false
   ) async throws -> Set<UUID> {
-    guard delta.followsDeletions, health.authorization == .authorized else { return [] }
+    guard delta.followsDeletions else { return [] }
     guard try !repository.drinks(naming: Set(delta.deletedIDs)).isEmpty else { return [] }
     // In a turn: a drink edited since has its new sample in Health by then.
-    func look(afterICloud: Bool) async throws -> Set<UUID>? {
+    func look(at delta: HealthKitService.ExternalBeverageDelta, afterICloud: Bool) async throws -> Set<UUID>? {
       try await health.turns.take { () -> Result<Set<UUID>?, any Error> in
         do {
           return .success(
@@ -498,15 +524,16 @@ struct DrinkStore {
         }
       }.get()
     }
-    if let missing = try await look(afterICloud: false) { return missing }
-    await iCloud.goesFirst()
-    return try await look(afterICloud: true) ?? []
+    if let missing = try await look(at: delta, afterICloud: false) { return missing }
+    guard await iCloudHasGoneFirst(), let now = await health.fetchExternalChanges() else { throw CancellationError() }
+    return try await look(at: now, afterICloud: true) ?? []
   }
 
   /// None when there is something to write that is to wait for iCloud.
   private func removeWhatIsGone(
     in delta: HealthKitService.ExternalBeverageDelta, after earlier: Set<UUID>, isLast: Bool, afterICloud: Bool
   ) async throws -> Set<UUID>? {
+    guard health.authorization == .authorized else { return [] }
     // One with a change that Health has not taken is not gone, and Health is told of
     // the change again.
     let owed = health.owed
