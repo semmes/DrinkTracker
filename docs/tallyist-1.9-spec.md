@@ -37,6 +37,9 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 19 | Taking in years of another app's drinks no longer freezes Today | ADR-0014's 2026-12-22 amendment |
 | 7 | At midnight the widgets and the watch's complication start the new day at once, instead of showing yesterday's count until the system redraws them | ADR-0047's 2026-12-22 amendment |
 | 8 | Recording no alcohol by voice shows on the Lock Screen straight away | ADR-0019's and ADR-0047's 2026-12-22 amendments |
+| 5 | A custom size can be typed in Arabic, Persian or Hindi digits. With the field empty, at 0 or holding anything that is not a size, the drink cannot be logged at the size before it | `CustomSize` in the core package, with its tests; design system, the sheet |
+| 16 | At the largest text on a small iPhone, each step of the introduction scrolls and keeps its button on screen. None had one there | Design system, §7 and onboarding |
+| 17 | VoiceOver can change a drink's strength, half a percent at a time | Design system, the sheet |
 
 Items 6 and 10 are for two devices on one iCloud account, and have not been tried on two.
 
@@ -47,3 +50,4 @@ Found on the way, and fixed with them:
   amendment).
 - The watch complication kept a sitting's dots past midnight until the system redrew it
   (ADR-0047's 2026-12-22 amendment).
+- The icons on the introduction's privacy step ran into its words at large text sizes.
