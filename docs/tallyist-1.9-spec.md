@@ -71,7 +71,12 @@ Found on the way, and fixed with them:
   (ADR-0047's 2026-12-22 amendment).
 - The icons on the introduction's privacy step ran into its words at large text sizes.
 
-Three change nothing a reader sees:
+Four change nothing a reader sees:
+
+- **The contract at 3.6.0**, from 3.2.1. The core suite runs its new cases: spending's average
+  (3.5.0), the stamp a drink logged onto a past day takes, and both export files (3.3.0). The
+  average's rounding moved from Trends' view to the core (`SpendingAverage.shown(digits:)`), so
+  the cases run through the code that prints it.
 
 - **15 and 22, `scripts/sync-main.sh`.** `contract/` follows a new pin, and one that had not
   followed no longer stops every later run. One that could not be fetched is tried again on
