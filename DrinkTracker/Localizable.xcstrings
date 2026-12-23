@@ -356,7 +356,7 @@
     "Amount, %@" : {
 
     },
-    "Any entry you logged can be deleted in the app, individually. A drink or a no-alcohol day that another app recorded in Apple Health is deleted in that app or in the Health app, and Tallyist follows. Deleting the app removes everything it stored on that device. On Apple Watch, deleting the watch app removes the watch's copy. iCloud copies can be removed in the iOS Settings app under your Apple Account → iCloud → Manage Account Storage. Data saved to Health is yours in Health: delete it there under Browse → Other Data → Alcohol Consumption. Nothing Tallyist reads for Apple Health on Trends is ever stored, so there is nothing of it to delete." : {
+    "Any entry you logged can be deleted in the app, individually. A drink or a no-alcohol day that another app recorded in Apple Health is deleted in that app or in the Health app, and Tallyist follows. Deleting the app removes everything it stored on that device. On Apple Watch, deleting the watch app removes the watch's copy. iCloud copies can be removed in the iOS Settings app under your Apple Account → iCloud → Manage Account Storage. Data saved to Health is yours in Health: delete it there under Browse → Other Data → Alcohol Consumption. A drink you delete there leaves your Tallyist log too, the next time you open the app. Deleting many days of drinks there at once, as Health's Delete All does, leaves the drinks you logged in Tallyist alone. Nothing Tallyist reads for Apple Health on Trends is ever stored, so there is nothing of it to delete." : {
       "shouldTranslate" : false
     },
     "Appearance" : {
@@ -690,7 +690,7 @@
     "Last drink just now" : {
 
     },
-    "Last updated December 14, 2026." : {
+    "Last updated December 22, 2026." : {
       "shouldTranslate" : false
     },
     "Liang and Chikritzhs, 2015 (NHANES 2005–10)" : {
@@ -1417,7 +1417,7 @@
     "The app couldn't open its storage, so drinks you log won't be kept. Restarting the app usually fixes this." : {
 
     },
-    "The drinks you log — type, size, strength, when, and the region you logged each one under. Days recorded as alcohol-free — by you, or by another app that recorded zero drinks in Apple Health. Spending you record, if you turn on Track spending: each amount, its currency, the day it belongs to, the label Out or Home if you choose one, and when you entered it. Your settings, such as which region's standard-drink definition your totals use. A short diagnostic record, such as when your log last synced, when a widget last logged a drink, and when the app last read from Apple Health. It holds none of the figures read for Apple Health on Trends, and it is never sent anywhere.\n\nAll of it is stored on your device, in the app's own storage. If you use Tallyist on Apple Watch, the watch keeps its own copy of your log in the same way. There are no accounts and no sign-up." : {
+    "The drinks you log — type, size, strength, when, and the region you logged each one under. Days recorded as alcohol-free — by you, or by another app that recorded zero drinks in Apple Health. Spending you record, if you turn on Track spending: each amount, its currency, the day it belongs to, the label Out or Home if you choose one, and when you entered it. Your settings, such as which region's standard-drink definition your totals use. A short diagnostic record, such as when your log last synced, when a widget last logged a drink, and when the app last read from Apple Health. It holds none of the figures read for Apple Health on Trends, and it is never sent anywhere. The random identifiers of each drink you change or remove, and when you did, kept until Apple Health has the change and, after a removal, for about a month. They say nothing else about the drink.\n\nAll of it is stored on your device, in the app's own storage. If you use Tallyist on Apple Watch, the watch keeps its own copy of your log in the same way. There are no accounts and no sign-up." : {
       "shouldTranslate" : false
     },
     "The optional tip jar is processed entirely by Apple through your App Store account, exactly like any App Store purchase: Tallyist never sees your payment details, and Apple tells the app only that a purchase completed and, for a recurring tip, when it renews or ends, which stays on your device. Tips unlock nothing, and nothing about tipping — or not — appears in or affects your drink log. Recurring tips can be cancelled any time in your App Store subscription settings, and the app offers a local reminder a week before each renewal so you can cancel before being charged." : {
@@ -1676,7 +1676,7 @@
     "Your daily average" : {
 
     },
-    "Your drinks are saved to Health as alcoholic beverages. Drinks other apps save there appear in your log, and a day they record as zero shows as no alcohol. Change access in the Health app under Sharing." : {
+    "Your drinks are saved to Health as alcoholic beverages, and deleting one there removes it from your log. Drinks other apps save there appear in your log, and a day they record as zero shows as no alcohol. Change access in the Health app under Sharing." : {
 
     },
     "Your figures are compared on this device with published US statistics built into the app, never with data from other Tallyist users. A comparison that's off doesn't appear on Trends or the calendar's Year page." : {

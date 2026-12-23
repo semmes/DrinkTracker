@@ -7557,13 +7557,10 @@ Open items for v1.2:
   is as the owner meant it (2026-12-21 and 22; `docs/tallyist-1.9-spec.md`).** A cloud session with no
   Xcode listed them at 75e14b9, and the owner asked for them to be fixed here. Each was confirmed
   in the code first; none was wrong. The spec's table says what each changes for a reader and
-  where it is recorded. They are eleven stacked branches: `claude/store-fallback`,
-  `claude/day-bounds`, `claude/failed-write-again`, `claude/health-mirror`,
-  `claude/widget-truth`, `claude/sheet-access`, `claude/calendar-drag`,
-  `claude/scripts-and-ci`, `claude/marker-dates`, `claude/watch-voiceover` and
-  `claude/health-round-trip`. No schema change, no CloudKit step and no new words on screen: Today's
-  storage warning is Settings' own, and the action VoiceOver names on the watch has the words of
-  Today's link.
+  where it is recorded. They merged on 2026-12-22 as semmes/DrinkTracker#225 to #235, the last eight
+  together: GitHub had few Macs to give, and the eighth held the others and had every check green.
+  No schema change and no CloudKit step. The only new words a reader sees are the round trip's, in
+  Settings, the policy and the support page (semmes/DrinkTracker#236).
   - **Rules that came out of it:**
     - `StoreSession` (`Shared/AppGroup.swift`) holds the store a launch runs on, for the phone and
       the watch. On memory it asks for the store again at each foreground and carries across, in
@@ -7618,9 +7615,6 @@ Open items for v1.2:
       right for every zone but Kiritimati, Midway, Niue and Pago Pago, which are right at home.
     - A custom size has to be a size to log (`CustomSize`), and a calendar drag is `DaySelection`,
       ended by a `@GestureState`, because `onEnded` never comes for a gesture the system takes away.
-  - **The round trip's wording is not in the app yet.** The policy, the support page and Settings do
-    not say that a drink deleted in Health leaves Tallyist; the words are the owner's to approve,
-    and 1.9 is not to be submitted without them (`docs/tallyist-1.9-spec.md`).
   - **Not changed, on the owner's word:** the Home Screen widget's count and ≈ line are not
     `.privacySensitive()`, so Today View and StandBy may show them on a locked phone (item 21,
     ADR-0045's note). Do not raise it again.
@@ -7654,6 +7648,9 @@ Open items for v1.2:
       type 251 in `data/Library/Health/healthdb.sqlite`'s `authorization` table (101 both allowed,
       102 writing only, 104 neither). Limited Access is chosen in Settings, under Privacy & Security,
       Health, the app and then the type.
+    - A simulator suspends an app as a phone does: within seconds of its being left, or with
+      background time asked for about half a minute later, UIKit's notice first. `kill -STOP` on its
+      process, and `-CONT`, suspends it with no notice.
     - Six booted simulators and one runaway script reached the Mac's limit of 4,000 processes
       ("fork: Resource temporarily unavailable"): shut down the ones not in use. The runaway was a
       script that builds scratch repositories, run from a git hook, where `GIT_DIR` points every
