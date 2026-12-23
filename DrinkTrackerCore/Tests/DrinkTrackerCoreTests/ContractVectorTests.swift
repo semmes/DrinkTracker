@@ -4,9 +4,10 @@ import Testing
 @testable import DrinkTrackerCore
 
 /// The contract's own cases, read from the `contract/` submodule this checkout
-/// pins (semmes/tallyist-product, 3.2.1): the spending vectors every platform's
-/// implementation must agree with, and the population table iOS bundles, which
-/// the contract keeps byte for byte.
+/// pins (semmes/tallyist-product, 3.6.0): spending, the stamp a drink logged onto
+/// a past day takes, and both export files, which every platform's implementation
+/// must agree with, and the population table iOS bundles, which the contract
+/// keeps byte for byte.
 ///
 /// The files are read where the checkout keeps them, up from `#filePath`, never
 /// copied into the package: a copy would pass against itself while the contract
@@ -31,13 +32,12 @@ struct ContractVectorTests {
     return try Data(contentsOf: url)
   }
 
-  private static func spending() throws -> [String: Any] {
-    let object = try JSONSerialization.jsonObject(with: try read("vectors/spending.json"))
-    return try #require(object as? [String: Any])
-  }
-
-  private static func cases(_ key: String) throws -> [[String: Any]] {
-    let all = try #require(try spending()[key] as? [[String: Any]], "no \(key)")
+  private static func cases(
+    _ key: String, in file: String = "vectors/spending.json"
+  ) throws -> [[String: Any]] {
+    let object = try JSONSerialization.jsonObject(with: try read(file))
+    let vectors = try #require(object as? [String: Any])
+    let all = try #require(vectors[key] as? [[String: Any]], "no \(key)")
     try #require(!all.isEmpty, "\(key) is empty")
     return all
   }
@@ -101,6 +101,20 @@ struct ContractVectorTests {
       #expect(wantHome == total.home, "\(id) home")
       #expect(wantUntagged == total.untagged, "\(id) untagged")
     }
+  }
+
+  /// An instant field, `2026-09-22T23:30:00Z`.
+  private static func instant(_ any: Any?) throws -> Date {
+    let text = try string(any)
+    return try #require(ISO8601DateFormatter().date(from: text), "\(text)")
+  }
+
+  /// A calendar in the time zone the vector names.
+  private static func calendar(zone any: Any?) throws -> Calendar {
+    let name = try string(any)
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: name), "\(name)")
+    return calendar
   }
 
   /// Noon on a vector's `today`, in the calendar the vector names.
@@ -215,6 +229,136 @@ struct ContractVectorTests {
       var got: [Date: Decimal] = [:]
       for bar in bars { if let total = bar.total { got[bar.start] = total } }
       #expect(got == want, "\(id)")
+    }
+  }
+
+  /// Through `SpendingAverage.shown(digits:)`, the rounding the sentence on
+  /// Trends prints, at the digits each case is shown with.
+  @Test("Spending's average is the finished bars' mean, to the currency's digits")
+  func averages() throws {
+    for item in try Self.cases("average_cases") {
+      let id = "\(item["id"] ?? "?")"
+      let calendar = Self.calendar(firstWeekday: try #require(Self.int(item["first_weekday"])))
+      let range = try Self.range(item["range"])
+      let grainName = try Self.string(item["grain"])
+      let grain = try #require(TrendGrain(rawValue: grainName))
+      let entries = try Self.records(try #require(item["entries"] as? [[String: Any]]))
+      let digits = try #require(Self.int(item["display_scale"]))
+      let expected = try #require(item["expect"] as? [String: Any])
+      let fold = SpendingSummary.fold(
+        entries, range: range, endingOn: try Self.today(item["today"], in: calendar), calendar: calendar
+      )
+      let average = fold.average(currencyCode: try Self.string(item["currency"]), grain: grain)
+      let want = Self.decimal(expected["average"])
+      let wantCount = Self.int(expected["period_count"])
+      #expect(average?.shown(digits: digits) == want, "\(id)")
+      #expect(average?.periodCount == wantCount, "\(id)")
+    }
+  }
+
+  // MARK: - A drink logged onto a past day
+
+  @Test("A drink logged onto a past day is stamped when the contract says")
+  func pastDayStamps() throws {
+    for item in try Self.cases("backfill_cases", in: "vectors/writes.json") {
+      let id = "\(item["id"] ?? "?")"
+      let calendar = try Self.calendar(zone: item["zone"])
+      let day = try #require(try Self.date(item["day"]).dayKey(in: calendar))
+      let instants = try #require(item["drinks_at"] as? [String])
+      let drinks = try instants.map { text in
+        LoggedDrink.standardDrink(in: .unitedStates, at: try Self.instant(text))
+      }
+      let got = TrendSummary.backfillTimestamp(
+        on: day, existing: drinks, calendar: calendar, now: try Self.instant(item["now"])
+      )
+      let want = try Self.instant(item["expect_at"])
+      #expect(got == want, "\(id)")
+    }
+  }
+
+  // MARK: - The export
+
+  /// Decoded as `Double`, never through `NSNumber`: the cases are about the last
+  /// bits of a binary double, such as 1.005, which is just under it.
+  private struct NumberCases: Decodable {
+    struct Case: Decodable {
+      let id: String
+      let value: Double
+      let expectText: String
+    }
+
+    let numberCases: [Case]
+  }
+
+  @Test("The log file writes a number as the contract says")
+  func exportNumbers() throws {
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = .convertFromSnakeCase
+    let vectors = try decoder.decode(NumberCases.self, from: try Self.read("vectors/export.json"))
+    try #require(!vectors.numberCases.isEmpty)
+    for item in vectors.numberCases {
+      let got = LogExport.number(item.value)
+      #expect(got == item.expectText, "\(item.id)")
+    }
+  }
+
+  @Test("The spending file writes an amount exactly as stored")
+  func exportAmounts() throws {
+    for item in try Self.cases("amount_cases", in: "vectors/export.json") {
+      let minorUnits = try #require((item["minor_units"] as? NSNumber)?.int64Value)
+      let scale = try #require(Self.int(item["scale"]))
+      let amount = try #require(MoneyAmount(minorUnits: minorUnits, scale: scale, currencyCode: "USD"))
+      let want = try Self.string(item["expect_text"])
+      #expect(SpendingExport.amountText(amount) == want, "\(item["id"] ?? "?")")
+    }
+  }
+
+  /// The names a case gives are the app's own in English, which is what the
+  /// package's strings resolve to here.
+  @Test("The log file is the contract's, line for line")
+  func logFile() throws {
+    for item in try Self.cases("log_file_cases", in: "vectors/export.json") {
+      let calendar = try Self.calendar(zone: item["zone"])
+      let drinks = try #require(item["drinks"] as? [[String: Any]]).map { drink in
+        let typeName = drink["type"] as? String
+        let type = try typeName.map { try #require(DrinkType(rawValue: $0)) } ?? .unspecified
+        return LoggedDrink(
+          loggedAt: try Self.instant(drink["at"]),
+          type: type,
+          volumeOunces: try #require((drink["volume_oz"] as? NSNumber)?.doubleValue),
+          abvPercent: try #require((drink["abv_percent"] as? NSNumber)?.doubleValue)
+        )
+      }
+      let markers = try #require(item["no_alcohol_days"] as? [String]).map { text in
+        try #require(try Self.date(text).dayKey(in: calendar))
+      }
+      let got = LogExport.csv(
+        drinks: drinks, alcoholFreeDays: Set(markers), region: .unitedStates, calendar: calendar
+      )
+      let want = try #require(item["expect_lines"] as? [String])
+      #expect(got == want.joined(separator: "\n") + "\n", "\(item["id"] ?? "?")")
+    }
+  }
+
+  /// The entries reach the file as the repository gives them, in the order they
+  /// were recorded, and one whose facts make no amount never becomes a record.
+  @Test("The spending file is the contract's, line for line")
+  func spendingFile() throws {
+    for item in try Self.cases("spending_file_cases", in: "vectors/export.json") {
+      let entries = try #require(item["entries"] as? [[String: Any]])
+      let recorded = try entries
+        .map { (at: try Self.instant($0["recorded_at"]), entry: $0) }
+        .sorted { $0.at < $1.at }
+        .map(\.entry)
+        .filter { entry in
+          guard let minorUnits = (entry["minor_units"] as? NSNumber)?.int64Value,
+            let scale = Self.int(entry["scale"]), let code = entry["currency"] as? String
+          else { return false }
+          return MoneyAmount(minorUnits: minorUnits, scale: scale, currencyCode: code) != nil
+        }
+      let got = SpendingExport.csv(try Self.records(recorded))
+      let want = try #require(item["expect_lines"] as? [String])
+      #expect(got == want.joined(separator: "\n") + "\n", "\(item["id"] ?? "?")")
     }
   }
 

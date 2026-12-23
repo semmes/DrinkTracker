@@ -38,10 +38,20 @@ extension TrendSummary {
 /// that is, which the sentence names ("from 8 months with spending").
 public struct SpendingAverage: Hashable, Sendable {
   public let currencyCode: String
-  /// The mean, unrounded. The view rounds it to the currency's own digits.
+  /// The mean, unrounded. `shown(digits:)` is what the sentence prints.
   public let amount: Decimal
   /// The finished bars with something recorded that `amount` is the mean of.
   public let periodCount: Int
+
+  /// The mean to `digits` fraction digits, the currency's own, with a half
+  /// rounded up, as the contract's `average_cases` have it. Here rather than in
+  /// the view, so the cases run through the rounding the app prints.
+  public func shown(digits: Int) -> Decimal {
+    var source = amount
+    var rounded = Decimal()
+    NSDecimalRound(&rounded, &source, digits, .plain)
+    return rounded
+  }
 }
 
 extension SpendingFold {
