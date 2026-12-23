@@ -15,13 +15,15 @@ struct AlcoholFreeDayTests {
   let calendar: Calendar
 
   init() throws {
-    let container = try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(
-        schema: SharedModelContainer.schema,
-        isStoredInMemoryOnly: true
+    let container = try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(
+          schema: SharedModelContainer.schema,
+          isStoredInMemoryOnly: true
+        )
       )
-    )
+    }
     self.context = ModelContext(container)
     self.repository = DrinkRepository(context: context)
 

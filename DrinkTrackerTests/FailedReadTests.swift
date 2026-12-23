@@ -202,14 +202,17 @@ final class DamageableStore {
     directory = FileManager.default.temporaryDirectory
       .appendingPathComponent("FailedReadTests-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    container = try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(
-        schema: SharedModelContainer.schema,
-        url: directory.appendingPathComponent("damageable.store"),
-        cloudKitDatabase: .none
+    let url = directory.appendingPathComponent("damageable.store")
+    container = try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(
+          schema: SharedModelContainer.schema,
+          url: url,
+          cloudKitDatabase: .none
+        )
       )
-    )
+    }
   }
 
   deinit {

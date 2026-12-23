@@ -37,7 +37,9 @@ struct StoreSessionTests {
   func opensAtLaunch() throws {
     let store = try DamageableStore()
     var modes: [String] = []
-    let session = StoreSession(open: opener(failing: 0, then: store), recordMode: { modes.append($0) })
+    let session = oneStoreAtATime {
+      StoreSession(open: opener(failing: 0, then: store), recordMode: { modes.append($0) })
+    }
 
     #expect(session.container === store.container)
     #expect(!session.isInMemory)
@@ -52,7 +54,9 @@ struct StoreSessionTests {
   func staysOnMemory() throws {
     let store = try DamageableStore()
     var modes: [String] = []
-    let session = StoreSession(open: opener(failing: 2, then: store), recordMode: { modes.append($0) })
+    let session = oneStoreAtATime {
+      StoreSession(open: opener(failing: 2, then: store), recordMode: { modes.append($0) })
+    }
     let onMemory = session.container
     try DrinkRepository(context: onMemory.mainContext).saveOrThrow(beer(at: day))
 
@@ -81,7 +85,9 @@ struct StoreSessionTests {
     try DrinkRepository(context: ModelContext(store.container)).saveOrThrow(stored)
 
     var modes: [String] = []
-    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { modes.append($0) })
+    let session = oneStoreAtATime {
+      StoreSession(open: opener(failing: 1, then: store), recordMode: { modes.append($0) })
+    }
     let memory = DrinkRepository(context: session.container.mainContext)
     let wine = LoggedDrink(loggedAt: day, type: .wine, volumeOunces: 5, abvPercent: 12)
     let earlier = day.addingTimeInterval(-3 * 24 * 60 * 60)
@@ -118,7 +124,9 @@ struct StoreSessionTests {
     try before.markAlcoholFreeOrThrow(day)
     try before.saveOrThrow(beer(at: drinkDay))
 
-    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    let session = oneStoreAtATime {
+      StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    }
     let memory = DrinkRepository(context: session.container.mainContext)
     // Memory, which showed both days empty: the other way round.
     try memory.saveOrThrow(beer(at: day))
@@ -138,7 +146,9 @@ struct StoreSessionTests {
   func aFailedCarryIsTriedAgain() throws {
     let store = try DamageableStore()
     var modes: [String] = []
-    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { modes.append($0) })
+    let session = oneStoreAtATime {
+      StoreSession(open: opener(failing: 1, then: store), recordMode: { modes.append($0) })
+    }
     let onMemory = session.container
     let memory = DrinkRepository(context: onMemory.mainContext)
     let first = beer(at: day.addingTimeInterval(-60))
@@ -171,7 +181,9 @@ struct StoreSessionTests {
   @Test("Everything logged on memory goes into the store in one save")
   func theCarryIsOneSave() throws {
     let store = try DamageableStore()
-    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    let session = oneStoreAtATime {
+      StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    }
     let memory = DrinkRepository(context: session.container.mainContext)
     try memory.saveOrThrow(beer(at: day.addingTimeInterval(-60)))
     try memory.saveOrThrow(beer(at: day))
@@ -196,7 +208,9 @@ struct StoreSessionTests {
   @Test("The memory the app moved on from lasts as long as the session")
   func theOldContainerIsKept() throws {
     let store = try DamageableStore()
-    let session = StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    let session = oneStoreAtATime {
+      StoreSession(open: opener(failing: 1, then: store), recordMode: { _ in })
+    }
     weak var memory: ModelContainer?
     memory = session.container
     guard case .reopened = session.retryIfInMemory() else {

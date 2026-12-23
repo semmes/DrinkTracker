@@ -11,10 +11,12 @@ struct HealthDeletionTests {
   private let day = Date(timeIntervalSince1970: 1_700_000_000)
 
   private func memory() throws -> DrinkRepository {
-    DrinkRepository(context: ModelContext(try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(schema: SharedModelContainer.schema, isStoredInMemoryOnly: true)
-    )))
+    DrinkRepository(context: ModelContext(try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(schema: SharedModelContainer.schema, isStoredInMemoryOnly: true)
+      )
+    }))
   }
 
   private func beer(_ sample: UUID?, minutes: Double = 0) -> LoggedDrink {

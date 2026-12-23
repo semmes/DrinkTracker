@@ -15,10 +15,12 @@ struct HealthSweepTests {
   }()
 
   private func memory() throws -> DrinkRepository {
-    DrinkRepository(context: ModelContext(try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(schema: SharedModelContainer.schema, isStoredInMemoryOnly: true)
-    )))
+    DrinkRepository(context: ModelContext(try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(schema: SharedModelContainer.schema, isStoredInMemoryOnly: true)
+      )
+    }))
   }
 
   /// Noon on a day in March 2025, one of whose nights has 23 hours.
