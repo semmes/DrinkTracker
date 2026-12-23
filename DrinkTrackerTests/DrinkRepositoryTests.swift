@@ -19,13 +19,15 @@ struct DrinkRepositoryTests {
     // Built from the shared schema rather than a hand-listed model, so a model
     // added to the store but forgotten here fails loudly instead of quietly going
     // untested.
-    let container = try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(
-        schema: SharedModelContainer.schema,
-        isStoredInMemoryOnly: true
+    let container = try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(
+          schema: SharedModelContainer.schema,
+          isStoredInMemoryOnly: true
+        )
       )
-    )
+    }
     self.context = ModelContext(container)
     self.repository = DrinkRepository(context: context)
   }
@@ -432,13 +434,15 @@ struct HealthImportTests {
   let repository: DrinkRepository
 
   init() throws {
-    let container = try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(
-        schema: SharedModelContainer.schema,
-        isStoredInMemoryOnly: true
+    let container = try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(
+          schema: SharedModelContainer.schema,
+          isStoredInMemoryOnly: true
+        )
       )
-    )
+    }
     self.context = ModelContext(container)
     self.repository = DrinkRepository(context: context)
   }
@@ -857,13 +861,15 @@ struct ImportAdoptionRepositoryTests {
   let repository: DrinkRepository
 
   init() throws {
-    let container = try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(
-        schema: SharedModelContainer.schema,
-        isStoredInMemoryOnly: true
+    let container = try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(
+          schema: SharedModelContainer.schema,
+          isStoredInMemoryOnly: true
+        )
       )
-    )
+    }
     self.context = ModelContext(container)
     self.repository = DrinkRepository(context: context)
   }

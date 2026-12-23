@@ -16,13 +16,15 @@ struct SpendingRepositoryTests {
   /// A fresh in-memory store per test, built from the shared schema, so a
   /// model missing from it fails here.
   init() throws {
-    let container = try ModelContainer(
-      for: SharedModelContainer.schema,
-      configurations: ModelConfiguration(
-        schema: SharedModelContainer.schema,
-        isStoredInMemoryOnly: true
+    let container = try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        configurations: ModelConfiguration(
+          schema: SharedModelContainer.schema,
+          isStoredInMemoryOnly: true
+        )
       )
-    )
+    }
     self.context = ModelContext(container)
     self.repository = DrinkRepository(context: context)
   }

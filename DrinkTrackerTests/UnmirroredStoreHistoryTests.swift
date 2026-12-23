@@ -30,15 +30,17 @@ struct UnmirroredStoreHistoryTests {
     let url = directory.appendingPathComponent("default.store")
 
     func open() throws -> ModelContainer {
-      try ModelContainer(
-        for: SharedModelContainer.schema,
-        migrationPlan: DrinkTrackerMigrationPlan.self,
-        configurations: ModelConfiguration(
-          schema: SharedModelContainer.schema,
-          url: url,
-          cloudKitDatabase: .automatic
+      try oneStoreAtATime {
+        try ModelContainer(
+          for: SharedModelContainer.schema,
+          migrationPlan: DrinkTrackerMigrationPlan.self,
+          configurations: ModelConfiguration(
+            schema: SharedModelContainer.schema,
+            url: url,
+            cloudKitDatabase: .automatic
+          )
         )
-      )
+      }
     }
 
     let writer = try open()

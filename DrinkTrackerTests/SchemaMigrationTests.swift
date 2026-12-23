@@ -93,11 +93,13 @@ struct SchemaMigrationTests {
 
   /// Opens a store the way the app opens stores from now on.
   private func openUnderPlan(_ storeURL: URL) throws -> ModelContainer {
-    try ModelContainer(
-      for: SharedModelContainer.schema,
-      migrationPlan: DrinkTrackerMigrationPlan.self,
-      configurations: ModelConfiguration(schema: SharedModelContainer.schema, url: storeURL)
-    )
+    try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        migrationPlan: DrinkTrackerMigrationPlan.self,
+        configurations: ModelConfiguration(schema: SharedModelContainer.schema, url: storeURL)
+      )
+    }
   }
 
   /// The store file's own record of its identity and model.
@@ -272,14 +274,16 @@ struct SchemaMigrationTests {
   @Test("The in-memory last resort opens under the plan too")
   func inMemoryOpensUnderPlan() throws {
     // The app's catch-all rung (DrinkTrackerApp.init) uses exactly this shape.
-    let container = try ModelContainer(
-      for: SharedModelContainer.schema,
-      migrationPlan: DrinkTrackerMigrationPlan.self,
-      configurations: ModelConfiguration(
-        schema: SharedModelContainer.schema,
-        isStoredInMemoryOnly: true
+    let container = try oneStoreAtATime {
+      try ModelContainer(
+        for: SharedModelContainer.schema,
+        migrationPlan: DrinkTrackerMigrationPlan.self,
+        configurations: ModelConfiguration(
+          schema: SharedModelContainer.schema,
+          isStoredInMemoryOnly: true
+        )
       )
-    )
+    }
     let context = ModelContext(container)
     context.insert(DrinkEntry(LoggedDrink(type: .wine, volumeOunces: 5, abvPercent: 12)))
     let day = try #require(CalendarDate(year: 2026, month: 12, day: 13))
