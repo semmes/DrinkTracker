@@ -1573,10 +1573,8 @@ struct TrendsView: View {
   /// with nothing (ADR-0069). A sentence, never a line across the bars, which
   /// on money could read as a limit (ADR-0066).
   private func averageSentence(_ average: SpendingAverage) -> Text {
-    var source = average.amount
-    var rounded = Decimal()
-    NSDecimalRound(&rounded, &source, CurrencyDigits.digits(for: average.currencyCode) ?? 2, .plain)
-    let amount = SpendingMoney.text(rounded, currencyCode: average.currencyCode)
+    let shown = average.shown(digits: CurrencyDigits.digits(for: average.currencyCode) ?? 2)
+    let amount = SpendingMoney.text(shown, currencyCode: average.currencyCode)
     switch grain {
     case .day: return Text("Average \(amount) a day, from \(average.periodCount) days with spending.")
     case .week: return Text("Average \(amount) a week, from \(average.periodCount) weeks with spending.")

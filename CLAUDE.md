@@ -612,6 +612,9 @@ watch's type picker (18), and the Home Screen widget goes on showing its count o
 as they meant it to (21). They also asked for a round trip with Health: a drink deleted in the
 Health app now leaves the log (11, ADR-0071) (the bullet "A review of the whole repository opens
 1.9…").**
+**On 2026-12-23 the app's `contract/` pin moved from 3.2.1 to 3.6.0, and the core suite runs the
+contract's cases for spending's average, past-day stamps and both export files (the bullet "The
+contract at 3.6.0…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7655,3 +7658,24 @@ Open items for v1.2:
       ("fork: Resource temporarily unavailable"): shut down the ones not in use. The runaway was a
       script that builds scratch repositories, run from a git hook, where `GIT_DIR` points every
       commit at the outer one: `unset $(git rev-parse --local-env-vars)` first.
+- **The contract at 3.6.0 (2026-12-23; `docs/tallyist-1.9-spec.md`).** The contract went from
+  3.2.1 to 3.6.0 on 2026-12-21 and 22, most of it for Android 1.5. semmes/tallyist-product#17
+  (3.5.0) carries 1.8's Trends and #18 (3.5.1) Spending's footnotes and the tiles' other states,
+  written beside the Android handoff canvas.
+  - **The suite runs the new cases.** `ContractVectorTests` gained the averages (`average_cases`),
+    the past-day stamps (`writes.json`) and the export's numbers, amounts and two files
+    (`export.json`). 3.3.0 had tried the stamps and the numbers on a copy of iOS's code, once,
+    before 1.9 changed that code; they still agree. Five faults planted in a scratch copy failed the
+    six new tests and no other. The contract's older files (sessions, units, aggregation and the
+    rest) are still not run here.
+  - **A test cannot reach a view, so the average's rounding is in the core now**
+    (`SpendingAverage.shown(digits:)`), and Trends calls it. A copy of the rounding in the test
+    would have gone on passing if the app's had changed.
+  - **Two iOS wordings differ from the deck, and this changes neither.** The usual drink's footnote
+    has one sentence where the deck has two, which the contract records (D7). The widget gallery's
+    two lines are second-person imperatives, which `tone.md` bans, so at 3.6.0 the deck still calls
+    them a defect on iOS's side. **The owner kept both on 2026-12-23**, and
+    semmes/tallyist-product#23 (3.6.1, open when this was written) records them as a chosen
+    difference, D16. It asks nothing of iOS, so the pin stays at 3.6.0.
+  - **Before opening a contract PR, list the open ones** (`gh pr list -R semmes/tallyist-product`):
+    the Android sessions work there too, and #17 already held most of what #18 set out to write.
