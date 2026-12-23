@@ -7673,8 +7673,9 @@ Open items for v1.2:
     would have gone on passing if the app's had changed.
   - **Two iOS wordings differ from the deck, and this changes neither.** The usual drink's footnote
     has one sentence where the deck has two, which the contract records (D7). The widget gallery's
-    two lines are second-person imperatives, which `tone.md` bans, so the deck calls them a defect on
-    iOS's side; the Lock Screen's is the owner's own pick of 2026-12-16. Changing them, or having the
-    deck record them, is the owner's call.
+    two lines are second-person imperatives, which `tone.md` bans, so at 3.6.0 the deck still calls
+    them a defect on iOS's side. **The owner kept both on 2026-12-23**, and
+    semmes/tallyist-product#23 (3.6.1, open when this was written) records them as a chosen
+    difference, D16. It asks nothing of iOS, so the pin stays at 3.6.0.
   - **Before opening a contract PR, list the open ones** (`gh pr list -R semmes/tallyist-product`):
     the Android sessions work there too, and #17 already held most of what #18 set out to write.
