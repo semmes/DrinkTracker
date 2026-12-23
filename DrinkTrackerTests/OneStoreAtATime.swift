@@ -3,6 +3,8 @@ import Testing
 
 /// Makes a store while no other test is making one. Every store these tests
 /// make goes through here, the memory a `StoreSession` falls back to included.
+/// A session may ask its opener again later, so a store made in an opener takes
+/// a turn of its own, in there.
 ///
 /// Swift Testing runs tests side by side, and on iOS 26 Core Data cannot make two
 /// new stores at once: now and then the whole process ended, with no test
@@ -39,7 +41,7 @@ struct OneStoreAtATimeTests {
   @Test("No test makes a store of its own beside the others")
   func everyStoreGoesThroughIt() throws {
     let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+    let files = try FileManager.default.subpathsOfDirectory(atPath: folder.path)
       .filter { $0.hasSuffix(".swift") && $0 != "OneStoreAtATime.swift" }
     #expect(files.count > 15, "the tests' folder was not read")
 
@@ -50,14 +52,16 @@ struct OneStoreAtATimeTests {
         let held = try SourceScan.block("oneStoreAtATime {", in: code)
         let call = try #require(
           code.range(of: "oneStoreAtATime {\(held)}"), "\(file) has a brace in a string where it makes a store")
-        code.removeSubrange(call)
+        // What a session was given stays: its opener needs a turn of its own.
+        let later = held.contains("StoreSession(") ? held.replacingOccurrences(of: "StoreSession(", with: "") : ""
+        code.replaceSubrange(call, with: later)
         made += 1
       }
       for maker in [
-        "ModelContainer(", "StoreSession(", "SharedModelContainer.make(", "SharedModelContainer.open(",
-        "SharedModelContainer.inMemory(",
+        "ModelContainer(", ".init(for:", "StoreSession(", "SharedModelContainer.make", "SharedModelContainer.open",
+        "SharedModelContainer.inMemory",
       ] {
-        #expect(!code.contains(maker), "\(file) makes a store outside oneStoreAtATime: \(maker)…)")
+        #expect(!code.contains(maker), "\(file) makes a store outside oneStoreAtATime, with \(maker)")
       }
     }
     #expect(made > 0, "the scan found no store made at all")

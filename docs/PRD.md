@@ -242,7 +242,7 @@ about *rows* has to live here rather than in the package. Covered:
 Its tests run side by side but make their stores one at a time, through
 `oneStoreAtATime`: on iOS 26, Core Data can end the whole process, with no test failing,
 when two new stores are made at once. `OneStoreAtATime.swift` says why, and a test there
-fails when another makes a store of its own.
+looks for any made outside it.
 
 It is a standalone bundle with no `TEST_HOST`, so it reaches `Shared/` but not the
 app target. `DrinkStore.backfillHealthKit` itself is therefore **still uncovered** —
