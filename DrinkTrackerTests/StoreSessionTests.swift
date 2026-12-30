@@ -293,6 +293,50 @@ struct StoreSessionTests {
     #expect(guardRange.lowerBound < firstCall.lowerBound, "\(function) reaches Health before asking")
   }
 
+  /// And Settings has to say so. Its Apple Health line was built from the
+  /// permission alone, so with Health allowed it went on showing a tick and
+  /// "Saving to Health" while nothing went there.
+  @Test("Settings does not say drinks are saved to Health while on memory", arguments: [
+    ("private var healthStatusText:", "\"Not saving to Health\""),
+    ("private var healthStatusSymbol:", "\"circle.dashed\""),
+    ("private var healthFootnote:", "\"Nothing is saved to Health until the app can store it.\""),
+  ])
+  func settingsSaysSo(_ property: String, _ onMemory: String) throws {
+    let settings = try SourceScan.code("DrinkTracker/Features/Settings/SettingsView.swift")
+    // Asked of the log itself, as Today asks it: any process in the App Group
+    // can write `Diagnostics.storeMode`.
+    #expect(settings.contains("private var isStoreInMemory: Bool { DrinkRepository(context: modelContext).isInMemory }"))
+    #expect(try SourceScan.block("private var healthStatusColor:", in: settings)
+      .contains("health.authorization == .authorized && !isStoreInMemory ? .accentColor"))
+    #expect(try whatSettingsSays(property, onMemoryWith: "authorized") == onMemory)
+  }
+
+  /// With any other answer from Health its note says that the log is kept in
+  /// the app, which is not so on memory either. There that sentence is left out,
+  /// and with it the whole note where it says nothing else.
+  @Test("No Health note says the log is kept in the app while on memory", arguments: [
+    ("denied", "\"Turn on access in the Health app under Sharing to save drinks there and see what other apps record.\""),
+    ("notDetermined", "\"Set up Apple Health to save drinks there and see what other apps record.\""),
+    ("unavailable", "nil"),
+  ])
+  func healthNotesClaimNothing(_ answer: String, _ onMemory: String) throws {
+    #expect(try whatSettingsSays("private var healthFootnote:", onMemoryWith: answer) == onMemory)
+  }
+
+  /// A switch takes the first case that fits, so the one for memory is drawn
+  /// only if it stands before the plain one.
+  private func whatSettingsSays(_ property: String, onMemoryWith answer: String) throws -> String {
+    let settings = try SourceScan.code("DrinkTracker/Features/Settings/SettingsView.swift")
+    let cases = try SourceScan.block(property, in: settings)
+    let memory = try #require(
+      cases.range(of: "case .\(answer) where isStoreInMemory:"),
+      "\(property) no longer asks whether it runs on memory, with Health \(answer)"
+    )
+    let plain = try #require(cases.range(of: "case .\(answer):"), "\(property) no longer has a plain case for \(answer)")
+    try #require(memory.upperBound < plain.lowerBound, "\(property) never reaches its case for memory, with Health \(answer)")
+    return cases[memory.upperBound..<plain.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   // MARK: - Helpers
 
   private func beer(at date: Date) -> LoggedDrink {

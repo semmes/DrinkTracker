@@ -615,6 +615,9 @@ Health app now leaves the log (11, ADR-0071) (the bullet "A review of the whole 
 **On 2026-12-23 the app's `contract/` pin moved from 3.2.1 to 3.6.0, and the core suite runs the
 contract's cases for spending's average, past-day stamps and both export files (the bullet "The
 contract at 3.6.0…").**
+**On 2026-12-29 Settings stopped saying "Saving to Health" while the app cannot open its storage, and
+its iCloud note now says how to keep what is logged meanwhile (the bullet "Settings says when
+Health gets nothing…").**
 **On 2026-12-29 the owner's question about people who take the watch off at night became a
 decision plan, `docs/tallyist-daytime-watch-plan.md`: set the hours around the day's first drink
 beside the same hours on no-alcohol days, after a look at real evenings. Nothing is accepted or
@@ -7684,6 +7687,22 @@ Open items for v1.2:
     difference, D16. It asks nothing of iOS, so the pin stays at 3.6.0.
   - **Before opening a contract PR, list the open ones** (`gh pr list -R semmes/tallyist-product`):
     the Android sessions work there too, and #17 already held most of what #18 set out to write.
+- **Settings says when Health gets nothing (2026-12-29; ADR-0004's note of that date).** 1.9 writes
+  nothing to Health while the app runs on memory, and Settings, which built its Apple Health line
+  from the permission alone, went on showing a tick and "Saving to Health". With Health allowed it
+  now says "Not saving to Health". The iCloud note says to leave the app and come back, which keeps
+  what was logged, where it said to restart it, which loses it. The owner chose the words.
+  - **A line that says what is saved has to ask the log as well as the permission:**
+    `DrinkRepository.isInMemory`, not `Diagnostics.storeMode`.
+  - **Nor is the log kept in the app on memory**, so the notes for Health refused, never asked and not
+    on the device leave that sentence out there. A new note about the log has to do the same.
+  - **Tooling:**
+    - Health has no row for the app on a new simulator until the app has asked once. A scratch hook
+      that calls `requestAuthorization()` makes one, with status 100 ("Not set up"); shut the
+      simulator down and it can be set to 101 or 104, as in the bullet above on 1.9.
+    - Xcode 27.3's `xcstringstool sync` re-sorts a catalog it changes, so two keys in and one out
+      came back as 451 changed lines. Apply the same keys in the file's own order
+      (`docs/localization-status.md`).
 - **Heart rate around a drink is planned for a decision (2026-12-29; records only).** The owner
   asked whether the hours before and after a logged drink could be compared, for people who wear
   the watch by day and while drinking but not to bed. The plan is
