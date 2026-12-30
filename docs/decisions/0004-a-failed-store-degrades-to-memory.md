@@ -739,12 +739,12 @@ The 2026-12-21 amendment stopped the phone writing to Health while it runs on me
 on building its Apple Health line from the permission alone, so with Health allowed it still showed
 a tick, "Saving to Health" and "Your drinks are saved to Health as alcoholic beverages…", beside an
 iCloud line that said nothing was being saved. In that state it now says "Not saving to Health",
-with a refused permission's dashed circle, over "Nothing is saved to Health until the app can open
-its storage." It asks the container (`DrinkRepository.isInMemory`), as Today does.
+with a refused permission's dashed circle, over "Nothing is saved to Health until the app can store
+it." It asks the container (`DrinkRepository.isInMemory`), as Today does.
 
-The owner chose the words, and settled what that amendment left open. The iCloud note reads "The
-app couldn't open its storage, so drinks you log aren't saved yet. Leave the app and come back to
-try again. If you quit it instead, they're lost."
+The owner settled the words, the Health note in a sentence of their own, and with them what that
+amendment left open. The iCloud note reads "The app couldn't open its storage, so drinks you log
+aren't saved yet. Leave the app and come back to try again. If you quit it instead, they're lost."
 
 **Verified.** Tier 2, a source scan in `StoreSessionTests`, since no test reaches the view: it fails
 on the code as it was and on five faults planted in a scratch copy, the case for memory standing
@@ -754,12 +754,14 @@ lines before and the new ones after, in dark mode and at the largest text too, a
 ones. The rest is 27.2's. With the store fine nothing changed, and on memory with Health refused or
 never asked only the iCloud note did. That note's two promises hold: a drink logged on memory was in
 the store once the file was put right and the app left and opened again, in one process, and
-Settings said "Saving to Health"; with the app quit instead, it was gone.
+Settings said "Saving to Health"; with the app quit instead, it was gone. The Health note's "until"
+holds too: Health had nothing of such a drink while the app was on memory, and had it two seconds
+after the app came back.
 
 **Not verified:** a real failure to open on a device, and VoiceOver over the new lines.
 
 **Left as they were:** with Health refused, never asked or not on the device, the note still says
-that the log is kept in the app, which is not so on memory either (the owner was told, and chose
+that the log is kept in the app, which is not so on memory either (the owner was told, and settled
 the words above). And the iCloud line still asks `Diagnostics.storeMode`, not the container.
 
 ## How to reopen

@@ -3512,13 +3512,15 @@ CSV" wraps to two lines inside its row.
 ## 2026-12-29 — Settings, while the app can't open its storage (ADR-0004's note of the day)
 
 1.9 writes nothing to Health in that state, and Settings still showed a tick and "Saving to
-Health". The owner chose each of these from options drawn in place on the page.
+Health". The owner settled each of these. The Health note is their own sentence, written in place
+of the three they were offered; the iCloud note is one of the options.
 
 - **"Not saving to Health"**, Settings, Apple Health, with Health allowed. Verbatim from the line
   for a refused permission, dashed circle and all; no new string. Pass.
-- **"Nothing is saved to Health until the app can open its storage."**, the note under it. It
-  gives the cause and says when it ends. The refused permission's note sends the reader to the
-  Health app, where there would be nothing to change. Pass.
+- **"Nothing is saved to Health until the app can store it."**, the note under it, verbatim from the
+  owner. It says when this ends, and the iCloud note just below gives the cause. The refused
+  permission's note sends the reader to the Health app, where there would be nothing to change.
+  Pass.
 - **"The app couldn't open its storage, so drinks you log aren't saved yet. Leave the app and
   come back to try again. If you quit it instead, they're lost."**, the iCloud note, in place of
   "…so drinks you log won't be kept. Restarting the app usually fixes this." That was the choice the

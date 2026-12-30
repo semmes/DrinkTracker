@@ -302,7 +302,7 @@ struct StoreSessionTests {
   @Test("Settings does not say drinks are saved to Health while on memory", arguments: [
     ("private var healthStatusText:", "\"Not saving to Health\""),
     ("private var healthStatusSymbol:", "\"circle.dashed\""),
-    ("private var healthFootnote:", "\"Nothing is saved to Health until the app can open its storage.\""),
+    ("private var healthFootnote:", "\"Nothing is saved to Health until the app can store it.\""),
   ])
   func settingsSaysSo(_ property: String, _ onMemory: String) throws {
     let settings = try SourceScan.code("DrinkTracker/Features/Settings/SettingsView.swift")

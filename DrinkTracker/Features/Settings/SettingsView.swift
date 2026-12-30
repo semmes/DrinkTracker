@@ -573,7 +573,7 @@ struct SettingsView: View {
   private var healthFootnote: LocalizedStringKey {
     switch health.authorization {
     case .authorized where isStoreInMemory:
-      "Nothing is saved to Health until the app can open its storage."
+      "Nothing is saved to Health until the app can store it."
     case .authorized:
       "Your drinks are saved to Health as alcoholic beverages, and deleting one there removes it from your log. Drinks other apps save there appear in your log, and a day they record as zero shows as no alcohol. Change access in the Health app under Sharing."
     case .denied:
