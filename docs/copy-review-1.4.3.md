@@ -3508,3 +3508,22 @@ CSV" wraps to two lines inside its row.
   this (`HealthKitService.owed`): the entry's own identifier and its sample's. Pass.
 - **Support page, "How do I delete my data?":** the policy's two sentences, after "From version
   1.9, ". That comes out when 1.9 is live. Pass.
+
+## 2026-12-29 — Settings, while the app can't open its storage (ADR-0004's note of the day)
+
+1.9 writes nothing to Health in that state, and Settings still showed a tick and "Saving to
+Health". The owner chose each of these from options drawn in place on the page.
+
+- **"Not saving to Health"**, Settings, Apple Health, with Health allowed. Verbatim from the line
+  for a refused permission, dashed circle and all; no new string. Pass.
+- **"Nothing is saved to Health until the app can open its storage."**, the note under it. It
+  gives the cause and says when it ends. The refused permission's note sends the reader to the
+  Health app, where there would be nothing to change. Pass.
+- **"The app couldn't open its storage, so drinks you log aren't saved yet. Leave the app and
+  come back to try again. If you quit it instead, they're lost."**, the iCloud note, in place of
+  "…so drinks you log won't be kept. Restarting the app usually fixes this." That was the choice the
+  2026-12-21 entry left to the owner: restarting loses what was logged meanwhile, and coming back
+  keeps it. The instruction is about the app, not about drinking, and "lost" is the plain fact.
+  Pass.
+- **Not changed:** the line above that note, "Not saving — storage unavailable", and the notes for
+  Health refused, never asked and not on the device.

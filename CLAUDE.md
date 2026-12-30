@@ -615,6 +615,9 @@ Health app now leaves the log (11, ADR-0071) (the bullet "A review of the whole 
 **On 2026-12-23 the app's `contract/` pin moved from 3.2.1 to 3.6.0, and the core suite runs the
 contract's cases for spending's average, past-day stamps and both export files (the bullet "The
 contract at 3.6.0…").**
+**On 2026-12-29 Settings stopped saying "Saving to Health" while the app cannot open its storage, and
+its iCloud note now says how to keep what is logged meanwhile (the bullet "Settings says when
+Health gets nothing…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7679,3 +7682,19 @@ Open items for v1.2:
     difference, D16. It asks nothing of iOS, so the pin stays at 3.6.0.
   - **Before opening a contract PR, list the open ones** (`gh pr list -R semmes/tallyist-product`):
     the Android sessions work there too, and #17 already held most of what #18 set out to write.
+- **Settings says when Health gets nothing (2026-12-29; ADR-0004's note of that date).** 1.9 writes
+  nothing to Health while the app runs on memory, and Settings, which built its Apple Health line
+  from the permission alone, went on showing a tick and "Saving to Health". With Health allowed it
+  now says "Not saving to Health". The iCloud note says to leave the app and come back, which keeps
+  what was logged, where it said to restart it, which loses it. The owner chose the words.
+  - **A line that says what is saved has to ask the log as well as the permission:**
+    `DrinkRepository.isInMemory`, not `Diagnostics.storeMode`.
+  - **Still untrue on memory:** the notes for Health refused, never asked and not on the device say
+    the log is kept in the app. New words are the owner's to give.
+  - **Tooling:**
+    - Health has no row for the app on a new simulator until the app has asked once. A scratch hook
+      that calls `requestAuthorization()` makes one, with status 100 ("Not set up"); shut the
+      simulator down and it can be set to 101 or 104, as in the bullet above on 1.9.
+    - Xcode 27.3's `xcstringstool sync` re-sorts a catalog it changes, so two keys in and one out
+      came back as 451 changed lines. Apply the same keys in the file's own order
+      (`docs/localization-status.md`).
