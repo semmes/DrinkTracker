@@ -293,6 +293,34 @@ struct StoreSessionTests {
     #expect(guardRange.lowerBound < firstCall.lowerBound, "\(function) reaches Health before asking")
   }
 
+  /// And Settings has to say so. Its Apple Health line was built from the
+  /// permission alone, so with Health allowed it went on showing a tick and
+  /// "Saving to Health" while nothing went there.
+  ///
+  /// A switch takes the first case that fits, so the one for memory is drawn
+  /// only if it stands before the plain one.
+  @Test("Settings does not say drinks are saved to Health while on memory", arguments: [
+    ("private var healthStatusText:", "\"Not saving to Health\""),
+    ("private var healthStatusSymbol:", "\"circle.dashed\""),
+    ("private var healthFootnote:", "\"Nothing is saved to Health until the app can open its storage.\""),
+  ])
+  func settingsSaysSo(_ property: String, _ onMemory: String) throws {
+    let settings = try SourceScan.code("DrinkTracker/Features/Settings/SettingsView.swift")
+    // Asked of the log itself, as Today asks it: any process in the App Group
+    // can write `Diagnostics.storeMode`.
+    #expect(settings.contains("private var isStoreInMemory: Bool { DrinkRepository(context: modelContext).isInMemory }"))
+    #expect(try SourceScan.block("private var healthStatusColor:", in: settings)
+      .contains("health.authorization == .authorized && !isStoreInMemory ? .accentColor"))
+
+    let cases = try SourceScan.block(property, in: settings)
+    let memory = try #require(
+      cases.range(of: "case .authorized where isStoreInMemory:"), "\(property) no longer asks whether it runs on memory"
+    )
+    let saving = try #require(cases.range(of: "case .authorized:"), "\(property) no longer has a plain case")
+    try #require(memory.upperBound < saving.lowerBound, "\(property) never reaches its case for memory")
+    #expect(cases[memory.upperBound..<saving.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines) == onMemory)
+  }
+
   // MARK: - Helpers
 
   private func beer(at date: Date) -> LoggedDrink {

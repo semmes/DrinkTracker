@@ -484,7 +484,9 @@ struct SettingsView: View {
 
   private var iCloudFootnote: LocalizedStringKey {
     if Diagnostics.isStoreInMemory {
-      return "The app couldn't open its storage, so drinks you log won't be kept. Restarting the app usually fixes this."
+      // Leaving and coming back is what tries again and keeps what was logged
+      // meanwhile (`StoreSession`). Quitting tries again too, but loses it.
+      return "The app couldn't open its storage, so drinks you log aren't saved yet. Leave the app and come back to try again. If you quit it instead, they're lost."
     }
     switch Diagnostics.cloudKitStatusCode {
     case "available":
@@ -538,8 +540,16 @@ struct SettingsView: View {
     }
   }
 
+  /// Whether the log is memory standing in for a store that could not be opened
+  /// (ADR-0004). `DrinkStore` then writes nothing to Health and takes nothing
+  /// from it, whatever the reader allowed, so Health's permission alone cannot
+  /// say "Saving to Health". Asked of the container, as Today asks it, and not
+  /// of `Diagnostics.storeMode`, which any process in the App Group can write.
+  private var isStoreInMemory: Bool { DrinkRepository(context: modelContext).isInMemory }
+
   private var healthStatusText: LocalizedStringKey {
     switch health.authorization {
+    case .authorized where isStoreInMemory: "Not saving to Health"
     case .authorized: "Saving to Health"
     case .denied: "Not saving to Health"
     case .notDetermined: "Not set up"
@@ -549,6 +559,7 @@ struct SettingsView: View {
 
   private var healthStatusSymbol: String {
     switch health.authorization {
+    case .authorized where isStoreInMemory: "circle.dashed"
     case .authorized: "checkmark.circle.fill"
     case .denied, .notDetermined: "circle.dashed"
     case .unavailable: "xmark.circle"
@@ -556,11 +567,13 @@ struct SettingsView: View {
   }
 
   private var healthStatusColor: Color {
-    health.authorization == .authorized ? .accentColor : .secondaryInk
+    health.authorization == .authorized && !isStoreInMemory ? .accentColor : .secondaryInk
   }
 
   private var healthFootnote: LocalizedStringKey {
     switch health.authorization {
+    case .authorized where isStoreInMemory:
+      "Nothing is saved to Health until the app can open its storage."
     case .authorized:
       "Your drinks are saved to Health as alcoholic beverages, and deleting one there removes it from your log. Drinks other apps save there appear in your log, and a day they record as zero shows as no alcohol. Change access in the Health app under Sharing."
     case .denied:
