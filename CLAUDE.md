@@ -615,6 +615,11 @@ Health app now leaves the log (11, ADR-0071) (the bullet "A review of the whole 
 **On 2026-12-23 the app's `contract/` pin moved from 3.2.1 to 3.6.0, and the core suite runs the
 contract's cases for spending's average, past-day stamps and both export files (the bullet "The
 contract at 3.6.0…").**
+**On 2026-12-29 the owner's question about people who take the watch off at night became a
+decision plan, `docs/tallyist-daytime-watch-plan.md`: set the hours around the day's first drink
+beside the same hours on no-alcohol days, after a look at real evenings. Nothing is accepted or
+built. Eleven decisions are the owner's, three of them now (the bullet "Heart rate around a drink
+is planned for a decision…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7679,3 +7684,41 @@ Open items for v1.2:
     difference, D16. It asks nothing of iOS, so the pin stays at 3.6.0.
   - **Before opening a contract PR, list the open ones** (`gh pr list -R semmes/tallyist-product`):
     the Android sessions work there too, and #17 already held most of what #18 set out to write.
+- **Heart rate around a drink is planned for a decision (2026-12-29; records only).** The owner
+  asked whether the hours before and after a logged drink could be compared, for people who wear
+  the watch by day and while drinking but not to bed. The plan is
+  `docs/tallyist-daytime-watch-plan.md`, on the spending plan's method: eleven decisions with
+  recommendations, three of them to answer now, a Phase 0 that writes no product code, then four
+  phases.
+  - **The answer.** The watch saves heart rate to Health through the evening, a Series 12 or Ultra 4
+    all the time and earlier ones mostly while the wearer is still, so the readings exist and
+    nothing new runs on the watch. Before against after alone misleads: on worked evenings alike in
+    everything but the drink, a real rise of 5 bpm showed as anything from −5.1 to +6.2. Beside the
+    same clock hours on days recorded as no alcohol it showed as +3.7 to +4.6. **These are
+    calculations, not measurements**, and the second comparison counts whatever else a drinking
+    evening adds: on a livelier one the same rise showed as +8.8. So the health plan's four rules
+    hold, and no copy may say "because".
+  - **Recommended:** a look at the owner's own evenings first (Phase 0); if they hold up, a card of
+    its own on Trends, two hours before and three after the day's first drink; "Log a drink" as a
+    control on the watch; and a sentence in the Apple Health offer saying which rows need nights.
+    The last two can be built at any time.
+  - **Found on the way:**
+    - watchOS 26 has controls, and Apple says an iPhone app's can be added to a paired watch, so
+      1.6's may already be on offer there. Nobody has tried it.
+    - Resting heart rate and heart rate variability need no nights; sleep and wrist temperature do.
+      The health plan said three of four needed them, and has a note now.
+    - ADR-0048 counts the night's sleeping heart rate as part of the day after's resting figure.
+      Apple's 2024 paper leaves sleep out. The pairing stands; the ADR still needs its note.
+    - A drink keeps no record of when it was logged. The calendar's ＋ and a bulk fill stamp a past
+      day's first drink at noon, and History's ＋ opens at the current time, so last night's drink
+      added this morning with only its date changed is filed at this morning's time. The store's
+      change history dates every write it still holds.
+    - The app can tell when iOS 27's Limited Access is on, so the four rows' "last 13 weeks" could
+      name the days they really cover (ADR-0049 deferred it).
+  - **Checked before the PR** by two independent reviews, one of the sources and the arithmetic and
+    one of the reasoning. Between them they changed the headline figures, the rules for which days
+    count, and what page one admits.
+  - **Next, the owner's:** decisions 1 to 3, the questions for the people this is for, and the
+    iPhone's control tried on their watch.
+  - **Tooling:** the worked evenings are `Claude outputs/daytime-watch/evening.py` (untracked):
+    standard library only, no random numbers, every input with its source or "assumed".

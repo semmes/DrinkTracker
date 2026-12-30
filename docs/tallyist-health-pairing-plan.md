@@ -84,7 +84,9 @@ comparison even where they work. Out of scope, and not a close call.
 wrist overnight. That is a behavioural ask, and it should appear in the copy
 once rather than as a recurring prompt: a user who does not sleep in their
 watch will see nothing from three of these four metrics, and the app must not
-nag them about it.
+nag them about it. *(Two of the four, since ADR-0052 files heart rate variability
+by the day after. What the app could show that person is planned for a decision
+in `docs/tallyist-daytime-watch-plan.md`, 2026-12-29.)*
 
 ---
 
