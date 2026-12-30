@@ -3512,8 +3512,8 @@ CSV" wraps to two lines inside its row.
 ## 2026-12-29 — Settings, while the app can't open its storage (ADR-0004's note of the day)
 
 1.9 writes nothing to Health in that state, and Settings still showed a tick and "Saving to
-Health". The owner settled each of these. The Health note is their own sentence, written in place
-of the three they were offered; the iCloud note is one of the options.
+Health". The owner settled each of these. The note with Health allowed is their own sentence, written
+in place of the three they were offered; the iCloud note is one of the options.
 
 - **"Not saving to Health"**, Settings, Apple Health, with Health allowed. Verbatim from the line
   for a refused permission, dashed circle and all; no new string. Pass.
@@ -3532,5 +3532,5 @@ of the three they were offered; the iCloud note is one of the options.
   notes for Health refused and never asked, in that state only. Each is the note as it was without
   its first sentence, "Your log is kept in the app either way.", which is not so then. With Health not
   on the device the note said nothing else, so there is none. The owner: "Leave it out". Pass.
-- **Not changed:** the lines above these notes, "Not saving — storage unavailable" for iCloud among
-  them, and every note while the storage is open.
+- **Not changed:** the lines for Health refused, never asked and not on the device, iCloud's line,
+  "Not saving — storage unavailable", and everything in both sections while the storage is open.

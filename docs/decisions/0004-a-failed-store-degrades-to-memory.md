@@ -746,9 +746,10 @@ With any other answer from Health, its note told the reader that the log is kept
 is not so on memory either. There that sentence is left out: refused and never asked keep the rest
 of their notes, and with Health not on the device there is no note.
 
-The owner settled the words, the Health note in a sentence of their own, and with them what that
-amendment left open. The iCloud note reads "The app couldn't open its storage, so drinks you log
-aren't saved yet. Leave the app and come back to try again. If you quit it instead, they're lost."
+The owner settled the words, the note with Health allowed in a sentence of their own, and with them
+what that amendment left open. The iCloud note reads "The app couldn't open its storage, so drinks
+you log aren't saved yet. Leave the app and come back to try again. If you quit it instead, they're
+lost."
 
 **Verified.** Tier 2, two source scans in `StoreSessionTests`, since no test reaches the view: they
 fail on the code as it was and on nine faults planted in a scratch copy, a case for memory standing
