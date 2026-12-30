@@ -96,10 +96,10 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **636 keys across six catalogs**, 477 app, 41 widget, 28 core, 4 shortcuts, 51
+Current: **638 keys across six catalogs**, 479 app, 41 widget, 28 core, 4 shortcuts, 51
 watch app, 35 complication, re-counted 2026-12-29 after Settings' notes for a store that could
-not be opened put two keys into the app catalog and took one out, synced from a fresh full
-generic build's x86_64 strings data into a scratch copy and diffed; the other five came out
+not be opened put four keys into the app catalog and took one out, synced from a fresh full
+generic build's strings data into a scratch copy and diffed; the other five came out
 unchanged. Before that, 635 and 476 app, re-counted 2026-12-22 after VoiceOver's name for the watch's type
 picker, "Add drink type", put one key into the watch catalog, none out, synced from a fresh
 full generic build's x86_64 strings data into a scratch copy and diffed; the other five came

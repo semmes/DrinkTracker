@@ -742,27 +742,29 @@ iCloud line that said nothing was being saved. In that state it now says "Not sa
 with a refused permission's dashed circle, over "Nothing is saved to Health until the app can store
 it." It asks the container (`DrinkRepository.isInMemory`), as Today does.
 
+With any other answer from Health, its note told the reader that the log is kept in the app, which
+is not so on memory either. There that sentence is left out: refused and never asked keep the rest
+of their notes, and with Health not on the device there is no note.
+
 The owner settled the words, the Health note in a sentence of their own, and with them what that
 amendment left open. The iCloud note reads "The app couldn't open its storage, so drinks you log
 aren't saved yet. Leave the app and come back to try again. If you quit it instead, they're lost."
 
-**Verified.** Tier 2, a source scan in `StoreSessionTests`, since no test reaches the view: it fails
-on the code as it was and on five faults planted in a scratch copy, the case for memory standing
+**Verified.** Tier 2, two source scans in `StoreSessionTests`, since no test reaches the view: they
+fail on the code as it was and on nine faults planted in a scratch copy, a case for memory standing
 after the plain one among them. The whole suite passes on iOS 26.5 and 27.2. Tier 3 on throwaway
-iPhone 17 Pro simulators, the store file overwritten with noise and Health allowed: on 27.2 the old
-lines before and the new ones after, in dark mode and at the largest text too, and on 26.5 the new
-ones. The rest is 27.2's. With the store fine nothing changed, and on memory with Health refused or
-never asked only the iCloud note did. That note's two promises hold: a drink logged on memory was in
-the store once the file was put right and the app left and opened again, in one process, and
-Settings said "Saving to Health"; with the app quit instead, it was gone. The Health note's "until"
-holds too: Health had nothing of such a drink while the app was on memory, and had it two seconds
-after the app came back.
+iPhone 17 Pro simulators on both, the store file overwritten with noise: the lines above for every
+answer from Health, "not on the device" through a scratch copy that says so, since every iPhone has
+it. The rest is 27.2's. For the other three answers the old lines were seen first, and with the store
+fine nothing changed. With Health allowed or refused the new lines were seen in dark mode and at the
+largest text too. The iCloud note's two promises hold: a drink logged on memory was in the store once
+the file was put right and the app left and opened again, in one process, and Settings said "Saving
+to Health"; with the app quit instead, it was gone. The Health note's "until" holds too: Health had
+nothing of such a drink while the app was on memory, and had it two seconds after the app came back.
 
 **Not verified:** a real failure to open on a device, and VoiceOver over the new lines.
 
-**Left as they were:** with Health refused, never asked or not on the device, the note still says
-that the log is kept in the app, which is not so on memory either (the owner was told, and settled
-the words above). And the iCloud line still asks `Diagnostics.storeMode`, not the container.
+**Left as it was:** the iCloud line still asks `Diagnostics.storeMode`, not the container.
 
 ## How to reopen
 

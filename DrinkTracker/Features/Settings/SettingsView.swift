@@ -570,16 +570,24 @@ struct SettingsView: View {
     health.authorization == .authorized && !isStoreInMemory ? .accentColor : .secondaryInk
   }
 
-  private var healthFootnote: LocalizedStringKey {
+  /// On memory the log goes when the app is quit, so there no note says that it is
+  /// kept, and the one that says nothing else is left out.
+  private var healthFootnote: LocalizedStringKey? {
     switch health.authorization {
     case .authorized where isStoreInMemory:
       "Nothing is saved to Health until the app can store it."
     case .authorized:
       "Your drinks are saved to Health as alcoholic beverages, and deleting one there removes it from your log. Drinks other apps save there appear in your log, and a day they record as zero shows as no alcohol. Change access in the Health app under Sharing."
+    case .denied where isStoreInMemory:
+      "Turn on access in the Health app under Sharing to save drinks there and see what other apps record."
     case .denied:
       "Your log is kept in the app either way. Turn on access in the Health app under Sharing to save drinks there and see what other apps record."
+    case .notDetermined where isStoreInMemory:
+      "Set up Apple Health to save drinks there and see what other apps record."
     case .notDetermined:
       "Your log is kept in the app either way. Set up Apple Health to save drinks there and see what other apps record."
+    case .unavailable where isStoreInMemory:
+      nil
     case .unavailable:
       "Your log is kept in the app."
     }

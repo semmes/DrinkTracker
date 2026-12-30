@@ -3527,5 +3527,10 @@ of the three they were offered; the iCloud note is one of the options.
   2026-12-21 entry left to the owner: restarting loses what was logged meanwhile, and coming back
   keeps it. The instruction is about the app, not about drinking, and "lost" is the plain fact.
   Pass.
-- **Not changed:** the line above that note, "Not saving — storage unavailable", and the notes for
-  Health refused, never asked and not on the device.
+- **"Turn on access in the Health app under Sharing to save drinks there and see what other apps
+  record."** and **"Set up Apple Health to save drinks there and see what other apps record."**, the
+  notes for Health refused and never asked, in that state only. Each is the note as it was without
+  its first sentence, "Your log is kept in the app either way.", which is not so then. With Health not
+  on the device the note said nothing else, so there is none. The owner: "Leave it out". Pass.
+- **Not changed:** the lines above these notes, "Not saving — storage unavailable" for iCloud among
+  them, and every note while the storage is open.

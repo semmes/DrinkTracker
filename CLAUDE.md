@@ -7689,8 +7689,8 @@ Open items for v1.2:
   what was logged, where it said to restart it, which loses it. The owner chose the words.
   - **A line that says what is saved has to ask the log as well as the permission:**
     `DrinkRepository.isInMemory`, not `Diagnostics.storeMode`.
-  - **Still untrue on memory:** the notes for Health refused, never asked and not on the device say
-    the log is kept in the app. New words are the owner's to give.
+  - **Nor is the log kept in the app on memory**, so the notes for Health refused, never asked and not
+    on the device leave that sentence out there. A new note about the log has to do the same.
   - **Tooling:**
     - Health has no row for the app on a new simulator until the app has asked once. A scratch hook
       that calls `requestAuthorization()` makes one, with status 100 ("Not set up"); shut the

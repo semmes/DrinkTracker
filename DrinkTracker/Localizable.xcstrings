@@ -1207,6 +1207,9 @@
     "Set up Apple Health" : {
 
     },
+    "Set up Apple Health to save drinks there and see what other apps record." : {
+
+    },
     "Settings" : {
 
     },
@@ -1508,6 +1511,9 @@
 
     },
     "Trends" : {
+
+    },
+    "Turn on access in the Health app under Sharing to save drinks there and see what other apps record." : {
 
     },
     "Turn spending on or off for this device. What you record is kept, syncs with the rest of your log and is exported separately in its own file." : {

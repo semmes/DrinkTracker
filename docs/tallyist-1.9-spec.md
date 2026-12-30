@@ -68,9 +68,10 @@ Found on the way, and fixed with them:
   when an iPad was opened before iCloud had told it of the edit. It can still where iCloud takes more
   than fifteen seconds, or there is no connection (ADR-0071).
 - With item 1 done, Settings still showed a tick and "Saving to Health" while the store could not be
-  opened and nothing went there. It says "Not saving to Health" now, and its iCloud note tells the
-  reader to leave the app and come back, which keeps what was logged, where it said to restart it,
-  which loses it (ADR-0004's 2026-12-29 note; copy review, 2026-12-29).
+  opened and nothing went there. It says "Not saving to Health" now, and no Health note says there
+  that the log is kept in the app. Its iCloud note tells the reader to leave the app and come back,
+  which keeps what was logged, where it said to restart it, which loses it (ADR-0004's 2026-12-29
+  note; copy review, 2026-12-29).
 - The watch complication kept a sitting's dots past midnight until the system redrew it
   (ADR-0047's 2026-12-22 amendment).
 - The icons on the introduction's privacy step ran into its words at large text sizes.
