@@ -96,8 +96,11 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **635 keys across six catalogs**, 476 app, 41 widget, 28 core, 4 shortcuts, 51
-watch app, 35 complication, re-counted 2026-12-22 after VoiceOver's name for the watch's type
+Current: **638 keys across six catalogs**, 479 app, 41 widget, 28 core, 4 shortcuts, 51
+watch app, 35 complication, re-counted 2026-12-29 after Settings' notes for a store that could
+not be opened put four keys into the app catalog and took one out, synced from a fresh full
+generic build's strings data into a scratch copy and diffed; the other five came out
+unchanged. Before that, 635 and 476 app, re-counted 2026-12-22 after VoiceOver's name for the watch's type
 picker, "Add drink type", put one key into the watch catalog, none out, synced from a fresh
 full generic build's x86_64 strings data into a scratch copy and diffed; the other five came
 out unchanged. Before that, 634, re-counted 2026-12-16 after Trends' tiles, the key line for the
@@ -396,6 +399,12 @@ file named `app.xcstrings` looks for a table called `app`, finds none, and empti
 the catalog. And an incremental build re-extracts only what it recompiled, so
 force a full rebuild first or the sync will prune every key whose file did not
 compile.
+
+**From Xcode 27.3 the tool also re-sorts a catalog it changes** (2026-12-29): it now ignores
+case and reads numbers by their value, where these files are in plain character order, so two
+keys in and one out came back as 451 changed lines. Put the same keys in and out of the
+file in its own order, then check that the two read the same as JSON. Whether Xcode itself now
+writes the new order was not seen.
 
 **Step 4 is decided and done** — the package owns its display names and localizes
 them against `Bundle.module`

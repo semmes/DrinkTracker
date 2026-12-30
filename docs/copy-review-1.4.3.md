@@ -3508,3 +3508,29 @@ CSV" wraps to two lines inside its row.
   this (`HealthKitService.owed`): the entry's own identifier and its sample's. Pass.
 - **Support page, "How do I delete my data?":** the policy's two sentences, after "From version
   1.9, ". That comes out when 1.9 is live. Pass.
+
+## 2026-12-29 — Settings, while the app can't open its storage (ADR-0004's note of the day)
+
+1.9 writes nothing to Health in that state, and Settings still showed a tick and "Saving to
+Health". The owner settled each of these. The note with Health allowed is their own sentence, written
+in place of the three they were offered; the iCloud note is one of the options.
+
+- **"Not saving to Health"**, Settings, Apple Health, with Health allowed. Verbatim from the line
+  for a refused permission, dashed circle and all; no new string. Pass.
+- **"Nothing is saved to Health until the app can store it."**, the note under it, verbatim from the
+  owner. It says when this ends, and the iCloud note just below gives the cause. The refused
+  permission's note sends the reader to the Health app, where there would be nothing to change.
+  Pass.
+- **"The app couldn't open its storage, so drinks you log aren't saved yet. Leave the app and
+  come back to try again. If you quit it instead, they're lost."**, the iCloud note, in place of
+  "…so drinks you log won't be kept. Restarting the app usually fixes this." That was the choice the
+  2026-12-21 entry left to the owner: restarting loses what was logged meanwhile, and coming back
+  keeps it. The instruction is about the app, not about drinking, and "lost" is the plain fact.
+  Pass.
+- **"Turn on access in the Health app under Sharing to save drinks there and see what other apps
+  record."** and **"Set up Apple Health to save drinks there and see what other apps record."**, the
+  notes for Health refused and never asked, in that state only. Each is the note as it was without
+  its first sentence, "Your log is kept in the app either way.", which is not so then. With Health not
+  on the device the note said nothing else, so there is none. The owner: "Leave it out". Pass.
+- **Not changed:** the lines for Health refused, never asked and not on the device, iCloud's line,
+  "Not saving — storage unavailable", and everything in both sections while the storage is open.
