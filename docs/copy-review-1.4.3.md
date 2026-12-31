@@ -3501,7 +3501,8 @@ CSV" wraps to two lines inside its row.
   does, leaves the drinks you logged in Tallyist alone." "Many days" is more than 14, or more than 3
   when nothing of Tallyist's is left there (`HealthDeletions.isClearing`). It says "the drinks you
   logged" because one that only counts another app's record goes with that record, as it always has.
-  Pass.
+  Pass. *(It should not have passed. A reader can't know what "many" is, and Delete All does take a log of
+  three days or fewer out of Tallyist. Corrected on 2026-12-31, in the last entry here.)*
 - **Privacy policy, "What Tallyist stores":** "The random identifiers of each drink you change or
   remove, and when you did, kept until Apple Health has the change and, after a removal, for about a
   month. They say nothing else about the drink." The list reads as a complete one, and the app keeps
@@ -3568,7 +3569,7 @@ approved each state. What is not listed is 1.9's own wording, moved and not rewo
   this device. What you record is kept, syncs with the rest of your log and is exported separately in
   its own file." The support page says that turning it off keeps what was recorded and that spending is
   a file of its own. That the switch is this device's alone is now said nowhere.
-- **Privacy policy, "What Tallyist stores":** "Each has its own switch in Settings, and all four are
+- **Privacy policy, "Where your data can go":** "Each has its own switch in Settings, and all four are
   off until you turn them on there or from a card on Trends that asks once." It named the heading
   "Apple Health on Trends". Both copies, dated December 31, 2026. Pass.
 - **Support page,** three sentences that named a heading: "In Settings, under Country: …"; "Turn on
@@ -3578,3 +3579,101 @@ approved each state. What is not listed is 1.9's own wording, moved and not rewo
 - **Said twice, as drawn:** the storage note's "Leave the app and come back to try again." stands over
   a button that does the same. The note was chosen before there was a button, and cutting it is the
   owner's call.
+
+## 2026-12-31 — Heart rate around a first drink, on the card with the overnight figures (ADR-0073)
+
+The owner approved the card's words on a drawing the same day. What wasn't on the drawing is marked.
+The risk is the one ADR-0050 names: two figures side by side can read as a verdict.
+
+- **"From Apple Watch or wearable device"**, the heading over the card and over the one-time offer, in
+  place of "From Apple Health". The owner's words. It says what recorded the figures, and the note says
+  that they are read from Apple Health. Nothing typed into Health is on the card. A reading that another
+  app wrote can be, because Health doesn't say that a device was worn. Pass.
+- **"Heart rate around your first drink"**, the label over the two rows and the switch's name. "Around"
+  gives the hours and no cause, where "after your first drink" alone would say what the drink did. Pass.
+- **"Two hours before"** and **"Three hours after"**, the rows. They name hours. No figure, sentence or
+  spoken label sets one against the other. Pass.
+- **"16 and 37 days"**, under each row, where the overnight rows say nights. Pass.
+- **"On days you logged drinks, 76 beats per minute, over 16 days. In the same hours on days recorded as
+  no alcohol, 76 beats per minute, over 37 days."**, at the large text sizes. VoiceOver reads the same at
+  every size after "Heart rate in the two hours before your first drink." or "…the three hours after your
+  first drink." The overnight rows' sentence, with no word that compares. "In the same hours" wasn't on
+  the drawing: at these sizes nothing else says which hours of a day without a first drink these are.
+  Pass.
+- **"From Apple Watch or wearable device, last 13 weeks"** and the three other ranges, the line under the
+  card. Pass.
+- **"From Apple Watch or wearable device, since Dec 1"**, where the reader shares nothing on the card
+  from any earlier. It says how far back the figures go and doesn't ask for more. Not on the drawing.
+  Pass.
+- **The note**, two paragraphs with both groups of rows on the card and one with either alone. "Days
+  differ in other ways too, such as food, company and moving around." is why the two averages can't say
+  what a drink did. It is about the comparison and not about the reader. "While you were still" is
+  Health's own mark on a reading. It doesn't name two other things that are left out: a first drink
+  stamped noon, and the late hours of a night the watch was worn to bed. The one-paragraph forms weren't
+  on the drawing, and are its own sentences. Pass.
+- **"Some rows go back only as far as you share those readings with Tallyist."**, added to the note when
+  they do. It explains the card and suggests nothing. Not on the drawing. Pass.
+- **"Shown at Month, Quarter and Year"**, the switch's caption, after heart rate variability's "Shown at
+  Quarter and Year". Trends opens on Week, where these rows never show. Not on the drawing. Pass.
+- **"Each switch puts figures from Apple Health beside your log on Trends."**, the first sentence of the
+  note under the switches. It said "one figure", and the new switch shows two rows. Not on the drawing.
+  Pass.
+- **Privacy policy, "Where your data can go":** five kinds of Health data where it named four, "your
+  heart rate hour by hour" the fifth, and what they are used for, in a sentence of its own: "The averages
+  cover nights you logged drinks and nights you recorded as no alcohol and, for your heart rate, the hours
+  around each day's first drink and the same hours on days you recorded as no alcohol." Under "Apple
+  Health", "Where you share only recent data, it also reads the day that sharing starts.", which the app
+  asks iOS for these figures and already asked for drinks. Both copies. Pass.
+- **Apple's permission text:** "heart rate" at the head of what it reads if turned on. Pass.
+- **Not changed:** the offer's rows, sentences and buttons, the wrist temperature sentence, and the four
+  other switches with their captions.
+
+## 2026-12-31 — 1.9's release text
+
+Written once the owner had tried the card on their phone and put it in 1.9 beside the new Settings page.
+The risk is the entry's above, in the two places read by people who haven't seen the card: What's New can
+sound like an offer to find out what drinking does to a heart. So it says which hours are shown and what
+they stand next to, and nothing about what anybody will find.
+
+- **What's New (1.9)**, 746 characters:
+  - **"Trends can show your heart rate around your first drink: the two hours before it and the three hours
+    after, next to the same hours on days you recorded as no alcohol."** The policy's description in fewer
+    words. Pass.
+  - **"You don't need to wear your watch to bed."** The reason for the rows, and a fact about the app. It
+    is about the watch and not about drinking. Pass.
+  - **"It shows at Month, Quarter and Year once there are enough days of each kind with readings from your
+    watch."** Without it somebody would turn the switch on, look at Week and see nothing. "Your watch"
+    promises nothing for a ring or another brand. Pass.
+  - **"Settings is now in six groups. If Health access is off or you're signed out of iCloud, a button there
+    takes you to iOS Settings."** and **"A drink you delete in the Health app now leaves Tallyist too. Days
+    you recorded as no alcohol stay on their dates when you travel."** What changed, with no praise for it.
+    Pass.
+  - **"On Trends, resting heart rate, sleep and heart rate variability no longer count readings typed into
+    Health by hand."** Somebody who types them in loses rows, so it is said and not left to be found. It
+    names the rows, because a drink typed into Health still joins the log. Pass.
+- **Support page, "What is Apple Health on Trends?":** three paragraphs where there was one. The second is
+  new: which hours, where the switch is, how many days it takes, that only readings marked as taken while
+  still count, and which days don't: "A day isn't counted if its first drink came from another app and you
+  haven't added its details, or if you added it from the Calendar and left its time at noon." Somebody who
+  fills in past days would otherwise find them missing with no reason given. "Apple Watch adds that mark,
+  and another wearable's app may not." says why somebody's own wearable may bring nothing up. In the third,
+  "An Apple Watch or another wearable records these figures", after the card's heading, and what typing a
+  reading in does. What 1.8 doesn't do follows "From version 1.9, ". Pass.
+- **The App Store description:** "If you turn it on, Trends can also show your resting heart rate, sleep,
+  heart rate variability, wrist temperature, and heart rate around your first drink from Apple Health
+  beside your log, as your own averages. They are read on your device and never stored." It is suggested
+  for the owner's live text and is in both of 1.4's. It says what is read, as guideline 2.5.1 asks, and
+  promises no finding. Pass.
+- **Reviewer notes (1.9)**, 3,099 bytes: for App Review and nobody else. "Nothing about drinking is
+  inferred from heart rate" is 1.4's sentence, narrowed to what is new. Pass.
+- **The privacy policy and the support page, on deleting drinks in Health:** "A drink you delete there leaves
+  your Tallyist log too, the next time you open the app, as long as Tallyist can still save to Health. The
+  drinks you logged in Tallyist stay in the log if you delete more than 14 days of them there at once, or if
+  you use Health's Delete All and they are on more than three days." It was "Deleting many days of drinks
+  there at once, as Health's Delete All does, leaves the drinks you logged in Tallyist alone.", which is
+  untrue of a log of three days or fewer and of ten days deleted from a longer one, and nothing here can
+  undo it. A reader about to press Delete All now has the numbers. The support page says it in the same
+  words. Pass.
+
+Before the merge, each sentence was read against the code by a second reader who hadn't written any of it.
+The deletion sentence and the Settings button's were wrong, and the rest above said too much or too little.

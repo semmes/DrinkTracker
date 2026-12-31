@@ -74,7 +74,7 @@ struct WeeklyAverageComparison: View {
       // The same source line the year view reads, from the same constant, so
       // the two surfaces cannot drift.
       SourceDisclosure(
-        sources: PopulationReferenceCopy.surveySource,
+        sources: Text(PopulationReferenceCopy.surveySource),
         openNoteInset: isFollowed ? SegmentDivider.gapAbove : 0
       ) {
         Text(PopulationReferenceCopy.explainer(
@@ -170,7 +170,7 @@ struct DrinkingDaysComparison: View {
       }
 
       SourceDisclosure(
-        sources: PopulationReferenceCopy.daysSource,
+        sources: Text(PopulationReferenceCopy.daysSource),
         openNoteInset: isFollowed ? SegmentDivider.gapAbove : 0
       ) {
         Text(PopulationReferenceCopy.drinkingDaysNote)

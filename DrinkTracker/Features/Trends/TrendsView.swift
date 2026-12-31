@@ -74,6 +74,11 @@ struct TrendsView: View {
   /// flag set there would have kept it from ever being asked — a review
   /// catch.
   @State private var askedPairingMetrics: Set<PairedMetric> = []
+  /// The same, for heart rate around a first drink (ADR-0073).
+  @State private var hasAskedForHeartRate = false
+  /// The asking under way, apart from the read that began it, because a range
+  /// change ends that read and not the sheet it asked for (`askForReads`).
+  @State private var asking: Task<Void, Never>?
 
   /// The raw x value the selection gesture hands back — a Date, never an index
   /// and never a `PeriodDetail` snapshot. A Date survives inserts, re-sorts,
@@ -206,26 +211,24 @@ struct TrendsView: View {
         // this range: how a metric that arrived switched on (Phase 4's
         // sleep, Phase 5's heart rate variability, for anyone who accepted
         // the offer) is asked for (the design's decision 1, ADR-0051,
-        // ADR-0052; the floors, ADR-0048's 2026-09-22 amendment).
+        // ADR-0052; the floors, ADR-0048's 2026-09-22 amendment). Heart rate
+        // around a first drink is asked for the same way (ADR-0073).
         .task(id: pairingRead(for: snapshot)) {
           if let read = pairingRead(for: snapshot) {
-            let askable = read.metrics.filter {
-              read.request.buckets.clearsGate(minimumNights: $0.minimumNights(at: read.request.range))
-            }
-            let unasked = askable.subtracting(askedPairingMetrics)
-            if !unasked.isEmpty {
-              askedPairingMetrics.formUnion(unasked)
-              if await health.pairingReadsNeedAsking(for: unasked) {
-                await health.requestPairingAuthorization(for: unasked)
-              }
-            }
+            await askForReads(of: read)
+            // Another read may have taken over while a sheet was up.
+            guard !Task.isCancelled else { return }
             await pairing.load(read, health: health)
           } else {
             pairing.clear()
           }
         }
         .onDisappear {
+          // A sheet that hasn't come up yet would come up over another tab.
+          // The next visit still waits for one that already has.
+          asking?.cancel()
           askedPairingMetrics = []
+          hasAskedForHeartRate = false
           // The tile picked lasts the visit too (ADR-0069).
           chosenSeries = .drinks
           drawnSeries = .drinks
@@ -443,31 +446,66 @@ struct TrendsView: View {
   /// or the offer still unanswered. The section itself decides *what* is
   /// drawn; this decides whether there is anything to derive.
   private func pairingRequest(drinks: [LoggedDrink], markedDays: Set<Date>) -> HealthPairingRequest? {
-    guard settings.isAnyHealthPairingOn || !settings.hasAnsweredHealthPairingOffer else {
-      return nil
-    }
+    let aroundFirstDrink = settings.showsHeartRateAroundFirstDrink
+    guard
+      settings.isAnyHealthPairingOn || aroundFirstDrink || !settings.hasAnsweredHealthPairingOffer
+    else { return nil }
     return pairing.request(
-      range: range, endingOn: today, drinks: drinks, alcoholFreeDays: markedDays, calendar: calendar
-    )
+      range: range, endingOn: today, drinks: drinks, alcoholFreeDays: markedDays,
+      aroundFirstDrink: aroundFirstDrink, calendar: calendar)
   }
 
   /// The read the task should make — the request and the metrics whose
   /// switches are on and that can have a row at this range (heart rate
-  /// variability at Quarter and Year only, ADR-0052) — or nil when none is.
-  /// The model skips a metric whose floor the log alone cannot clear, so a
-  /// switch left on over a short log reads nothing.
+  /// variability at Quarter and Year only, ADR-0052), with heart rate around
+  /// a first drink where the request holds its days — or nil when there is
+  /// neither. The model skips a row whose floor the log alone cannot clear,
+  /// so a switch left on over a short log reads nothing.
   private func pairingRead(for snapshot: Snapshot) -> HealthPairingRead? {
     guard let request = snapshot.pairing else { return nil }
     let metrics = settings.pairingMetricsOn.filter { $0.isShown(at: request.range) }
-    guard !metrics.isEmpty else { return nil }
+    guard !metrics.isEmpty || request.firstDrinkDays != nil else { return nil }
     return HealthPairingRead(request: request, metrics: metrics)
   }
 
+  /// Health's own sheet, for each kind of reading this visit could draw and
+  /// has never been asked for: once a visit each, and only where the log by
+  /// itself holds enough for a row.
+  ///
+  /// First it waits for the asking under way, whichever range's read began it.
+  /// A read made before the answer finds nothing, and nothing would read again
+  /// once the reader said yes. Waiting also keeps two requests from standing at
+  /// once, of which Apple says nothing.
+  private func askForReads(of read: HealthPairingRead) async {
+    await asking?.value
+    guard !Task.isCancelled else { return }
+
+    let askable = read.metrics.filter {
+      read.request.buckets.clearsGate(minimumNights: $0.minimumNights(at: read.request.range))
+    }
+    let unasked = askable.subtracting(askedPairingMetrics)
+    let asksForHeartRate = read.request.firstDrinkMinimum != nil && !hasAskedForHeartRate
+    guard !unasked.isEmpty || asksForHeartRate else { return }
+
+    askedPairingMetrics.formUnion(unasked)
+    if asksForHeartRate { hasAskedForHeartRate = true }
+    let ask = Task {
+      if !unasked.isEmpty, await health.pairingReadsNeedAsking(for: unasked), !Task.isCancelled {
+        await health.requestPairingAuthorization(for: unasked)
+      }
+      if asksForHeartRate, await health.heartRateNeedsAsking(), !Task.isCancelled {
+        await health.requestHeartRateAuthorization()
+      }
+    }
+    asking = ask
+    await ask.value
+  }
+
   /// "Show these on Trends": the offer is answered, the system's sheet asks
-  /// for the reads, and then every shipped switch turns on — in that order,
+  /// for the reads, and then the four overnight switches turn on — in that order,
   /// so the read the switches trigger happens after the sheet has been
   /// answered rather than before it (the owner's decision: accepting turns
-  /// on every shipped switch, and the ones not wanted come off in Settings).
+  /// on everything the offer lists, and the ones not wanted come off in Settings).
   /// Both answers are final; nothing asks again.
   private func acceptHealthPairingOffer() {
     withAnimation(.smooth(duration: 0.25)) {

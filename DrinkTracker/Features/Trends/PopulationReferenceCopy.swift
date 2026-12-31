@@ -322,7 +322,7 @@ extension TrendWindow {
 /// `onTapGesture` on the card, because gestures on glass-backed containers
 /// get swallowed (the session-pace toggle taught the lesson).
 struct SourceDisclosure<Note: View>: View {
-  let sources: LocalizedStringKey
+  let sources: Text
   /// What VoiceOver says the line opens. The comparisons' own by default;
   /// the health pairing passes its own, because its card is not a
   /// comparison and must not be spoken as one (ADR-0050).
@@ -341,7 +341,7 @@ struct SourceDisclosure<Note: View>: View {
       withAnimation(.smooth(duration: 0.25)) { isExpanded.toggle() }
     } label: {
       HStack(spacing: GlassTokens.Spacing.tight) {
-        Text(sources)
+        sources
           .font(.caption)
           .foregroundStyle(.secondaryInk)
           .multilineTextAlignment(.leading)
@@ -355,7 +355,7 @@ struct SourceDisclosure<Note: View>: View {
       .frame(minHeight: GlassTokens.Layout.minimumTouchTarget)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(Text(sources))
+    .accessibilityLabel(sources)
     .accessibilityHint(Text(hint))
 
     if isExpanded {

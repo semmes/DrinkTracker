@@ -34,7 +34,7 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 | 6 | A drink that two devices both took in from Health counts once. Whichever device notices first removes the copy, and both keep the same one | ADR-0014's 2026-12-22 amendment |
 | 10 | Two devices that both save a drink to Health leave one sample there, once both run 1.9. Edits that follow each other closely no longer lose the drink from Health | ADR-0004's second 2026-12-22 amendment |
 | 11 | With Tallyist not allowed to read Health, editing, removing or undoing a drink that came from another app no longer adds a second one to Health | ADR-0016's 2026-12-22 amendment |
-| 11, as the owner asked for it | A drink deleted in the Health app leaves Tallyist the next time it opens. Deleting drinks from more than 14 days there at once, or from more than three with none of Tallyist's left, leaves the log as it is. The policy, the support page and Settings say so | ADR-0071; copy review, 2026-12-22 |
+| 11, as the owner asked for it | A drink deleted in the Health app leaves Tallyist the next time it opens. Deleting drinks from more than 14 days there at once, or from more than three with none of Tallyist's left, leaves the log as it is. The policy and the support page say so, and Settings that deleting one there removes it | ADR-0071; copy review, 2026-12-22 |
 | 19 | Taking in years of another app's drinks no longer freezes Today | ADR-0014's 2026-12-22 amendment |
 | 12 | A day recorded as no alcohol stays recorded, on its own date, after a flight or a move to another time zone. Before, every one of them was blank until its reader flew home | ADR-0070 |
 | 7 | At midnight the widgets and the watch's complication start the new day at once, instead of showing yesterday's count until the system redraws them | ADR-0047's 2026-12-22 amendment |
@@ -49,8 +49,8 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 Items 6 and 10 are for two devices on one iCloud account, and have not been tried on two. Nor has
 11's round trip.
 
-**When 1.9 is live:** the support page's "From version 1.9, " comes out, and the word after it takes
-its capital.
+**When 1.9 is live:** "From version 1.9, " comes out of the support page, once under "How do I delete my
+data?" and twice under "What is Apple Health on Trends?", and the word after each takes its capital.
 
 Found on the way, and fixed with them:
 
@@ -76,11 +76,7 @@ Found on the way, and fixed with them:
   (ADR-0047's 2026-12-22 amendment).
 - The icons on the introduction's privacy step ran into its words at large text sizes.
 
-Five change nothing a reader sees:
-
-- **The arithmetic for heart rate around a first drink, and the read behind it** (ADR-0073). Nothing
-  calls either, and a test keeps it so, so 1.9 reads no new Health data and says nothing about it.
-  The card comes after 1.9, in a release of its own.
+Four change nothing a reader sees:
 
 - **The contract at 3.6.0**, from 3.2.1. The core suite runs its new cases: spending's average
   (3.5.0), the stamp a drink logged onto a past day takes, and both export files (3.3.0). The
@@ -115,5 +111,55 @@ The owner's design, chosen and edited on a canvas on 2026-12-29 and built on 202
 elsewhere in the app that points at it (ADR-0012). A button is drawn only under something that is
 wrong and that a press can help.
 
-No schema change, no CloudKit step, and no new permission, entitlement or data type. The privacy
-policy loses the name of a heading that is gone, and takes a new date.
+The new page changes no schema and needs no CloudKit step, permission, entitlement or data type of its
+own. The privacy policy loses the name of a heading that is gone, and takes a new date.
+
+## Heart rate around a first drink
+
+Two rows more on Trends' card of Health figures (ADR-0073; the plan is
+`docs/tallyist-daytime-watch-plan.md`). They were to have a release of their own after 1.9. The owner
+tried the card on their phone and put it in this one on 2026-12-31: *"Merge the card, I tried it out and
+it looks great. Let's put this in as part of 1.9 and include it with the Settings update."*
+
+| What changes for a reader | Record |
+|---|---|
+| With a new switch on, Trends shows their average heart rate while still in the two hours before a day's first drink and in the three after it, each beside the same hours on days recorded as no alcohol. The hours are whole clock hours, from the hour mark nearest that drink. It shows at Month with 7 days in each column, at Quarter and Year with 14, and never at Week | ADR-0073 |
+| The switch is "Heart rate around your first drink", the last of the "Apple Watch features" in Settings. It is off for everybody, those with the other four on included, and asks for heart rate alone | ADR-0051's note of 2026-12-31 |
+| The card, and the offer that asks once, are headed "From Apple Watch or wearable device". It was "From Apple Health" | ADR-0050's amendment of 2026-12-31 |
+| Readings typed into Health by hand no longer count in resting heart rate, sleep or heart rate variability. A night with any sleep typed in is left out whole, so somebody who types in every night loses the Sleep row | ADR-0049's amendment of 2026-12-31 |
+| Where iOS 27 shares every kind on the card only from a day inside the range on, the line under it says "since" that day in place of the range | ADR-0073, "The card" |
+| The card appears as soon as Apple's sheet is answered, whichever range was pressed meanwhile. Leaving Trends first no longer brings the sheet up over another tab | ADR-0051's note of 2026-12-31 |
+
+**What it must not become.** No figure for how far apart two numbers are, and none for before against
+after. No chart of an evening, no reading as it happens, no notification, and nothing on the watch.
+Nothing read for it is stored, synced, exported, shared or sent.
+
+It changes no schema and needs no CloudKit step or entitlement. It does need a new permission, to read
+heart rate, which the privacy policy and the text on Apple's sheet both name.
+
+## App Review consistency
+
+The 1.8 spec's claims hold, with 1.9's added. Drafted 2026-12-31 with the release text, for the owner's
+review; each claim, where it is said, and where it is true:
+
+| Claim | Said in | True because |
+|---|---|---|
+| Heart rate around a first drink is off by default, for everybody, and one switch turns it on | Reviewer notes; What's New; the policy; the support page | `AppSettings.showsHeartRateAroundFirstDrink` is false until the switch sets it and takes nothing from the other four, pinned by `AppSettingsTests`. The offer on Trends doesn't name it or turn it on (`HeartRateSourceTests`) |
+| That switch asks for heart rate and nothing else | Reviewer notes | `HealthKitService.requestHeartRateAuthorization` names one type, and no other request names it (`HeartRateSourceTests`). Seen on a simulator: Apple's sheet listed Heart Rate alone |
+| It is an average, in the two hours before a day's first drink and in the three after, each beside the same clock hours on days recorded as no alcohol | Reviewer notes; What's New; the support page. The policy says "the hours around each day's first drink" | `HealthPairing.firstDrinkFigures` and the plan's ten rules, each pinned by `HeartRateAroundFirstDrinkTests` |
+| Only readings taken while still count | Reviewer notes; the support page; the card's note | The figures come from the readings Health marks so (rule 3, pinned; `HealthKitService.hourlyHeartRate`). Apple Watch adds the mark. The support page says that another wearable's app may not |
+| It shows at Month, Quarter and Year with 7, 14 and 14 days in each column, and never at Week | Reviewer notes; the support page. What's New and the switch's caption name the three ranges | `FirstDrinkDays.minimumDays(at:)`, pinned |
+| No difference is computed, before is never set against after, and no figure is coloured, signed or ranked | Reviewer notes | `FirstDrinkFigures` stores the two rows and nothing else, pinned by a test. `FirstDrinkRows` draws them in the overnight rows' own style, both columns alike (ADR-0050, ADR-0073) |
+| Today and last night are never included | Reviewer notes | `HealthPairing.readWindow` ends before the day holding now, and a day counts once the day after it has ended (`nights(completeBy:)`): rule 10, pinned |
+| It is read on the device for one render, and never saved, synced, exported, written to Health or sent | Reviewer notes; the policy; the support page; the note under the switches | The figures live in `HealthPairingModel`, which the view owns. The only thing a read leaves behind is a line for Diagnostics: a name, a number of days, a duration, the process, and a date and a time (`Diagnostics.recordHealthPairingRead`) |
+| Tallyist reads five kinds of Health data beside alcohol, and no other | The policy, which lists them; Apple's permission text, which names them | Every HealthKit type in the app is in `HealthKitService.swift`: alcohol, the four overnight types, and heart rate. No watch target or widget imports HealthKit |
+| No reading typed into Health by hand is in an average on that card | What's New; reviewer notes; the support page | `HealthKitService.notTypedIn` is in the one query the averages share, and `SleepSample.isTypedIn` leaves the night out. Only a watch can write wrist temperature (ADR-0049's amendment, with what was checked) |
+| A drink deleted in the Health app leaves Tallyist | What's New; reviewer notes; the policy; the support page; Settings | `DrinkStore.followDeletions` and `HealthDeletions`, pinned by `HealthDeletionsTests`. ADR-0071 has the exceptions, and the policy and the support page give the two that matter to a reader: Tallyist can no longer save to Health, or Health was cleared |
+| Settings has a button for each thing it reports wrong with Health, iCloud or storage that a press can help. It opens iOS Settings, except that it shows Apple's sheet when Health was never set up and tries again when the storage didn't open | Reviewer notes, but for the storage; What's New, for the two likeliest | ADR-0072's table, pinned by `SettingsPageTests` |
+| Days recorded as no alcohol stay on their dates in another time zone | What's New | ADR-0070, pinned by `MarkerDayTests`. Not so for a record made in the Line Islands, Midway, Niue or Pago Pago and read elsewhere, which What's New leaves out as too rare |
+| No other new permission, and no new entitlement, background mode, third-party code, account or server | Reviewer notes | Between 1.8's archive commit (878d32c) and this, no entitlements file, privacy manifest, Info.plist, package file or StoreKit file differs. The project file differs in the version number and the permission text alone |
+
+**App Privacy stays Data Not Collected.** Heart rate is read on the device, drawn, and let go. The
+developer receives nothing, so nothing about it is "collected" in Apple's sense, any more than the four
+overnight figures are (`docs/tallyist-1.4-spec.md`, "App Privacy", has the reasoning and Apple's
+definition).

@@ -267,7 +267,8 @@ extension OpenURLAction {
 // MARK: - Apple Watch features
 
 /// The Apple Health pairing's switches (ADR-0050): one per metric the shipped
-/// build shows, in the order the card on Trends takes. Off by default. Only the
+/// build shows, in the order the card on Trends takes, then heart rate around
+/// a first drink (ADR-0073), last there too. Off by default. Only the
 /// metrics that are built get a switch; nothing is drawn disabled for the ones
 /// that are not. The note is the one place the app mentions wearing the watch
 /// to bed (design README); nothing else may.
@@ -301,7 +302,8 @@ private struct SettingsWatchFeaturesCard: View {
         caption: "One figure a night, from your watch",
         isOn: $settings.showsWristTemperaturePairing
       )
-      SettingsNote("Each switch puts one figure from Apple Health beside your log on Trends. Read on this device, never stored, never sent. Sleep and wrist temperature come from nights you wear your watch to bed.")
+      FirstDrinkSwitch(isOn: $settings.showsHeartRateAroundFirstDrink)
+      SettingsNote("Each switch puts figures from Apple Health beside your log on Trends. Read on this device, never stored, never sent. Sleep and wrist temperature come from nights you wear your watch to bed.")
         .settingsRow()
     }
   }
@@ -336,6 +338,29 @@ private struct WatchFigureSwitch: View {
   private func turnedOn() {
     settings.hasAnsweredHealthPairingOffer = true
     Task { await health.requestPairingAuthorization(for: [metric]) }
+  }
+}
+
+/// Heart rate around a day's first drink, on Trends (ADR-0073). Its own view
+/// because it is no `PairedMetric`: it asks for heart rate through the day,
+/// which none of the four above does. Otherwise as `WatchFigureSwitch`.
+private struct FirstDrinkSwitch: View {
+  @Binding var isOn: Bool
+
+  @Environment(AppSettings.self) private var settings
+  @Environment(HealthKitService.self) private var health
+
+  var body: some View {
+    SettingsSwitch(
+      title: "Heart rate around your first drink",
+      caption: "Shown at Month, Quarter and Year",
+      isOn: $isOn
+    )
+    .onChange(of: isOn) { _, isOn in
+      guard isOn else { return }
+      settings.hasAnsweredHealthPairingOffer = true
+      Task { await health.requestHeartRateAuthorization() }
+    }
   }
 }
 

@@ -632,7 +632,9 @@ phone the same day and merged at their word (#241; the bullet "Settings in cards
 approved the card, with the new rows in one card with the overnight ones (the bullet "Heart rate
 around a drink, Phase 0…"). They then said to build it, and its arithmetic and its read landed with
 nothing on screen (the bullets "Heart rate around a drink, Phase 1…" and "…Phase 2…", ADR-0073). The
-card waits for 1.9 to go out.**
+card was built the same day (the bullet "…Phase 3…"), and once the owner had tried it on their phone
+they put it in 1.9 beside the new Settings page. 1.9's What's New, reviewer notes and claims table are
+drafted for them to submit (the bullet "Heart rate around a drink, Phase 4…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7810,6 +7812,7 @@ Open items for v1.2:
       itself, so it can't always say "last 13 weeks" for all of them.
     - The heading covers a ring or another brand's watch. It doesn't cover a number typed into
       Health, which the rows that ship today don't leave out. Recommended out, and not answered yet.
+      *(Built that way in Phase 3, for the owner to overrule.)*
     - The wrist temperature sentence moves up under its own row.
   - **Still the owner's:** the control on their watch, and the sentence about nights. They said
     *"Build it"* the same day (the next bullet).
@@ -7818,11 +7821,12 @@ Open items for v1.2:
     throwaway simulator) and `card-design/` (the boards, and the test card they were matched to).
 - **Heart rate around a drink, Phase 1: the arithmetic (2026-12-31; ADR-0073).** The owner said
   *"Build it"*, to a message that gave two defaults: off until somebody turns it on, by a switch of
-  its own, and a release of its own after 1.9. `HeartRateAroundFirstDrink.swift` in the core package
-  holds the plan's ten rules and the two averages. Nothing calls it yet.
+  its own, and a release of its own after 1.9 (it ships in 1.9 after all: the Phase 4 bullet).
+  `HeartRateAroundFirstDrink.swift` in the core package
+  holds the plan's ten rules and the two averages. Nothing calls it yet. *(The card does: Phase 3.)*
   - **Rules for what builds on it:**
-    - **Nothing about the card may join `main` while 1.9 is open.** The privacy policy says the app
-      reads no other Health data, so the card and the policy change together.
+    - The privacy policy says the app reads no other Health data, so the card and the policy change
+      together.
     - `FirstDrinkFigures` has two rows of two averages and two counts. Never add a figure for how
       the hours before and after compare: heart rate falls through an evening with no drink in it.
     - `HourlyHeartRate` wants one average per clock hour, twice: from the readings marked as still,
@@ -7845,7 +7849,7 @@ Open items for v1.2:
     package's tests to compare them (`FIGURES=… swift test --filter CrossCheck`).
 - **Heart rate around a drink, Phase 2: the read (2026-12-31; ADR-0049's amendment).**
   `HealthKitService.hourlyHeartRate` gives the average of each clock hour, from the readings marked as
-  still and from all of them. Nothing calls it.
+  still and from all of them. Nothing calls it. *(The card does: Phase 3.)*
   - **Rules for what builds on it:**
     - **The first screen that calls it brings the policy.** `HeartRateSourceTests` fails until
       `docs/privacy-policy.md`, `PrivacyPolicyView.swift` and both `NSHealthShareUsageDescription`
@@ -7856,6 +7860,7 @@ Open items for v1.2:
       which throws. The first two take a failure for no readings. This one must not mix a failed
       average with a good one, so either failing gives no hours.
       Readings typed into Health are left out of this one only. The owner decides about the two that ship.
+      *(Out of those too since Phase 3, and out of sleep.)*
   - **Verified** on throwaway simulators, iOS 26.5 and 27.2, with a scratch copy of the app reading a
     year of made-up readings: every hour and every figure matches answers worked out separately, with
     everything shared, with 30 days shared and with access refused. 251 integration tests on both, and
@@ -7867,3 +7872,61 @@ Open items for v1.2:
   - **Tooling,** untracked in `Claude outputs/daytime-watch/simulator-harness/`: a freshly erased
     simulator takes up to two minutes to bring Health's sheet up, and three at once overload the Mac.
     This Mac has Xcode 27.3 now.
+
+- **Heart rate around a drink, Phase 3: the card (2026-12-31; ADR-0073's "The card", ADR-0049, 0050 and
+  0051 amended).** Two rows join the card of overnight figures on Trends, at Month, Quarter and Year:
+  "Two hours before" and "Three hours after" a day's first drink, each beside the same hours on
+  no-alcohol days. The switch is the last in Settings' "Apple Watch features" and starts off for
+  everybody. `FirstDrinkRows.swift` draws them, and the card's one model reads them. The privacy policy
+  and Apple's permission text came with it.
+  - **Rules for what builds on it:**
+    - The rows aren't cases of `PairedMetric`, so the offer doesn't name them and taking it up doesn't
+      turn them on. `isAnyHealthPairingOn` means the other four.
+    - **Nothing typed into Health is in a figure on this card**, since the heading says that a watch or
+      wearable recorded it. The averages leave it out in the one query they share (`notTypedIn`). A
+      night with any typed-in sleep is left out whole (`SleepSample.isTypedIn`), because a sum without
+      that part would be short. That changed three of the four rows too; only a watch can write wrist
+      temperature.
+    - **Ask Health for a new kind of reading in `askForReads`.** Every range's read waits there for the
+      sheet to be answered, and leaving Trends drops one that hasn't come up. A read made before the
+      answer finds nothing, and nothing reads again after it.
+    - `SharedSpan` says how far back the card goes. "Since Dec 1" is only for when nothing on it goes
+      back further.
+  - **Verified** on simulators with a year of made-up readings, on iOS 26.5 and 27.2. The card is the
+    approved drawing pixel for pixel, on a 402pt and a 375pt phone. Against `main` over the same figures
+    only the heading, the bottom line and the note differ. With every switch off nothing does, but for
+    the heading over an offer nobody has answered. The figures match answers worked out separately.
+    Sharing 30 days, sharing some kinds for longer than others and refusing each show what they should,
+    and the switch asks for heart rate alone. Pressing through the ranges with the reads slowed down, no
+    figure stands under another range's name. A range pressed, or Trends left, just before Apple's sheet
+    comes up was run beside the code before it, which lost the rows and put the sheet over Today. On an
+    iPad the card reads whole, upright and on its side.
+  - **The owner tried it on their phone the same day:** *"I tried it out and it looks great."* The report
+    names no single item.
+  - **Not verified:** how long a year of readings takes on a phone, and VoiceOver itself (its sentences
+    were read off the app's own elements).
+  - **Learned:** iOS 27's `earliestAuthorizedSampleDate(for:)` names a kind only where it is shared from
+    a day on: one shared whole isn't in the answer, and neither is a refused one.
+- **Heart rate around a drink, Phase 4: it ships in 1.9 (2026-12-31; ADR-0073,
+  `docs/tallyist-1.9-spec.md`).** The owner: *"Merge the card, I tried it out and it looks great. Let's put
+  this in as part of 1.9 and include it with the Settings update."* So the card merged with 1.9's release
+  text, which covers the whole train.
+  - **What is drafted,** in `docs/app-store-listing.md`: What's New (1.9), the reviewer notes (1.9), a
+    sentence for the App Store description, and "For 1.9 specifically", the list to go through before
+    submitting. The claims table is at the end of the 1.9 spec. The support page has the new rows and
+    says that typed-in readings no longer count.
+  - **Published ahead of 1.9:** the policy and the support page went out on tallyist.co with the merge, so
+    until 1.9 ships the policy names a kind of Health data that 1.8 doesn't read (ADR-0024).
+  - **For the words about these rows:** only readings marked as taken while still count, and Apple Watch
+    adds the mark. Nothing here shows that another wearable's app does, so no text promises it.
+  - **A second reader checked every sentence against the code before the merge, and a dozen were wrong or
+    too broad.** The worst had been on the site since 2026-12-22: the policy and the support page said that
+    deleting "many days" of drinks in Health, as its Delete All does, leaves the log alone. A log of three
+    days or fewer goes with it, and nothing brings it back. Both now give the numbers
+    (`HealthDeletions.isClearing`: more than 14 days, or more than 3 with nothing of Tallyist's left) and
+    say that Tallyist has to be able to save to Health. Before any text about 1.9 goes to App Review or
+    the site, put it through the same check: the copy review reads for tone, not for truth.
+  - **The owner's, to submit it:** a pull in the main checkout, an archive from there (not from the copy
+    they tried the card in), the text to paste, and a picture for App Review, since a review device has no
+    watch readings and typing them into Health no longer brings the card up.
+  - **When 1.9 is live:** "From version 1.9, " comes out of the support page in three places.

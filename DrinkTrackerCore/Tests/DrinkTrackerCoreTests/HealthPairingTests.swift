@@ -319,6 +319,66 @@ struct HealthPairingTests {
     #expect(asleep.first?.value == hours(8))
   }
 
+  /// The watch came off at 2 AM and the rest was added in Health the next day.
+  /// Three hours would be the watch's part of that night, not its sleep.
+  @Test("A night with any sleep typed in by hand has no value, and the nights beside it keep theirs")
+  func sleepTypedInByHand() {
+    let cal = utc
+    let list = nights(at(2026, 9, 14, in: cal), at(2026, 9, 17, in: cal), calendar: cal)
+    func worn(_ day: Int, _ hour: Int, to end: Int) -> SleepSample {
+      SleepSample(start: at(2026, 9, day, hour, in: cal), end: at(2026, 9, day + 1, end, in: cal), stage: .core)
+    }
+    let measured = [worn(14, 23, to: 7), worn(15, 23, to: 2), worn(16, 23, to: 6), worn(17, 22, to: 6)]
+    let everyNight = HealthPairing.timeAsleep(from: measured, for: list, calendar: cal)
+    #expect(everyNight.map(\.value) == [hours(8), hours(3), hours(7), hours(8)])
+
+    let typedIn = [
+      // Straight on from the watch's last hour, so the two are one stretch.
+      SleepSample(
+        start: at(2026, 9, 16, 2, in: cal), end: at(2026, 9, 16, 7, in: cal),
+        stage: .asleepUnspecified, isTypedIn: true),
+      // An afternoon's sleep apart from the night's, filed with that night.
+      SleepSample(
+        start: at(2026, 9, 17, 14, in: cal), end: at(2026, 9, 17, 15, in: cal),
+        stage: .asleepUnspecified, isTypedIn: true),
+      // In bed is not sleep, whoever recorded it.
+      SleepSample(
+        start: at(2026, 9, 17, 21, in: cal), end: at(2026, 9, 18, 7, in: cal),
+        stage: .inBed, isTypedIn: true),
+    ]
+    let expected = [
+      NightValue(night: at(2026, 9, 14, in: cal), value: hours(8)),
+      NightValue(night: at(2026, 9, 17, in: cal), value: hours(8)),
+    ]
+    let samples = measured + typedIn
+    #expect(HealthPairing.timeAsleep(from: samples, for: list, calendar: cal) == expected)
+    #expect(HealthPairing.timeAsleep(from: samples.reversed(), for: list, calendar: cal) == expected)
+  }
+
+  /// Nothing says which of the two is the better one, so neither is taken.
+  @Test("Sleep typed before, within, over or after what the watch measured leaves that night out as well")
+  func sleepTypedBesideTheWatch() {
+    let cal = utc
+    let list = nights(at(2026, 9, 14, in: cal), at(2026, 9, 14, in: cal), calendar: cal)
+    let bedtime = at(2026, 9, 14, 23, in: cal)
+    func asleep(from first: Double, to last: Double, isTypedIn: Bool = false) -> SleepSample {
+      SleepSample(
+        start: bedtime.addingTimeInterval(hours(first)), end: bedtime.addingTimeInterval(hours(last)),
+        stage: .core, isTypedIn: isTypedIn)
+    }
+    let measured = [asleep(from: 0, to: 4), asleep(from: 4, to: 8)]
+    #expect(HealthPairing.timeAsleep(from: measured, for: list, calendar: cal).map(\.value) == [hours(8)])
+
+    let typedIn = [
+      asleep(from: -1, to: 0, isTypedIn: true), asleep(from: 1, to: 2, isTypedIn: true),
+      asleep(from: -1, to: 9, isTypedIn: true), asleep(from: 8, to: 9, isTypedIn: true),
+    ]
+    for sample in typedIn {
+      #expect(HealthPairing.timeAsleep(from: measured + [sample], for: list, calendar: cal).isEmpty)
+      #expect(HealthPairing.timeAsleep(from: [sample], for: list, calendar: cal).isEmpty)
+    }
+  }
+
   @Test("A stretch crossing 18:00 goes whole to the night holding its middle; an awakening across 18:00 splits a session in two")
   func stretchesAcrossTheBoundary() {
     // Core sleep to 17:59 and REM from 17:59 touch, so they merge into one

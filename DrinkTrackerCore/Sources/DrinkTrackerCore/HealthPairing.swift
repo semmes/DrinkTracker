@@ -63,11 +63,15 @@ public struct SleepSample: Hashable, Sendable {
   public let start: Date
   public let end: Date
   public let stage: SleepStage
+  /// Whether somebody entered it into Health by hand, with nothing worn to
+  /// measure it.
+  public let isTypedIn: Bool
 
-  public init(start: Date, end: Date, stage: SleepStage) {
+  public init(start: Date, end: Date, stage: SleepStage, isTypedIn: Bool = false) {
     self.start = start
     self.end = end
     self.stage = stage
+    self.isTypedIn = isTypedIn
   }
 }
 
@@ -286,6 +290,12 @@ public enum HealthPairing {
   /// under the night whose sleep day holds its middle, and a night's stretches
   /// summed, an afternoon nap alongside the night before it. A night with no
   /// asleep stretch is absent, never zero.
+  ///
+  /// A night with any sleep typed in by hand is absent too, all of it. The
+  /// figure is what a watch or wearable measured, and what it measured of such
+  /// a night may be only the hours before it came off: three hours is not that
+  /// night's sleep, and neither is the rest somebody typed in (ADR-0049's
+  /// 2026-12-31 amendment).
   public static func timeAsleep(
     from samples: [SleepSample],
     for nights: [DrinkingNight],
@@ -293,13 +303,16 @@ public enum HealthPairing {
   ) -> [NightValue] {
     let byEvening = Dictionary(nights.map { ($0.evening, $0) }, uniquingKeysWith: { first, _ in first })
     var seconds: [Date: TimeInterval] = [:]
+    var typedIn: Set<Date> = []
     for stretch in asleepStretches(in: samples) {
-      let middle = stretch.start.addingTimeInterval(stretch.duration / 2)
+      let middle = stretch.span.start.addingTimeInterval(stretch.span.duration / 2)
       guard let night = night(filing: middle, by: .sleepDay, among: byEvening, calendar: calendar)
       else { continue }
-      seconds[night.evening, default: 0] += stretch.duration
+      seconds[night.evening, default: 0] += stretch.span.duration
+      if stretch.holdsTypedIn { typedIn.insert(night.evening) }
     }
     return seconds
+      .filter { !typedIn.contains($0.key) }
       .map { NightValue(night: $0.key, value: $0.value) }
       .sorted { $0.night < $1.night }
   }
@@ -383,18 +396,22 @@ public enum HealthPairing {
   /// The asleep samples merged into maximal stretches: sorted by start, and
   /// each folded into the previous when it begins before or exactly where
   /// that one ends. Order of input does not matter; zero-length and inverted
-  /// samples are dropped.
-  static func asleepStretches(in samples: [SleepSample]) -> [DateInterval] {
+  /// samples are dropped. A stretch holds typed-in sleep if any of its samples
+  /// was typed in.
+  static func asleepStretches(
+    in samples: [SleepSample]
+  ) -> [(span: DateInterval, holdsTypedIn: Bool)] {
     let asleep = samples
       .filter { $0.stage.isAsleep && $0.end > $0.start }
       .sorted { $0.start < $1.start }
-    var stretches: [DateInterval] = []
+    var stretches: [(span: DateInterval, holdsTypedIn: Bool)] = []
     for sample in asleep {
-      if var last = stretches.last, sample.start <= last.end {
-        last.end = max(last.end, sample.end)
+      if var last = stretches.last, sample.start <= last.span.end {
+        last.span.end = max(last.span.end, sample.end)
+        last.holdsTypedIn = last.holdsTypedIn || sample.isTypedIn
         stretches[stretches.count - 1] = last
       } else {
-        stretches.append(DateInterval(start: sample.start, end: sample.end))
+        stretches.append((DateInterval(start: sample.start, end: sample.end), sample.isTypedIn))
       }
     }
     return stretches

@@ -368,7 +368,7 @@ request, and iOS's sheet then lists heart rate alone.
 **Nothing calls it yet, and a test keeps it that way until the policy changes.** The privacy
 policy says the app reads no other Health data. `HeartRateSourceTests` fails the moment a file
 in the app calls the read while the policy, the app's copy of it or the words on iOS's sheet
-don't name heart rate itself.
+don't name heart rate itself. *(The card calls it, and brings all three: the next amendment.)*
 
 **Checked on simulators, against a year of made-up readings whose answers were worked out
 separately,** on iOS 26.5 and 27.2:
@@ -385,4 +385,38 @@ separately,** on iOS 26.5 and 27.2:
 - A year takes about 0.2 seconds there. A phone's cost is the owner's to read.
 
 Decision 7's `earliestAuthorizedSampleDate` is still not read here. The card needs it, because
-its bottom line says how far back the figures go.
+its bottom line says how far back the figures go. *(It is read since the next amendment.)*
+
+## Amendment, 2026-12-31 (the card: typed-in readings, and how far back)
+
+**Nothing typed into Health is in a figure on the card.** The card's heading names a watch or wearable
+(ADR-0073), and a number somebody typed came from neither. A sample with no mark stays, because a
+watch adds none.
+
+- **The averages** leave out each sample marked as typed in: resting heart rate, heart rate
+  variability, and heart rate by the hour. They share one query, and the condition is in it.
+- **Sleep is a sum**, so leaving out the typed-in part would count the night short. Somebody whose
+  watch came off at 2 AM and who typed in the rest would have had three hours. The read marks what was
+  typed in, and `timeAsleep` leaves out every night that holds any. Time in bed isn't sleep, typed in
+  or not.
+- **Wrist temperature** has nothing to leave out, since no app may write it.
+
+Resting heart rate, heart rate variability and sleep shipped counting what was typed in, so somebody who
+types those in loses those days from their rows. Somebody who types in every night, watch or no
+watch, loses the Sleep row. The Health app goes on counting them all, so its own averages can differ
+from the card's.
+
+**How far back somebody shares is read**, which decision 7 and the Phase 4 amendment had put off.
+`readLimits` asks iOS 27 about the kinds that have a row on the card. Its answer names only the kinds
+shared from a day on. A kind shared whole isn't in it, and neither is a refused one, which has no row
+anyway. On iOS 26 nobody can limit a read, and a question that fails counts as no limit.
+
+**Checked on simulators, through the app's own reads and on screen:**
+
+- Resting heart rates of 190 and variabilities of 300 typed in every third day for a year changed
+  none of the 329 days read, and gave no day a figure it didn't have.
+- Of 826 stretches of sleep, the 122 typed in came back marked. The 105 nights that hold any had no
+  hours, and the other 76 had the hours a separate working-out gives them, to the second.
+- With 30 days of resting heart rate shared, the line reads "since Dec 1" at Quarter. With all of
+  sleep shared beside it, it reads "last 13 weeks" and the note says that some rows go back less.
+- With heart rate refused, the card looks as it does without readings: it isn't there.

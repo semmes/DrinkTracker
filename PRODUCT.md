@@ -37,8 +37,8 @@ surveys are the reader's to switch on and are stated as two figures, never a ver
   (watchOS 26+) with complications, Home Screen and Lock Screen widgets, a Control
   Center / Lock Screen / Action button control, Siri App Shortcuts.
 - Apple Health: drinks written per entry; other apps' alcohol samples imported
-  read-only; resting heart rate, sleep, HRV and wrist temperature shown beside the log
-  on Trends behind switches that start off.
+  read-only; resting heart rate, sleep, HRV, wrist temperature and heart rate around a
+  day's first drink shown beside the log on Trends behind switches that start off.
 - Related surfaces in other repositories: tallyist.co (`semmes/Tallyist`) and the
   Android app. They are not governed by this file.
 - Every user-visible string passes the App Store guideline 1.4.3 tone review

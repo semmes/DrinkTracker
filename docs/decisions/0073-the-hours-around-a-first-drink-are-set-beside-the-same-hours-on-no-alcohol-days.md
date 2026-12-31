@@ -1,6 +1,6 @@
 # 0073 — The hours around a first drink are set beside the same hours on no-alcohol days
 
-**Status:** accepted; the arithmetic and the read are built, and nothing is on screen yet · **Date:** 2026-12-31 ·
+**Status:** accepted; ships in 1.9 · **Date:** 2026-12-31 ·
 **Relates to:** ADR-0048 (the 6 AM day, the two columns and the floor), ADR-0050 (the app pairs, it
 does not conclude), ADR-0051 (how the other Health rows arrive), ADR-0052 (the other row that
 doesn't show at every range), ADR-0014, ADR-0016 and ADR-0022 (drinks other apps sent)
@@ -44,8 +44,8 @@ days are cut with `HealthPairing.nights(completeBy:)`. What the plan left to the
   is simpler and is wrong: it would set somebody's seven o'clock beside a whole evening.
 - **Any reading between 4 and 5 AM means the night was slept in**, whatever recorded it and whatever
   its mark. A ring worn to bed measures the hours before midnight asleep too.
-- **Rule 6 counts the hours the other rules leave.** One that rule 5 or rule 7 has taken out isn't
-  one of the two or three a day needs, or a single hour could stand for an evening.
+- **Rule 6 counts the hours the other rules leave.** One that rule 5 or rule 7 has taken out doesn't
+  count towards the hours a day needs, or a single hour could stand for an evening.
 - **Noon is the whole minute.** The calendar stamps a past day's second and third drinks a second
   apart, so once the drink at noon is given its real time, the next stamp is the day's first. The
   cost is a real drink logged in that minute, whose day is left out.
@@ -60,14 +60,41 @@ out backwards about one time in five.
 
 **It is off until somebody turns it on, by a switch of its own.** A later row has arrived switched
 on for anyone who took up the offer (ADR-0051). This one reads heart rate through the day, which is
-more than they agreed to. **It has a release of its own, after 1.9.** Both were the defaults put to
-the owner in the message they answered with *"Build it"*.
+more than they agreed to. That was one of two defaults put to the owner in the message they answered
+with *"Build it"*. The other was a release of its own after 1.9, and it lasted until they had the card on
+their phone: *"Merge the card, I tried it out and it looks great. Let's put this in as part of 1.9 and
+include it with the Settings update."* **So it ships in 1.9**, and 1.9's release text covers both.
 
 **ADR-0050 holds as it stands.** Two figures and two counts to a row, in a type with nowhere to put
 a gap, and a test that pins it.
 
 **Health does the averaging of each hour**, and the app never sees a single reading. ADR-0049's
 amendment of the same day has the read.
+
+## The card
+
+**One card for both groups of rows**, at the owner's ruling and against the plan's recommendation of
+two: *"Before and after but can you move it into one card vs. two cards and have it all be "From
+Apple Watch" instead of "From Apple Health"."* One pair of heads, one line under the card and one
+note serve both, and the heading over it is "From Apple Watch or wearable device".
+`docs/daytime-watch-phase-0-findings.md`, item 4, has the approved drawing's words and sizes. What it
+left to the build:
+
+- **The new rows keep their label when they are the only ones on the card.** "Heart rate around your
+  first drink" stands under "Your averages" either way. In the title's place it takes two lines
+  beside the column heads, and turning an overnight switch on would move it down the card. This way
+  that puts a row in and moves nothing else. It costs 26pt.
+- **Readings typed into Health are in no row**, old or new, because the heading names a device. A
+  night with any typed-in sleep is left out whole, or it would count short (ADR-0049's amendment). A
+  reading another app wrote stays, since nothing in Health says that a device was worn.
+- **The line under the card says how far back its figures go.** iOS 27 lets somebody share one kind
+  of reading only from a day on. When that cuts every row short, the line says "since Dec 1", by
+  whichever goes back furthest. When any row covers the whole range it says "last 13 weeks", and the
+  note adds that some rows go back only as far as those readings are shared. It goes by the rows drawn,
+  so a row that is switched off takes its share of the line with it. `SharedSpan` has the rule.
+- **The switch is in Settings and nowhere else.** The offer on Trends doesn't name these rows,
+  because accepting it turns on everything it lists. The switch asks for heart rate alone, and its
+  caption says where the rows show, since Trends opens on Week and they don't show there.
 
 ## Consequences
 
@@ -77,10 +104,16 @@ amendment of the same day has the read.
 - For somebody who does wear the watch to bed, first drinks after about 8:30 PM are left out.
 - It counts everything a drinking evening brings, the company and the walk home as well as the
   drink. The words have to say what was recorded, and never why.
-- The number of no-alcohol days differs between the two rows, because each prints the fewest behind
+- The number of no-alcohol days can differ between the two rows, because each prints the fewest behind
   any hour it used. The other rows have one number each.
-- The card waits until 1.9 is out before it joins `main`. The privacy policy names every kind of
-  Health data the app reads and says there is no other, so the two have to change together.
+- The privacy policy names every kind of Health data the app reads and says there is no other, so both of
+  its copies and the words on Apple's sheet change in the card's own pull request. Merging that publishes
+  the policy, which names a fifth kind before anybody has the version that reads it (ADR-0024).
+- Apple's sheet names heart rate whatever it is asking for, drinks included, because an app has one
+  text for all the Health data it reads.
+- On Lord Howe Island the clocks change by half an hour. Health's hours fall at half past from then
+  on, and none of those is used, so the rows count only the days before the change, or don't show.
+  They never hold the wrong hour.
 
 ## How to reopen
 
