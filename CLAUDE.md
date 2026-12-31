@@ -629,8 +629,10 @@ is planned for a decision…").**
 tip jar first as a test and a button for each thing wrong with Health or iCloud. It passed on their
 phone the same day and merged at their word (#241; the bullet "Settings in cards…", ADR-0072).**
 **The same day the heart rate plan's Phase 0 ran: enough of the owner's evenings count, and they
-approved the card, with the new rows in one card with the overnight ones. Whether to build it is
-theirs (the bullet "Heart rate around a drink, Phase 0…").**
+approved the card, with the new rows in one card with the overnight ones (the bullet "Heart rate
+around a drink, Phase 0…"). They then said to build it, and its arithmetic landed with nothing on
+screen (the bullet "Heart rate around a drink, Phase 1…", ADR-0073). The card waits for 1.9 to go
+out.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7809,8 +7811,29 @@ Open items for v1.2:
     - The heading covers a ring or another brand's watch. It doesn't cover a number typed into
       Health, which the rows that ship today don't leave out. Recommended out, and not answered yet.
     - The wrist temperature sentence moves up under its own row.
-  - **Next, the owner's:** whether to build it. The plan's table says yes. Then how it is switched
-    on, which release, the control on their watch, and the sentence about nights.
+  - **Still the owner's:** the control on their watch, and the sentence about nights. They said
+    *"Build it"* the same day (the next bullet).
   - **Tooling,** all untracked in `Claude outputs/daytime-watch/`, each with a README:
     `evening-count/` (the counting app), `simulator-harness/` (a year of made-up readings on a
     throwaway simulator) and `card-design/` (the boards, and the test card they were matched to).
+- **Heart rate around a drink, Phase 1: the arithmetic (2026-12-31; ADR-0073).** The owner said
+  *"Build it"*, to a message that gave two defaults: off until somebody turns it on, by a switch of
+  its own, and a release of its own after 1.9. `HeartRateAroundFirstDrink.swift` in the core package
+  holds the plan's ten rules and the two averages. Nothing calls it yet.
+  - **Rules for what builds on it:**
+    - **Nothing about the card may join `main` while 1.9 is open.** The privacy policy says the app
+      reads no other Health data, so the card and the policy change together.
+    - `FirstDrinkFigures` has two rows of two averages and two counts. Never add a figure for how
+      the hours before and after compare: heart rate falls through an evening with no drink in it.
+    - `HourlyHeartRate` wants one average per clock hour, keyed by the hour it starts in, twice:
+      from the readings marked as still, and from all of them. The second only says whether a night
+      was slept in.
+    - Ask `FirstDrinkDays.clearsGate` before asking Health for anything.
+  - **Verified:** the domain suite under both build systems, 31 tests of its own. Thirty faults
+    planted one at a time in scratch copies are each noticed; the first run missed two, and the
+    tests that now catch them were added. A second version of the averages, in Python and from the
+    plan's words, agrees on 1,080 cases over 120 made-up years, 516 of them with rows to show.
+  - **Not verified:** real readings, which Phase 2 brings in.
+  - **Tooling,** untracked in `Claude outputs/daytime-watch/card-check/`: `figures.py` writes the
+    made-up years with their answers, and `CrossCheck.swift` is copied into a scratch copy of the
+    package's tests to compare them (`FIGURES=… swift test --filter CrossCheck`).
