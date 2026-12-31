@@ -144,7 +144,9 @@ For the Android app, give your phone model and Android version instead.{% endif 
 
 <details>
 <summary>What is Apple Health on Trends?</summary>
-<p>{% if state < 2 %}From version 1.5, {% endif %}Trends can show four figures from Apple Health beside your log: resting heart rate, sleep, heart rate variability, and wrist temperature, each as your own average on nights you logged drinks and on nights you recorded as no alcohol. They are off until you turn them on in Settings, or from a card on Trends that asks once. An Apple Watch records them, so without one Health may have none and Trends shows nothing. Tallyist reads them on your device when Trends shows them and never stores them. Turn a switch off any time, or remove access in the Health app under Sharing → Apps → Tallyist.</p>
+<p>{% if state < 2 %}From version 1.5, {% endif %}Trends can show four figures from Apple Health beside your log: resting heart rate, sleep, heart rate variability, and wrist temperature, each as your own average on nights you logged drinks and on nights you recorded as no alcohol. They are off until you turn them on in Settings, or from a card on Trends that asks once.</p>
+<p>From version 1.9, it can also show your heart rate around a day's first drink: the two hours before it and the three hours after, beside the same hours on days you recorded as no alcohol. Turn it on in Settings, under Apple Watch features. It needs 7 days of each kind with enough readings at Month, and 14 at Quarter and Year, and doesn't show at Week. It uses only readings that Health marks as taken while you were still. Apple Watch adds that mark, and another wearable's app may not. A day whose first drink came from another app isn't counted.</p>
+<p>An Apple Watch or another wearable records these figures, so without one Health may have none and Trends shows nothing. From version 1.9, readings typed into Health by hand are left out, and so is a night with any sleep typed in. Tallyist reads them on your device when Trends shows them and never stores them. Turn a switch off any time, or remove access in the Health app under Sharing → Apps → Tallyist.</p>
 </details>
 
 ## Documents

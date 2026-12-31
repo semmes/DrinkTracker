@@ -1,6 +1,6 @@
 # 0073 — The hours around a first drink are set beside the same hours on no-alcohol days
 
-**Status:** accepted; the arithmetic and the read went in during 1.9, and the card after it was out · **Date:** 2026-12-31 ·
+**Status:** accepted; ships in 1.9 · **Date:** 2026-12-31 ·
 **Relates to:** ADR-0048 (the 6 AM day, the two columns and the floor), ADR-0050 (the app pairs, it
 does not conclude), ADR-0051 (how the other Health rows arrive), ADR-0052 (the other row that
 doesn't show at every range), ADR-0014, ADR-0016 and ADR-0022 (drinks other apps sent)
@@ -60,8 +60,10 @@ out backwards about one time in five.
 
 **It is off until somebody turns it on, by a switch of its own.** A later row has arrived switched
 on for anyone who took up the offer (ADR-0051). This one reads heart rate through the day, which is
-more than they agreed to. **It has a release of its own, after 1.9.** Both were the defaults put to
-the owner in the message they answered with *"Build it"*.
+more than they agreed to. That was one of two defaults put to the owner in the message they answered
+with *"Build it"*. The other was a release of its own after 1.9, and it lasted until they had the card on
+their phone: *"Merge the card, I tried it out and it looks great. Let's put this in as part of 1.9 and
+include it with the Settings update."* **So it ships in 1.9**, and 1.9's release text covers both.
 
 **ADR-0050 holds as it stands.** Two figures and two counts to a row, in a type with nowhere to put
 a gap, and a test that pins it.
@@ -104,9 +106,9 @@ left to the build:
   drink. The words have to say what was recorded, and never why.
 - The number of no-alcohol days can differ between the two rows, because each prints the fewest behind
   any hour it used. The other rows have one number each.
-- The card joins `main` only after 1.9 is out. The privacy policy names every kind of
-  Health data the app reads and says there is no other, so both of its copies and the words on
-  Apple's sheet change in the card's own pull request.
+- The privacy policy names every kind of Health data the app reads and says there is no other, so both of
+  its copies and the words on Apple's sheet change in the card's own pull request. Merging that publishes
+  the policy, which names a fifth kind before anybody has the version that reads it (ADR-0024).
 - Apple's sheet names heart rate whatever it is asking for, drinks included, because an app has one
   text for all the Health data it reads.
 - On Lord Howe Island the clocks change by half an hour. Health's hours fall at half past from then

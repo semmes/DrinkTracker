@@ -153,7 +153,10 @@ Notes on the description, so edits keep it compliant:
 *Also the description for 1.5, since 1.4 was never released. On 2026-10-04
 the owner added the two link lines that close (A) and (B) to the text in App
 Store Connect, after App Review found no Terms of Use link (guideline
-3.1.2(c)); which text was there before is visible only in App Store Connect.*
+3.1.2(c)); which text was there before is visible only in App Store Connect.
+On 2026-12-31 both gained heart rate around a first drink, which 1.9 adds. The
+live text is neither of them, and "For 1.9 specifically" has the one sentence
+it lacks.*
 
 **Paste one of these before 1.4 is submitted.** The live description (the
 owner's own, read 2026-09-23 and described in the status block above) has no
@@ -191,7 +194,9 @@ grades.
 — If you turn it on, Trends can show your resting heart rate, sleep, heart
   rate variability, and wrist temperature from Apple Health beside your log,
   as your own averages on nights you logged drinks and on nights you recorded
-  as no alcohol. They are read on your device and never stored
+  as no alcohol, and your heart rate around your first drink, beside the same
+  hours on days you recorded as no alcohol. They are read on your device and
+  never stored
 
 Private by design: no account, no server, no ads, no analytics. Your log lives
 on your device, syncs through your own private iCloud, and the developer
@@ -222,7 +227,7 @@ links are restored.
 How much do you actually drink in a week? Most people can't say, the count slips away between Tuesday and Saturday.
 Tallyist gives you an honest picture, without the lecture. Log a drink in one tap, on your iPhone or your Apple Watch. Beer, wine, spirits, or anything else. On iPhone, pick a size, and Tallyist does the math for you. Adjust the details after if you want to, nothing blocks you from logging fast.
 
-See your day, your week, your month. Just the numbers, no streaks, no scores, no judgment either direction. If you turn it on, Trends can also show your resting heart rate, sleep, heart rate variability and wrist temperature from Apple Health beside your log, as your own averages. They are read on your device and never stored.
+See your day, your week, your month. Just the numbers, no streaks, no scores, no judgment either direction. If you turn it on, Trends can also show your resting heart rate, sleep, heart rate variability, wrist temperature, and heart rate around your first drink from Apple Health beside your log, as your own averages. They are read on your device and never stored.
 Your log lives on your device and syncs through your own private iCloud. Saving to Apple Health is optional. No account to create, no signup, nothing sold or shared.
 
 Tallyist is free, and everything in it is free. There's an optional tip jar: a one-time $4.99 tip, or recurring support at A Drink Every Month ($4.99/month, auto-renews monthly) or A Drink Every Year ($99.99/year, auto-renews yearly). Tips unlock nothing. Recurring tips renew automatically until cancelled in your App Store account settings, at least 24 hours before the period ends. If you allow notifications, Tallyist reminds you a week before each renewal.
@@ -1327,6 +1332,85 @@ accounts or servers. App Privacy stays Data Not Collected: the developer
 receives nothing, as before.
 ```
 
+## What's New (1.9)
+
+Drafted 2026-12-31 for the owner to paste or rewrite. Reviewed under 1.4.3
+(`docs/copy-review-1.4.3.md`). One paragraph per line; 693 characters. It leaves out most of the
+review's fixes, which the 1.9 spec lists.
+
+```
+Trends can show your heart rate around your first drink: the two hours before it and the three hours after, next to the same hours on days you recorded as no alcohol. You don't need to wear your watch to bed. Turn it on in Settings, under Apple Watch features. It shows at Month, Quarter and Year once there are enough days of each kind with readings from your watch.
+
+Settings is now in six groups. If Apple Health or iCloud isn't working, a button there takes you to iOS Settings.
+
+A drink you delete in the Health app now leaves Tallyist too. Days you recorded as no alcohol stay on their dates when you travel.
+
+Readings typed into Health by hand no longer count in the averages on Trends.
+```
+
+## Reviewer notes (1.9) — paste into App Review notes
+
+Drafted 2026-12-31. 2,818 bytes, all ASCII; count with `wc -c` after any change, since the field holds
+4,000 bytes. A new kind of Health data in an app about alcohol is what a reviewer will ask about, so
+the notes say what the figures are, what they aren't, and why a review device shows none. The claims
+table behind every sentence is in `docs/tallyist-1.9-spec.md`, "App Review consistency".
+
+**Attach a picture**, since typing readings into Health won't bring the rows up ("For 1.9
+specifically" says which).
+
+```
+What's new since 1.8. The four claims of our 1.0 response hold: no goals,
+streaks, scores or advice; no user-generated content shared between users;
+no accounts; no external services.
+
+1. Heart rate around a first drink, on Trends (new, optional permission)
+- If turned on, Trends shows the user's average heart rate while still in
+  the two hours before a day's first drink and in the three hours after it.
+  Each is beside the same clock hours on days the user recorded as no
+  alcohol, with the number of days under each row. The rows join the card
+  of Apple Health averages that has shipped since 1.5.
+- Off by default for everyone. One switch turns it on: Settings > Apple
+  Health and your log > Apple Watch features > Heart rate around your first
+  drink. That switch asks for heart rate and nothing else.
+- Read on the device for one render: nothing it reads is saved, synced,
+  exported, written to Health or sent anywhere. The permission text and the
+  privacy policy (https://tallyist.co/privacy/) name heart rate.
+- No difference is computed, and the hours before are never compared with
+  the hours after. No figure is coloured, signed or ranked. No diagnosis,
+  advice, threshold, goal, score or notification, and nothing about
+  drinking is inferred from heart rate. Today is never included. The watch
+  app still reads nothing from Health.
+- To see it: it needs heart rate marked in Health as taken while still, as
+  Apple Watch marks it, on at least 7 days with drinks and 7 recorded as no
+  alcohol at Month, or 14 and 14 at Quarter and Year. It never shows at
+  Week. Readings typed into Health by hand are not counted, so a review
+  device normally shows nothing. The attached simulator picture has made-up
+  readings.
+- Review builds show a Diagnostics section at the end of Settings. Its "Last
+  Health read" rows hold a name, a day count, a duration, the process that
+  read it and a time, never a value.
+
+2. The same card, for anyone who had it on
+- It is headed "From Apple Watch or wearable device" where it said "From
+  Apple Health". Resting heart rate, sleep and heart rate variability no
+  longer count anything typed into Health by hand.
+
+3. Settings, regrouped
+- Six groups of cards. Buy me a drink, the tip jar, is now the first row; it
+  was under About, where Privacy Policy and Terms of Use still are. When
+  Apple Health or iCloud is not working, a button under the words opens
+  iOS Settings.
+
+4. Alcohol in Apple Health
+- A drink the user deletes in the Health app now leaves Tallyist too, the
+  next time the app opens.
+
+New in 1.9: read access to heart rate, behind a switch that starts off. No
+other new permission, and no new entitlement, background mode, third-party
+code, account or server. App Privacy stays Data Not Collected: the developer
+receives nothing, as before.
+```
+
 ## Reminders for the version page
 
 - Age rating: answer the alcohol question honestly. This line used to say
@@ -1668,8 +1752,36 @@ submission.*
   path, change it when 1.9 is submitted.
 - **Note the day 1.9 goes live**, since the tip jar's new place is a test that can only be read from
   the tips sold before and after it (ADR-0012's note of 2026-12-29).
-- **What's New (1.9) and the reviewer notes (1.9) are not drafted.** Settings is regrouped, so a path
-  copied from an earlier version's notes needs checking against the new page.
+- **What's New (1.9) and the reviewer notes (1.9)** are above, drafted 2026-12-31. They cover the Settings
+  page, heart rate around a first drink, which the owner put in 1.9 that day, and the review's fixes.
+- **Attach a picture of the card** in App Review Information. The rows need a watch's readings, and
+  since 1.9 leaves out what is typed into Health, a reviewer can't bring up any of the card by typing
+  sleep in, as 1.4's notes suggested. `Claude outputs/daytime-watch/for-app-review/` has one picture of
+  the switch beside the card, with made-up readings and no alpha channel.
+- **The description names none of what is read from Health.** Guideline 2.5.1 wants an app to indicate its
+  use of HealthKit there, and the live text says only "Everything lives in Apple Health on your device."
+  App Review approved 1.5 to 1.8 with it. 1.9 reads one kind more, so this is a good time to add a
+  sentence, after "no judgment either direction.": "If you turn it on, Trends can also show your resting
+  heart rate, sleep, heart rate variability, wrist temperature, and heart rate around your first drink
+  from Apple Health beside your log, as your own averages. They are read on your device and never
+  stored."
+- **App Privacy stays Data Not Collected** and no answer changes (the 1.9 spec). The age rating's
+  answers don't change either, and the regulated medical device declaration stays "No": the rows give
+  no diagnosis, guidance or recommendation.
+- **Three store pictures show the card's old heading,** "From Apple Health": the eighth iPhone one, and
+  the seventh and eighth for iPad (read 2026-12-31). The first three for iPad are from 1.0, and the third
+  is Today before the tab bar. Retaking them is the owner's choice.
+- **No CloudKit step.** 1.9 changes nothing in the schema.
+- **Archive from the main checkout**, up to date with `origin/main`, with Xcode 27.1 or later, and read
+  the archive's source paths before uploading ("For 1.8 specifically" says why). Not from
+  `Claude outputs/daytime-watch/card-to-try/`, a copy made for trying the card on a phone, which Xcode
+  may still have open.
+- **The policy and the support page are already published.** They went out when the card merged, so until
+  1.9 ships the policy names a fifth kind of Health data that 1.8 doesn't read: ADR-0024's publish-ahead
+  cost, as with 1.4's (ADR-0054).
+- **When 1.9 is live:** take "From version 1.9, " out of the support page, once under "How do I delete my
+  data?" and twice under "What is Apple Health on Trends?", and capitalize the word after each. The
+  mirror publishes the change.
 
 **For 1.8 specifically** (added 2026-12-13; 1.8 opened with spending's Phase 2):
 

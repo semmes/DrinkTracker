@@ -15,9 +15,9 @@ they are used. The comparison under "Why before and after alone misleads" was wo
 from published figures with a short script. **Nothing in this plan was measured from a
 person.** What Phase 0 counted since is in `docs/daytime-watch-phase-0-findings.md`.
 
-**Status (2026-12-31):** built, all but its release. Phase 0's look and its drawing are done, and the
-owner said *"Build it"* the same day. The arithmetic and the read went in during 1.9, and the card
-only after 1.9 was out (ADR-0073). Phase 4 is next.
+**Status (2026-12-31):** built, and in 1.9. Phase 0's look and its drawing are done, and the owner said
+*"Build it"* the same day. They then tried the card on their phone and put it in 1.9 beside the new
+Settings page, against decision 11 (ADR-0073). Phase 4's text is drafted. Submitting 1.9 is the owner's.
 "Answered on 2026-12-31" under the decisions says where each one stands.
 
 **The ask (owner, 2026-12-29):** *"For the Apple Watch, some users don't sleep with it but
@@ -424,7 +424,8 @@ Each is the owner's, and each has a recommendation.
 
 The owner answered 1, 5 and 8. The look settled 4, 6, 7 and 10 the way this section says it
 would. Then they said *"Build it"* to a message that gave the defaults for 9 and 11, off until
-switched on and a release of its own after 1.9, and asked them to say if they'd rather not.
+switched on and a release of its own after 1.9, and asked them to say if they'd rather not. Once they
+had the card on their phone, they changed 11.
 
 | Decision | Answer |
 |---|---|
@@ -436,11 +437,14 @@ switched on and a release of its own after 1.9, and asked them to say if they'd 
 | 8. Its place on Trends | **One card with the overnight rows, against the recommendation** |
 | 9. How it is switched on | Off for everyone, with a switch of its own, as recommended |
 | 10. Drink times | Left as they are, as recommended |
-| 11. Which release | One of its own, after 1.9, as recommended |
+| 11. Which release | **1.9, against the recommendation** |
 
 For 5 and 8, in their words: *"Before and after but can you move it into one card vs. two cards
 and have it all be "From Apple Watch" instead of "From Apple Health"."* And on that drawing:
 *"Approved with one minor update to the text "From Apple Watch or wearable device"".*
+
+For 11: *"Merge the card, I tried it out and it looks great. Let's put this in as part of 1.9 and
+include it with the Settings update."*
 
 **Still open, both the owner's:** 2 (the control on the watch) and 3 (the sentence about nights).
 
@@ -667,21 +671,20 @@ sentences, a 375pt phone. Two states that Phase 0 didn't draw go to the owner fi
 with every overnight row off, and the offer under the new heading. Then the owner's own phone,
 against the hourly heart rate in the Health app.
 
-*Built 2026-12-31, on a draft pull request until 1.9 is out: ADR-0073's section on the card, and
-amendments to ADR-0049, 0050 and 0051. The privacy policy's two copies here and Apple's permission
+*Built 2026-12-31 and merged the same day, once the owner had tried it on their phone: ADR-0073's
+section on the card, and amendments to ADR-0049, 0050 and 0051. The privacy policy's two copies here and Apple's permission
 text came with it and not in Phase 4, because a test won't let a screen read heart rate until they
 name it. The card matches the approved drawing pixel for pixel on both phones, and its figures match
-answers worked out separately from a year of made-up readings. Both copies of the policy are dated the
-day this merges, because 1.9 carries the same date over a policy that names four kinds. The contract's
-line is semmes/tallyist-product#29, which merges after this at the owner's word.*
+answers worked out separately from a year of made-up readings. The contract's line is
+semmes/tallyist-product#29, which merges after this at the owner's word.*
 
 ### Phase 4: the release
 
 The App Store description and reviewer notes, the claims table and App Privacy answers, the support
 page and What's New. The policy and the permission text are in the card's own pull request, and
 merging it publishes the policy on tallyist.co, which then describes the card before anybody has it
-(ADR-0024). No release is cut from `main` between Phase 3 and here: guideline 2.5.1 wants the
-description to say what is read from Health, and the live one names none of it.
+(ADR-0024). Guideline 2.5.1 wants the description to indicate what the app does with Health, and the
+live one names nothing that is read from it.
 
 Four things to get right:
 
@@ -693,6 +696,14 @@ Four things to get right:
 - **The support page** says four figures, and "An Apple Watch records them". The card's heading covers
   other wearables.
 - **The claims table and the App Privacy answers** name five kinds of Health data.
+
+*Drafted 2026-12-31 for 1.9 as a whole, in the pull request that brought the card. What's New, the
+reviewer notes, a sentence for the description and what to do before submitting are in
+`docs/app-store-listing.md`. The claims table is in `docs/tallyist-1.9-spec.md`, with why App Privacy's
+answer stays as it is. The support page explains the new rows, and it and What's New both say that
+typed-in readings no longer count. A picture of the switch and the card for App Review is with the
+other untracked work, in `Claude outputs/daytime-watch/for-app-review/`. Left to the owner: pasting the
+text, attaching the picture and submitting.*
 
 ### Any time: the sentence, the control, and the note
 
