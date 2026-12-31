@@ -789,7 +789,7 @@ with reason `1C8F.1`, Apple's App Group reason, for `AppGroup.defaults`; the app
 appearance `@AppStorage`). Before 1.5 all four named `CA92.1` alone and called it the App
 Group case, which Apple's reason list does not support.
 
-The Apple Health figures on Trends (ADR-0048 to ADR-0053) add nothing to either list:
+The Apple Health figures on Trends (ADR-0048 to ADR-0053, ADR-0073) add nothing to either list:
 they are read on the device for one render and never stored or sent, so they are not
 collection in Apple's sense (`docs/health-pairing-phase-0-findings.md` quotes the
 definition).
@@ -897,12 +897,15 @@ drink goes with it, as one of the log's own does. Multi-count imports
 ("3 drinks") stay read-only — splitting them has no honest Health story yet
 (the ADR says why, and how to reopen).
 
-Beyond the alcohol category, Tallyist reads four more types, **read-only and only
+Beyond the alcohol category, Tallyist reads five more types, **read-only and only
 behind switches that start off**: resting heart rate, sleep, heart rate variability
 and sleeping wrist temperature, shown on Trends as the reader's own averages on nights
 with drinks logged and nights recorded as no alcohol
 ([ADR-0048](docs/decisions/0048-a-drinking-night-is-not-a-calendar-day.md) to
-[ADR-0053](docs/decisions/0053-wrist-temperature-is-the-reading-not-a-change-from-a-baseline.md)).
+[ADR-0053](docs/decisions/0053-wrist-temperature-is-the-reading-not-a-change-from-a-baseline.md)),
+and heart rate by the hour, shown there as averages in the two hours before a day's first
+drink and the three after, beside the same hours on days recorded as no alcohol
+([ADR-0073](docs/decisions/0073-the-hours-around-a-first-drink-are-set-beside-the-same-hours-on-no-alcohol-days.md)).
 They are asked for through their own request, never the beverage one, read for one
 render and discarded: nothing from them is stored, synced or written back
 ([ADR-0049](docs/decisions/0049-health-context-is-read-never-stored.md)).

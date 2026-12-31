@@ -632,7 +632,8 @@ phone the same day and merged at their word (#241; the bullet "Settings in cards
 approved the card, with the new rows in one card with the overnight ones (the bullet "Heart rate
 around a drink, Phase 0…"). They then said to build it, and its arithmetic and its read landed with
 nothing on screen (the bullets "Heart rate around a drink, Phase 1…" and "…Phase 2…", ADR-0073). The
-card waits for 1.9 to go out.**
+card was built the same day, on a pull request that had to wait for 1.9 to go out (the bullet "…Phase
+3…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7867,3 +7868,29 @@ Open items for v1.2:
   - **Tooling,** untracked in `Claude outputs/daytime-watch/simulator-harness/`: a freshly erased
     simulator takes up to two minutes to bring Health's sheet up, and three at once overload the Mac.
     This Mac has Xcode 27.3 now.
+
+- **Heart rate around a drink, Phase 3: the card (2026-12-31; ADR-0073's "The card", ADR-0049, 0050 and
+  0051 amended).** Two rows join the card of overnight figures on Trends, at Month, Quarter and Year:
+  "Two hours before" and "Three hours after" a day's first drink, each beside the same hours on
+  no-alcohol days. The switch is the last in Settings' "Apple Watch features" and starts off for
+  everybody. `FirstDrinkRows.swift` draws them, and the card's one model reads them. The privacy policy
+  and Apple's permission text came with it.
+  - **Rules for what builds on it:**
+    - **The card merges only once 1.9 is out**, and merging it publishes the policy on tallyist.co.
+      From then on no release is cut from `main` until the plan's Phase 4 is done: the App Store
+      description and the support page still name four figures.
+    - The rows aren't cases of `PairedMetric`, so the offer doesn't name them and taking it up doesn't
+      turn them on. `isAnyHealthPairingOn` means the other four.
+    - **A read for this card leaves out what was typed into Health** (`notTypedIn`), since the heading
+      says that a watch or wearable recorded it. That changed the four rows too.
+    - `SharedSpan` says how far back the card goes. "Since Dec 1" is only for when nothing on it goes
+      back further.
+  - **Verified** on simulators with a year of made-up readings, on iOS 26.5 and 27.2. The card is the
+    approved drawing pixel for pixel, on a 402pt and a 375pt phone. Against `main` over the same figures
+    only the heading, the bottom line and the note differ, and with every switch off nothing does. The
+    figures match answers worked out separately. Sharing 30 days, sharing some kinds for longer than
+    others and refusing each show what they should, and the switch asks for heart rate alone.
+  - **Not verified:** a real phone, and VoiceOver itself (its sentences were read off the app's own
+    elements).
+  - **Learned:** iOS 27's `earliestAuthorizedSampleDate(for:)` names a kind only where it is shared from
+    a day on: one shared whole isn't in the answer, and neither is a refused one.

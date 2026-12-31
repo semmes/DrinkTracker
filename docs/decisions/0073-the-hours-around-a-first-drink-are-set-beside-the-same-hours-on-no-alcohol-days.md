@@ -1,6 +1,6 @@
 # 0073 — The hours around a first drink are set beside the same hours on no-alcohol days
 
-**Status:** accepted; the arithmetic and the read are built, and nothing is on screen yet · **Date:** 2026-12-31 ·
+**Status:** accepted; the arithmetic and the read went in during 1.9, and the card after it was out · **Date:** 2026-12-31 ·
 **Relates to:** ADR-0048 (the 6 AM day, the two columns and the floor), ADR-0050 (the app pairs, it
 does not conclude), ADR-0051 (how the other Health rows arrive), ADR-0052 (the other row that
 doesn't show at every range), ADR-0014, ADR-0016 and ADR-0022 (drinks other apps sent)
@@ -69,6 +69,30 @@ a gap, and a test that pins it.
 **Health does the averaging of each hour**, and the app never sees a single reading. ADR-0049's
 amendment of the same day has the read.
 
+## The card
+
+**One card for both groups of rows**, at the owner's ruling and against the plan's recommendation of
+two: *"Before and after but can you move it into one card vs. two cards and have it all be "From
+Apple Watch" instead of "From Apple Health"."* One pair of heads, one line under the card and one
+note serve both, and the heading over it is "From Apple Watch or wearable device".
+`docs/daytime-watch-phase-0-findings.md`, item 4, has the approved drawing's words and sizes. What it
+left to the build:
+
+- **The new rows keep their label when they are the only ones on the card.** "Heart rate around your
+  first drink" stands under "Your averages" either way. In the title's place it takes two lines
+  beside the column heads, and turning an overnight switch on would move it down the card. This way
+  that puts a row in and moves nothing else. It costs 26pt.
+- **Readings typed into Health are in no row**, old or new, because the heading names a device. A
+  reading another app wrote stays, since nothing in Health says that a device was worn.
+- **The line under the card says how far back its figures go.** iOS 27 lets somebody share one kind
+  of reading only from a day on. When that cuts every row short, the line says "since Dec 1", by
+  whichever goes back furthest. When any row covers the whole range it says "last 13 weeks", and the
+  note adds that some rows go back only as far as those readings are shared. `SharedSpan` has the
+  rule.
+- **The switch is in Settings and nowhere else.** The offer on Trends doesn't name these rows,
+  because accepting it turns on everything it lists. The switch asks for heart rate alone, and its
+  caption says where the rows show, since Trends opens on Week and they don't show there.
+
 ## Consequences
 
 - Somebody who takes the watch off at night has something to look at, if they record days without
@@ -79,8 +103,14 @@ amendment of the same day has the read.
   drink. The words have to say what was recorded, and never why.
 - The number of no-alcohol days differs between the two rows, because each prints the fewest behind
   any hour it used. The other rows have one number each.
-- The card waits until 1.9 is out before it joins `main`. The privacy policy names every kind of
-  Health data the app reads and says there is no other, so the two have to change together.
+- The card joins `main` only after 1.9 is out. The privacy policy names every kind of
+  Health data the app reads and says there is no other, so both of its copies and the words on
+  Apple's sheet change in the card's own pull request.
+- The sheet Apple shows for any of the five now names heart rate, because an app has one text for all
+  the Health data it reads.
+- On Lord Howe Island the clocks change by half an hour. Health's hours fall at half past from then
+  on, and none of those is used, so the rows count only the days before the change, or don't show.
+  They never hold the wrong hour.
 
 ## How to reopen
 

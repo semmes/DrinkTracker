@@ -3578,3 +3578,47 @@ approved each state. What is not listed is 1.9's own wording, moved and not rewo
 - **Said twice, as drawn:** the storage note's "Leave the app and come back to try again." stands over
   a button that does the same. The note was chosen before there was a button, and cutting it is the
   owner's call.
+
+## 2026-12-31 — Heart rate around a first drink, on the card with the overnight figures (ADR-0073)
+
+The owner approved the card's words on a drawing the same day. What wasn't on the drawing is marked.
+The risk is the one ADR-0050 names: two figures side by side can read as a verdict.
+
+- **"From Apple Watch or wearable device"**, the heading over the card and over the one-time offer, in
+  place of "From Apple Health". The owner's words. It says what recorded the figures, and the note says
+  that they are read from Apple Health. Nothing typed into Health is on the card. A reading that another
+  app wrote can be, because Health doesn't say that a device was worn. Pass.
+- **"Heart rate around your first drink"**, the label over the two rows and the switch's name. "Around"
+  gives the hours and no cause, where "after your first drink" alone would say what the drink did. Pass.
+- **"Two hours before"** and **"Three hours after"**, the rows. They name hours. No figure, sentence or
+  spoken label sets one against the other. Pass.
+- **"16 and 37 days"**, under each row, where the overnight rows say nights. Pass.
+- **"On days you logged drinks, 76 beats per minute, over 16 days. On days recorded as no alcohol, 76
+  beats per minute, over 37 days."**, at the large text sizes. VoiceOver reads the same at every size
+  after "Heart rate, two hours before your first drink." or "…three hours after your first drink." The
+  overnight rows' sentence, with no word that compares. Pass.
+- **"From Apple Watch or wearable device, last 13 weeks"** and the three other ranges, the line under the
+  card. Pass.
+- **"From Apple Watch or wearable device, since Dec 1"**, where the reader shares nothing on the card
+  from any earlier. It says how far back the figures go and doesn't ask for more. Not on the drawing.
+  Pass.
+- **The note**, two paragraphs with both groups of rows on the card and one with either alone. "Days
+  differ in other ways too, such as food, company and moving around." is why the two averages can't say
+  what a drink did. It is about the comparison and not about the reader. "While you were still" is
+  Health's own mark on a reading. It doesn't name two other things that are left out: a first drink
+  stamped noon, and the late hours of a night the watch was worn to bed. The one-paragraph forms weren't
+  on the drawing, and are its own sentences. Pass.
+- **"Some rows go back only as far as you share those readings with Tallyist."**, added to the note when
+  they do. It explains the card and suggests nothing. Not on the drawing. Pass.
+- **"Shown at Month, Quarter and Year"**, the switch's caption, after heart rate variability's "Shown at
+  Quarter and Year". Trends opens on Week, where these rows never show. Not on the drawing. Pass.
+- **"Each switch puts figures from Apple Health beside your log on Trends."**, the first sentence of the
+  note under the switches. It said "one figure", and the new switch shows two rows. Not on the drawing.
+  Pass.
+- **Privacy policy, "What Tallyist stores":** five kinds of Health data where it named four, "your heart
+  rate hour by hour" the fifth; "the day that sharing starts", which the app now asks iOS for; and what
+  the heart rate is used for, "in the hours around your first drink and the same hours on days you
+  recorded as no alcohol". Both copies. Pass.
+- **Apple's permission text:** "heart rate" at the head of what it reads if turned on. Pass.
+- **Not changed:** the offer's rows, sentences and buttons, the wrist temperature sentence, and the four
+  other switches with their captions.

@@ -466,3 +466,23 @@ a section of their own, "Apple Health on Trends". The name says where the
 figures come from, and the note under the switches still says that they are
 shown on Trends. Their order, captions and defaults are unchanged, and so is
 what each one asks Health for and when.
+
+## Amendment, 2026-12-31 (the hours around a first drink join the card, ADR-0073)
+
+The card has a second group of rows, and this record's rules hold for them as written. They add one
+of their own: the hours before a drink are never set against the hours after, on screen or aloud.
+
+**What changed for the four rows that ship:**
+
+- **The heading and the line under the card** say "From Apple Watch or wearable device", the owner's
+  words, where they said "From Apple Health". The note still says that Apple Health is where the
+  figures are read from. The line takes two lines on a phone and breaks before "last 13 weeks".
+- **The note** opens "Each row is two averages of what your Apple Watch or wearable recorded". It
+  says the same things as before in shorter sentences.
+- **The wrist temperature sentence** is under its own row. It was at the end of the card, where it
+  would now stand under heart rate.
+- **Readings typed into Health** are left out, and the line can say "since Dec 1" (ADR-0049's
+  amendment of this date).
+
+Nothing else moved: over the same figures, a card with the four rows differs from the one before it
+only in those words, pixel for pixel, and Trends without a switch on doesn't differ at all.

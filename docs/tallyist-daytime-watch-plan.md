@@ -15,9 +15,9 @@ they are used. The comparison under "Why before and after alone misleads" was wo
 from published figures with a short script. **Nothing in this plan was measured from a
 person.** What Phase 0 counted since is in `docs/daytime-watch-phase-0-findings.md`.
 
-**Status (2026-12-31):** being built. Phase 0's look and its drawing are done, and the owner said
-*"Build it"* the same day. Phase 1, the arithmetic, and Phase 2, the read, are built (ADR-0073),
-with nothing on screen.
+**Status (2026-12-31):** built, all but its release. Phase 0's look and its drawing are done, and the
+owner said *"Build it"* the same day. The arithmetic and the read went in during 1.9, and the card
+follows once 1.9 is out (ADR-0073). Phase 4 is next.
 "Answered on 2026-12-31" under the decisions says where each one stands.
 
 **The ask (owner, 2026-12-29):** *"For the Apple Watch, some users don't sleep with it but
@@ -87,7 +87,7 @@ nights of sleep to set a typical range ([support 120142](https://support.apple.c
 **One record to correct.** ADR-0048 pairs resting heart rate with the day after partly
 because the night's sleeping heart rate is said to be inside it. Apple's 2024 paper, linked
 below, says sleep is left out. The pairing still stands, because the day after follows the
-evening, but the ADR needs a note.
+evening, but the ADR needs a note. *(It has one since 2026-12-31.)*
 
 How many people this covers isn't recorded, and neither is anyone asking for a card. Phase 0
 starts by asking the people the owner has in mind.
@@ -385,12 +385,11 @@ a quarter, and 14 have to count. With one a week, the card waits for Year.
 
 **If the reader shares only recent data.** iOS 27 lets them share the past 30 days and
 everything after. The app can tell, as it already does for drinks, so the line under the card
-should give the days it covers and not "last 13 weeks". The four rows still print the whole
-range (ADR-0049 deferred this) and could take the same fix. In one card one line serves them all,
-and a reader can limit each kind of reading by itself, so Phase 3 has to settle what that line
-says when they differ.
+should give the days it covers and not "last 13 weeks". The four rows printed the whole
+range (ADR-0049 had deferred this). In one card one line serves them all, and a reader can limit each
+kind of reading by itself. *(Settled in Phase 3: ADR-0073, "The card".)*
 
-**The note** is on the findings page as drawn, and goes through the 1.4.3 review in Phase 3.
+**The note** is on the findings page as drawn, and has been through the 1.4.3 review.
 
 ---
 
@@ -569,11 +568,12 @@ The stored log doesn't change, so there is nothing to deploy in CloudKit.
   Diagnostics line giving its days and its duration and no value. `readLimit()` already asks how
   far back the reader lets the app read drinks, and would ask the same for this.
 - **The card**, `DrinkTracker/Features/Trends/HealthPairingSection.swift`: the new rows go into
-  the card the four rows are on, with a model of their own. Not two more cases of
-  `PairedMetric`, because the offer lists every case and accepting it turns every one on. The
-  card then has to stand with either kind of row alone, where today it needs one of the four.
-- **Typed-in readings**, recommended out of every row on the card, so the heading holds. Health
-  marks them (`HKMetadataKeyWasUserEntered`). The rows that ship today don't leave them out.
+  the card the four rows are on, drawn by `FirstDrinkRows.swift` and read by the card's one model, so
+  that everything on it lands together. Not two more cases of `PairedMetric`, because the offer
+  lists every case and accepting it turns every one on. The card stands with either kind of row
+  alone.
+- **Typed-in readings** are out of every row on the card, so the heading holds. Health marks them
+  (`HKMetadataKeyWasUserEntered`). The four rows didn't leave them out before (ADR-0049's amendment).
 - **The switch**, with the four others in Settings, under "Apple Health and your log" (ADR-0072).
 - **A watch control of our own, if decision 2 gets that far:** a second widget in
   `DrinkTrackerWatchWidget`, with `ControlLogOneDrinkIntent` opened to watchOS (it is iPhone-only
@@ -667,18 +667,25 @@ sentences, a 375pt phone. Two states that Phase 0 didn't draw go to the owner fi
 with every overnight row off, and the offer under the new heading. Then the owner's own phone,
 against the hourly heart rate in the Health app.
 
+*Built 2026-12-31, on a draft pull request until 1.9 is out: ADR-0073's section on the card, and
+amendments to ADR-0049, 0050 and 0051. The privacy policy's two copies here and Apple's permission
+text came with it and not in Phase 4, because a test won't let a screen read heart rate until they
+name it. The card matches the approved drawing pixel for pixel on both phones, and its figures match
+answers worked out separately from a year of made-up readings.*
+
 ### Phase 4: the release
 
-The privacy policy's three copies, Apple's permission text in both build configurations, the App
-Store description and reviewer notes, the support page and What's New. No release is cut from
-`main` between Phase 3 and here, because the policy says "Tallyist reads no other Health data"
-(the rule the health pairing followed).
+The App Store description and reviewer notes, the claims table and App Privacy answers, the support
+page and What's New. The policy and the permission text are in the card's own pull request, and
+merging it publishes the policy on tallyist.co, which then describes the card before anybody has it
+(ADR-0024). No release is cut from `main` between Phase 3 and here: guideline 2.5.1 wants the
+description to say what is read from Health, and the support page still says four figures.
 
 ### Any time: the sentence, the control, and the note
 
 Each is its own small pull request. The sentence needs the copy review and a note on ADR-0051
 and the design's README. A control needs its own ADR and the owner's watch to check it on.
-ADR-0048 needs the one-line note about resting heart rate and sleep.
+ADR-0048 needs the one-line note about resting heart rate and sleep. *(Written with the card.)*
 
 ---
 

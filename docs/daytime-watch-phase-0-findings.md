@@ -64,7 +64,7 @@ open. Every figure on it is made up.
   comma because "last 13 weeks" is held together. At the accessibility text sizes it isn't,
   since those three words can be wider than the line.
 
-**The words on it.** They still need the 1.4.3 review before they ship.
+**The words on it.** They have been through the 1.4.3 review since (`docs/copy-review-1.4.3.md`).
 
 | Where | Words |
 |---|---|
@@ -90,7 +90,7 @@ The note, whose first sentence was changed to match the heading after the approv
 reading that was typed in by hand and can name a device, but nothing in it says the device was
 worn. A ring or another brand's watch fits the heading. A typed-in number, a sleep app on the
 phone or a bed sensor doesn't. Recommended: leave typed-in readings out of the whole card, and
-accept the rest.
+accept the rest. *(Done: ADR-0049's amendment.)*
 
 **Not drawn:** the new rows with every overnight row off, and the one-time offer, which sits
 under the same heading.

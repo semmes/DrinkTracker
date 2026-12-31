@@ -314,3 +314,11 @@ in the function, and the offer with it.
 **Verified on the owner's iPhone (iOS 27) the same night** — "Verified on my phone
 it's fixed": the rows and the offer at Week and Month on the owner's own log, with
 the pickers and the ink of the same pass (ADR-0050's amendment of this date).
+
+## Note, 2026-12-31 (resting heart rate leaves sleep out)
+
+Point 3 gives as a reason for the day after that the night's sleeping heart rate is inside that day's
+figure. [Apple's paper of November 2024](https://www.apple.com/health/pdf/Heart_Rate_Calorimetry_Activity_on_Apple_Watch_November_2024.pdf)
+says that sleep is left out of it. The pairing stands without that reason, because the day after is
+the one that follows the evening. Found while planning heart rate around a drink
+(`docs/tallyist-daytime-watch-plan.md`).
