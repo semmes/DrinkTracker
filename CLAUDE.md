@@ -618,11 +618,19 @@ contract at 3.6.0…").**
 **On 2026-12-29 Settings stopped saying "Saving to Health" while the app cannot open its storage, and
 its iCloud note now says how to keep what is logged meanwhile (the bullet "Settings says when
 Health gets nothing…").**
+**On 2026-12-29 the owner's question about people who take the watch off at night became a
+decision plan, `docs/tallyist-daytime-watch-plan.md`: set the hours around the day's first drink
+beside the same hours on no-alcohol days, after a look at real evenings. Nothing is accepted or
+built. Eleven decisions are the owner's, three of them now (the bullet "Heart rate around a drink
+is planned for a decision…").**
 **On 2026-12-25 1.8 went live, with spending, Trends' tiles and the day sheet's swipes (the bullet
 "1.8 is live…").**
 **On 2026-12-31 Settings became six headed groups of cards, the owner's design from a canvas, with the
 tip jar first as a test and a button for each thing wrong with Health or iCloud. It passed on their
 phone the same day and merged at their word (#241; the bullet "Settings in cards…", ADR-0072).**
+**The same day the heart rate plan's Phase 0 ran: enough of the owner's evenings count, and they
+approved the card, with the new rows in one card with the overnight ones. Whether to build it is
+theirs (the bullet "Heart rate around a drink, Phase 0…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7703,6 +7711,45 @@ Open items for v1.2:
     - Xcode 27.3's `xcstringstool sync` re-sorts a catalog it changes, so two keys in and one out
       came back as 451 changed lines. Apply the same keys in the file's own order
       (`docs/localization-status.md`).
+- **Heart rate around a drink is planned for a decision (2026-12-29; records only).** The owner
+  asked whether the hours before and after a logged drink could be compared, for people who wear
+  the watch by day and while drinking but not to bed. The plan is
+  `docs/tallyist-daytime-watch-plan.md`, on the spending plan's method: eleven decisions with
+  recommendations, three of them to answer now, a Phase 0 that writes no product code, then four
+  phases.
+  - **The answer.** The watch saves heart rate to Health through the evening, a Series 12 or Ultra 4
+    all the time and earlier ones mostly while the wearer is still, so the readings exist and
+    nothing new runs on the watch. Before against after alone misleads: on worked evenings alike in
+    everything but the drink, a real rise of 5 bpm showed as anything from −5.1 to +6.2. Beside the
+    same clock hours on days recorded as no alcohol it showed as +3.7 to +4.6. **These are
+    calculations, not measurements**, and the second comparison counts whatever else a drinking
+    evening adds: on a livelier one the same rise showed as +8.8. So the health plan's four rules
+    hold, and no copy may say "because".
+  - **Recommended:** a look at the owner's own evenings first (Phase 0); if they hold up, a card of
+    its own on Trends, two hours before and three after the day's first drink; "Log a drink" as a
+    control on the watch; and a sentence in the Apple Health offer saying which rows need nights.
+    The last two can be built at any time.
+  - **Found on the way:**
+    - watchOS 26 has controls, and Apple says an iPhone app's can be added to a paired watch, so
+      1.6's may already be on offer there. Nobody has tried it.
+    - Resting heart rate and heart rate variability need no nights; sleep and wrist temperature do.
+      The health plan said three of four needed them, and has a note now.
+    - ADR-0048 counts the night's sleeping heart rate as part of the day after's resting figure.
+      Apple's 2024 paper leaves sleep out. The pairing stands; the ADR still needs its note.
+    - A drink keeps no record of when it was logged. The calendar's ＋ and a bulk fill stamp a past
+      day's first drink at noon, and History's ＋ opens at the current time, so last night's drink
+      added this morning with only its date changed is filed at this morning's time. The store's
+      change history dates every write it still holds.
+    - The app can tell when iOS 27's Limited Access is on, so the four rows' "last 13 weeks" could
+      name the days they really cover (ADR-0049 deferred it).
+  - **Checked before the PR** by two independent reviews, one of the sources and the arithmetic and
+    one of the reasoning. Between them they changed the headline figures, the rules for which days
+    count, and what page one admits.
+  - **Next, the owner's:** decisions 1 to 3, the questions for the people this is for, and the
+    iPhone's control tried on their watch. *(Decision 1 and most of the rest are answered: the
+    bullet "Heart rate around a drink, Phase 0…".)*
+  - **Tooling:** the worked evenings are `Claude outputs/daytime-watch/evening.py` (untracked):
+    standard library only, no random numbers, every input with its source or "assumed".
 - **Settings in cards, with a button for each thing wrong (2026-12-31; ADR-0072, notes on ADR-0004,
   ADR-0012, ADR-0015 and ADR-0050).** The owner, on 2026-12-29, asked to *"use more white cards and
   sections for contrast like I do in trends and calendar"*, chose "Regrouped" of three pages drawn on a
@@ -7744,3 +7791,26 @@ Open items for v1.2:
   the promotional text may have changed.
   - The support page's two edits for 1.8 went with the Settings redesign, which touches both answers.
   - A fix 1.8 needs is a 1.8.1 cut from 878d32c, not from `main`, which is the 1.9 train.
+- **Heart rate around a drink, Phase 0: the look and the drawing (2026-12-31; records only,
+  `docs/daytime-watch-phase-0-findings.md`).** The owner ran a throwaway app on their phone that
+  counted how many of their evenings the plan's card could use. Enough can, and none of the three
+  findings that would have changed the card turned up. The card was then drawn on a private design
+  canvas and approved.
+  - **The owner's two choices:** the two hours before show as well as the three after, and the new
+    rows join the overnight rows in one card, where the plan had recommended a card of their own.
+    Its heading is theirs, "From Apple Watch or wearable device", in place of "From Apple Health"
+    on the rows that already ship.
+  - **Rules for the build that came out of it:**
+    - **Only the six lines on the findings page are public.** They are word for word what the owner
+      agreed to. Nothing else from their counts goes into a public record without a yes to the exact
+      words.
+    - One bottom line serves both kinds of row, and a reader can limit each kind of reading by
+      itself, so it can't always say "last 13 weeks" for all of them.
+    - The heading covers a ring or another brand's watch. It doesn't cover a number typed into
+      Health, which the rows that ship today don't leave out. Recommended out, and not answered yet.
+    - The wrist temperature sentence moves up under its own row.
+  - **Next, the owner's:** whether to build it. The plan's table says yes. Then how it is switched
+    on, which release, the control on their watch, and the sentence about nights.
+  - **Tooling,** all untracked in `Claude outputs/daytime-watch/`, each with a README:
+    `evening-count/` (the counting app), `simulator-harness/` (a year of made-up readings on a
+    throwaway simulator) and `card-design/` (the boards, and the test card they were matched to).
