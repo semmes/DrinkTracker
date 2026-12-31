@@ -1,6 +1,7 @@
 # 0015 — Export is a CSV of the log, shared from Settings
 
-**Status:** accepted · **Date:** 2026-08-26 · **Amended by:** ADR-0020
+**Status:** accepted · **Date:** 2026-08-26 · amended 2026-12-21, noted
+2026-12-31 (both below) · **Amended by:** ADR-0020
 (localization: headers stay English, row values localize) · **Reopened by:**
 ADR-0027, answered in one specific shape (a share image may carry only the
 calendar's own four figures for that period, from the same function) ·
@@ -90,6 +91,17 @@ A review of the whole repository found two rows this file should never have held
 The columns do not change, so this is not the breaking change the Consequences warn about. A
 file from an older build, on a device set to one of those calendars, keeps the dates it was
 written with. Pinned at tier 1 under all three calendars iOS offers.
+
+## Note, 2026-12-31 — the files are named for the day they are shared on
+
+Both files carry a date in their names, which was read when Settings drew the row. Nothing had
+to draw it again on a later day, so a page left up could share a file under the name of an earlier
+one. What was in the file was right, since the rows are read as it is made. The date is now read
+again when the page comes up, when the app comes back to it, and when the day changes.
+
+Found in the review of the Settings redesign (ADR-0072). Pinned by a source scan
+(`SettingsPageTests`), and seen on simulators through a scratch copy whose date began three days
+behind. Not seen: a real midnight with the page up.
 
 ## How to reopen
 

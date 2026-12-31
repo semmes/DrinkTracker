@@ -623,6 +623,11 @@ decision plan, `docs/tallyist-daytime-watch-plan.md`: set the hours around the d
 beside the same hours on no-alcohol days, after a look at real evenings. Nothing is accepted or
 built. Eleven decisions are the owner's, three of them now (the bullet "Heart rate around a drink
 is planned for a decision…").**
+**On 2026-12-25 1.8 went live, with spending, Trends' tiles and the day sheet's swipes (the bullet
+"1.8 is live…").**
+**On 2026-12-31 Settings became six headed groups of cards, the owner's design from a canvas, with the
+tip jar first as a test and a button for each thing wrong with Health or iCloud. It passed on their
+phone the same day and merged at their word (#241; the bullet "Settings in cards…", ADR-0072).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7741,3 +7746,44 @@ Open items for v1.2:
     iPhone's control tried on their watch.
   - **Tooling:** the worked evenings are `Claude outputs/daytime-watch/evening.py` (untracked):
     standard library only, no random numbers, every input with its source or "assumed".
+- **Settings in cards, with a button for each thing wrong (2026-12-31; ADR-0072, notes on ADR-0004,
+  ADR-0012, ADR-0015 and ADR-0050).** The owner, on 2026-12-29, asked to *"use more white cards and
+  sections for contrast like I do in trends and calendar"*, chose "Regrouped" of three pages drawn on a
+  design canvas, edited it by hand and said to build it. Six headed groups of plain cards: Enjoying
+  Tallyist (the tip jar, first, as a test of whether more people tip), Logging, Comparisons, Apple
+  Health and your log, Appearance, About, and Diagnostics in test builds. The parts are in
+  `SettingsCards.swift`.
+  - **Rules that came out of it:**
+    - A new setting is a row in one of the six groups, not a heading of its own.
+    - Each thing that is wrong has one button, named for what is missing. Nothing else on the page has
+      one.
+    - **An app can open only its own page in the Settings app, and that page has no Health switch.**
+      Where a button goes there and stops short, the note above it says the rest of the way.
+    - **Nothing draws a card again because something changed outside it.** The iCloud line and the
+      export's date had both gone stale on a page left up. What a card says of Health, iCloud or the
+      day follows a stored value or is asked for again in `onPageShown`, which hears the page coming up
+      and the app coming back to it.
+  - **"Try again"**, while the app runs on memory, does what coming back to the app does, through
+    `AppSession.reopenStoreIfNeeded()`. One that works rebuilds every screen, so it lands on Today.
+  - **Merging publishes** the privacy policy, dated December 31, and three sentences of the support
+    page. Both named headings that are gone.
+  - **Verified:** 635 domain tests, 248 integration tests on iOS 26.5 and on 27.2, twenty-nine faults
+    planted in a scratch copy, and the page beside the owner's board on both systems, in light, dark and
+    the largest text, with every control pressed. **Not seen:** VoiceOver, an iPad in landscape, the
+    open Duo.
+  - **Tier 4, the owner, the same day,** on a build of the branch on their phone: *"Works, merge it"*,
+    so it merged as #241 and ships in 1.9. The report names no single item, so where "Grant Health
+    access" lands on a phone is not recorded.
+  - **Open, the owner's:** whether the storage note keeps "Leave the app and come back to try again.",
+    which "Try again" now says under it (merged as drawn); and the contract's D14
+    (`contract/platform/divergences.md`), which lists the old order of iOS's sections.
+  - **Tooling:** a source-scan test reads the files when it runs, so a planted fault needs no build. A
+    scratch copy of `SourceScan` takes its root from an environment variable, set in the `.xctestrun`
+    for each run, and the simulators share the faults between them.
+- **1.8 is live (2026-12-25; read from the store on 2026-12-31).** The lookup API dates it 01:08 UTC on
+  2026-12-26, the evening of the 25th at the owner's UTC−5. The build submitted was 1.8 (2), archived
+  from 878d32c. What's New is the owner's own, recorded in `docs/app-store-listing.md` and not through
+  the 1.4.3 review; the description is the same 707 characters. The product page was not read, so
+  the promotional text may have changed.
+  - The support page's two edits for 1.8 went with the Settings redesign, which touches both answers.
+  - A fix 1.8 needs is a 1.8.1 cut from 878d32c, not from `main`, which is the 1.9 train.

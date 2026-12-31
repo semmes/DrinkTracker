@@ -18,7 +18,8 @@ to ADR-0068 and the contract's draft (the done-note under Phase 1). Phase 2, the
 and the repository, is built and opened 1.8 (the done-note under Phase 2). Phase 3, the
 surfaces, merged as 715525a after the CloudKit deploy of 2026-12-14, with Phase 4's export,
 and Phase 4's release text merged as 8ff4624 (#206). **1.8 was submitted for review on
-2026-12-17** as build 1.8 (2), from 878d32c (`docs/tallyist-1.8-spec.md`); the TestFlight
+2026-12-17** as build 1.8 (2), from 878d32c (`docs/tallyist-1.8-spec.md`), and went live on
+2026-12-25; the TestFlight
 pass on Production was not reported, and the App Store description's line is the owner's
 if they want one (the done-notes under Phases 3 and 4). This plan existed to decide *whether* to build the feature as much as how. The owner answered all twelve decisions below on
 2026-12-10, nine as recommended (the dated block at the end of that section, which also

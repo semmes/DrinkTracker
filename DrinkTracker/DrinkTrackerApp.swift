@@ -6,7 +6,8 @@ import SwiftUI
 
 @main
 struct DrinkTrackerApp: App {
-  @State private var settings: AppSettings
+  /// The store this launch runs on, and the settings read beside it.
+  @State private var session: AppSession
   @State private var health = HealthKitService()
   @State private var tipJar: TipJar
   @Environment(\.scenePhase) private var scenePhase
@@ -17,16 +18,11 @@ struct DrinkTrackerApp: App {
   @AppStorage(AppearancePreference.storageKey)
   private var appearanceRaw = AppearancePreference.system.rawValue
 
-  /// The store this launch runs on: the shared one, or memory while that cannot
-  /// be opened.
-  @State private var store: StoreSession
-
   init() {
     AppTheme.install()
     // A CSV staged for a share sheet last session has no reason to still exist.
     LogExportFile.removeStaleExports()
 
-    _settings = State(initialValue: Self.readSettings())
     WatchContextPublisher.shared.activate()
 
     // What mirroring actually does, as opposed to what it was asked for or
@@ -76,30 +72,14 @@ struct DrinkTrackerApp: App {
     // no configuration fixes. It launches anyway, rather than crash-looping a
     // user who then has no way to reach their log; it says so on Today and in
     // Settings, writes nothing to Health, and asks for the store again on each
-    // activation, below. See docs/decisions/0004-a-failed-store-degrades-to-memory.md.
-    _store = State(initialValue: StoreSession())
-  }
-
-  /// The settings as they are stored now.
-  ///
-  /// With the settings bridge to a paired watch (watch Phase 2, ADR-0041): the
-  /// region and counter seed cross to the wrist whenever either changes, and
-  /// the publisher re-sends the current pair on activation and on every
-  /// foregrounding, below. Only these two values cross, and never a row.
-  private static func readSettings() -> AppSettings {
-    let settings = AppSettings()
-    settings.watchBridge = { region, counterSeed in
-      WatchContextPublisher.shared.publish(
-        WatchContext(region: region, counterSeed: counterSeed, sentAt: .now)
-      )
-    }
-    return settings
+    // activation, below, and from Settings' "Try again".
+    // See docs/decisions/0004-a-failed-store-degrades-to-memory.md.
+    _session = State(initialValue: AppSession())
   }
 
   var body: some Scene {
     WindowGroup {
-      StoreRoot(store: store)
-        .environment(settings)
+      StoreRoot(session: session)
         .environment(health)
         .environment(tipJar)
         .preferredColorScheme(
@@ -111,7 +91,7 @@ struct DrinkTrackerApp: App {
       case .active:
         // Before anything else here reads the log. Does nothing unless this
         // launch is on memory.
-        reopenStoreIfNeeded()
+        session.reopenStoreIfNeeded()
         // Settings can change while the watch is out of reach; an application
         // context is latest-value-wins, so re-sending the current pair on every
         // foreground costs nothing and covers a watch paired since last time.
@@ -135,11 +115,49 @@ struct DrinkTrackerApp: App {
       }
     }
   }
+}
+
+/// What a launch of the app runs on: its store, and the settings read beside it.
+///
+/// An object of its own, in the environment, because two things ask for a store
+/// that could not be opened: the app, each time it comes to the front, and the
+/// "Try again" button in Settings (ADR-0072).
+@MainActor
+@Observable
+final class AppSession {
+  /// The shared store, or memory while that cannot be opened.
+  let store: StoreSession
+  private(set) var settings: AppSettings
+
+  init() {
+    settings = Self.readSettings()
+    store = StoreSession()
+  }
+
+  /// The settings as they are stored now.
+  ///
+  /// With the settings bridge to a paired watch (watch Phase 2, ADR-0041): the
+  /// region and counter seed cross to the wrist whenever either changes, and
+  /// the publisher re-sends the current pair on activation and each time the
+  /// app comes to the front. Only these two values cross, and never a row.
+  private static func readSettings() -> AppSettings {
+    let settings = AppSettings()
+    settings.watchBridge = { region, counterSeed in
+      WatchContextPublisher.shared.publish(
+        WatchContext(region: region, counterSeed: counterSeed, sentAt: .now)
+      )
+    }
+    return settings
+  }
 
   /// Asks again for a store this launch could not open, and says in the
   /// timeline what came of it. The widgets drew the store without whatever was
   /// logged on memory, so they redraw once it has been carried in.
-  private func reopenStoreIfNeeded() {
+  ///
+  /// - Returns: whether the app runs on the store, as an ordinary launch does
+  ///   without asking.
+  @discardableResult
+  func reopenStoreIfNeeded() -> Bool {
     switch store.retryIfInMemory() {
     case .notNeeded:
       break
@@ -152,6 +170,7 @@ struct DrinkTrackerApp: App {
     case .failed(let error):
       Diagnostics.appendTimeline("still on memory: \(error)")
     }
+    return !store.isInMemory
   }
 }
 
@@ -163,8 +182,10 @@ struct DrinkTrackerApp: App {
 /// a launch whose store opened, which is every ordinary one, the identity never
 /// changes.
 private struct StoreRoot: View {
-  let store: StoreSession
+  let session: AppSession
   @Environment(HealthKitService.self) private var health
+
+  private var store: StoreSession { session.store }
 
   /// CloudKit posts these on a queue of its own.
   private let mirroringEvents = NotificationCenter.default
@@ -175,6 +196,8 @@ private struct StoreRoot: View {
     RootView()
       .id(ObjectIdentifier(store.container))
       .modelContainer(store.container)
+      .environment(session)
+      .environment(session.settings)
       // A drink that this device and another both imported from Health shows up
       // twice once iCloud has brought the other's row. That can happen with no
       // screen up, hence once for each store; and on a new device it happens in

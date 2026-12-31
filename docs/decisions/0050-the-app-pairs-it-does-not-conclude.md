@@ -457,3 +457,12 @@ them) was never affected: primary is drawn at #F2F2F2.
 **Verified on the owner's iPhone (iOS 27) the same night** — "Verified on my phone
 it's fixed": the card titles in dark mode and every segmented picker switching on one
 tap, beside the rows at every range (ADR-0048's amendment of this date).
+
+## Note — 2026-12-31 (the switches' heading in Settings)
+
+The four switches are on a card titled "Apple Watch features", in the group
+"Apple Health and your log", since Settings was regrouped (ADR-0072). They had
+a section of their own, "Apple Health on Trends". The name says where the
+figures come from, and the note under the switches still says that they are
+shown on Trends. Their order, captions and defaults are unchanged, and so is
+what each one asks Health for and when.

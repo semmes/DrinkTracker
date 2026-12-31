@@ -5,9 +5,9 @@ the 1.8 spec: the project constraints and the App Review claims are hard rules, 
 states what it adds and what it must not become, and a claims table, added at release, is the
 record of what was said to Apple and why it stays true.
 
-**1.8 is in review** (build 1.8 (2), archived from 878d32c, submitted 2026-12-17; the App
-Store still showed 1.7 on 2026-12-21). `MARKETING_VERSION` is 1.9 on main from this train's
-first commit. A fix 1.8 needs is cut from 878d32c, not from `main`, and says so.
+**1.8 is live** (2026-12-25, build 1.8 (2), archived from 878d32c). `MARKETING_VERSION` is 1.9
+on main from this train's first commit. A fix that must ship as a 1.8.1 is cut from 878d32c,
+not from `main`, and says so.
 
 **The archive rule** is 1.8's: a checkout up to date with `origin/main`, Xcode 27.1 or later
 (ADR-0065; the day sheet's swipes need the Xcode 27 SDK), and the archive's source paths read
@@ -93,3 +93,23 @@ Four change nothing a reader sees:
 
 **21 changes nothing.** The Home Screen widget may show its count on a locked phone, in Today
 View or StandBy. The owner meant it to (ADR-0045's 2026-12-22 note).
+
+## Settings in cards, with a button for each thing wrong
+
+The owner's design, chosen and edited on a canvas on 2026-12-29 and built on 2026-12-31 (ADR-0072).
+
+| What changes for a reader | Record |
+|---|---|
+| Settings is six headed groups of the cards Trends and the calendar use. It was eleven headings over nineteen tiles | ADR-0072; design system, the Settings page row |
+| "Buy me a drink" is first on the page, as a test of whether more people tip | ADR-0012's note of 2026-12-29 |
+| With Health refused, or iCloud not syncing, a button under the words goes to the Settings app. With the app's storage out of reach, one tries it again | ADR-0072; ADR-0004's note of 2026-12-31 |
+| The iCloud line changes as the account and each sync do, with the page up | ADR-0004's note of 2026-12-31 |
+| The export's files are named for the day they are shared on, however long the page has been up | ADR-0015's note of 2026-12-31 |
+| At the largest text sizes "Compare with" is rows with a check, as the page's other two choices were | ADR-0072 |
+
+**What it must not become.** The tip row is a row: no badge, count or reminder on it, and nothing
+elsewhere in the app that points at it (ADR-0012). A button is drawn only under something that is
+wrong and that a press can help.
+
+No schema change, no CloudKit step, and no new permission, entitlement or data type. The privacy
+policy loses the name of a heading that is gone, and takes a new date.

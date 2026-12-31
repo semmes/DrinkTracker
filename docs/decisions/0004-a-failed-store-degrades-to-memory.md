@@ -767,6 +767,39 @@ nothing of such a drink while the app was on memory, and had it two seconds afte
 
 **Left as it was:** the iCloud line still asks `Diagnostics.storeMode`, not the container.
 
+## Note, 2026-12-31 — Settings asks the log, and can ask for the store
+
+**"Try again".** The redesigned Settings (ADR-0072) has this button under "Not saving — storage
+unavailable". It does what coming back to the app does (the 2026-12-21 amendment): it asks for the
+store and, where that opens, carries in what was logged meanwhile, reads the settings again and
+rebuilds every screen on it, which leaves the reader on Today. The store and the settings read
+beside it moved out of the app's own body into `AppSession`. The button and coming back to the app
+both call its `reopenStoreIfNeeded`, which answers whether the app is on the store. When a press
+does not help, nothing on the page would move, so the note under the status says "still", the phone
+gives its error haptic, and VoiceOver hears the status again.
+
+It is not the retry the 2026-09-15 amendment refused. That one would have hurried iCloud's
+transfers, which are the system's to schedule. This asks for the app's own file, and is drawn only
+while there is none.
+
+**The iCloud line asks the log too**, which the note above had left. The card that holds both
+statuses asks the container once (`DrinkRepository.isInMemory`) and tells each. With that
+`Diagnostics.isStoreInMemory` and `Diagnostics.hasEverSynced`, which only the old line read, are
+gone. This record, the watch's plan and its design still name the first, but the watch's counter
+has long been told by its app instead. `storeMode` is still recorded, for Settings' Diagnostics.
+
+**And it keeps up.** The old line said what the account check and the last sync had recorded when it
+was drawn, and nothing drew it again when either changed. It follows both now, and the account is
+asked about when the page comes up and when the app comes back to it, not only by Today's sweep.
+
+**Verified.** Tier 2, source scans in `SettingsPageTests` and `StoreSessionTests`, which fail on
+the faults planted in a scratch copy. Tier 3 on throwaway iPhone 17 Pro simulators on iOS 26.5 and
+27.2, the store file overwritten with noise: a press that fails changes the note and keeps the
+button; with the file put right, a press lands on Today, and the drink logged on memory is in the
+store.
+
+**Not verified:** a real failure to open on a device, and the haptic and the announcement.
+
 ## How to reopen
 
 If Tier 4 testing shows the no-CloudKit rung corrupts or silently drops writes on a

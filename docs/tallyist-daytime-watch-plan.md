@@ -594,7 +594,7 @@ watches, the owner's Series 12 evenings count for less than their earlier ones.
 
 ### Phase 1: the arithmetic
 
-`DrinkTrackerCore` only, with the ADR (0072, or the next free number). Tier 1 tests cover a
+`DrinkTrackerCore` only, with the ADR (0073, or the next free number). Tier 1 tests cover a
 clock-change day, a first drink after midnight, a noon stamp, a Health import, missing hours,
 a watch worn to bed, a night out until 2 AM, lunches among evenings, an hour with too few
 no-alcohol days, and a column one day short on either side.
