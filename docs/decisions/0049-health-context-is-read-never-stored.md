@@ -349,3 +349,39 @@ joins the switched-on set like the third.
 **Cost.** The render's simulator number is in
 `docs/health-pairing-phase-0-findings.md` §3 with the others, a floor as
 they are; the phone's is the owner's to read.
+
+## Amendment, 2026-12-31 (heart rate by the hour, ADR-0073)
+
+**A fifth read, and one query behind three.** `hourlyHeartRate` asks for the average of each
+clock hour twice: of the readings marked as taken while still, which the figures use, and of
+every reading, which only says whether something was worn at 4 AM. A reading typed into Health
+is in neither. Decision 6's query now takes its step and its conditions from the caller, so
+resting heart rate, heart rate variability and this share it. Decisions 1, 2, 4 and 5 hold: the
+hours exist for one render, every kind of nothing is one empty answer, today is never read, and
+the read leaves one line, `heart rate · 364 days · 0.21 s`.
+
+**It is asked for by itself.** Heart rate is not a `PairedMetric`, so none of the four switches
+and no answer to the offer can bring it along. `requestHeartRateAuthorization` is its own
+request, and iOS's sheet then lists heart rate alone.
+
+**Nothing calls it yet, and a test keeps it that way until the policy changes.** The privacy
+policy says the app reads no other Health data. `HeartRateSourceTests` fails the moment a file
+in the app calls the read while the policy, the app's copy of it or the words on iOS's sheet
+don't name heart rate itself.
+
+**Checked on simulators, against a year of made-up readings whose answers were worked out
+separately,** on iOS 26.5 and 27.2:
+
+- Every hour matches, on both clock-change nights too, and each starts on the mark.
+- Readings that were moving, unmarked or typed in stay out of the still average. One marked as
+  not typed in counts.
+- A run of readings kept as one sample is split where it crosses the hour.
+- Within an hour each reading has one vote: 60, 60 and 120 average 80, though the header calls
+  the type temporally weighted.
+- With 30 days shared, the hours since then come back and no others. Refused, nothing does, and
+  the app can't tell.
+- The two daily reads give the same answers as before they shared the query.
+- A year takes about 0.2 seconds there. A phone's cost is the owner's to read.
+
+Decision 7's `earliestAuthorizedSampleDate` is still not read here. The card needs it, because
+its bottom line says how far back the figures go.

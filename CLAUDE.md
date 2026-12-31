@@ -630,9 +630,9 @@ tip jar first as a test and a button for each thing wrong with Health or iCloud.
 phone the same day and merged at their word (#241; the bullet "Settings in cards…", ADR-0072).**
 **The same day the heart rate plan's Phase 0 ran: enough of the owner's evenings count, and they
 approved the card, with the new rows in one card with the overnight ones (the bullet "Heart rate
-around a drink, Phase 0…"). They then said to build it, and its arithmetic landed with nothing on
-screen (the bullet "Heart rate around a drink, Phase 1…", ADR-0073). The card waits for 1.9 to go
-out.**
+around a drink, Phase 0…"). They then said to build it, and its arithmetic and its read landed with
+nothing on screen (the bullets "Heart rate around a drink, Phase 1…" and "…Phase 2…", ADR-0073). The
+card waits for 1.9 to go out.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7837,3 +7837,25 @@ Open items for v1.2:
   - **Tooling,** untracked in `Claude outputs/daytime-watch/card-check/`: `figures.py` writes the
     made-up years with their answers, and `CrossCheck.swift` is copied into a scratch copy of the
     package's tests to compare them (`FIGURES=… swift test --filter CrossCheck`).
+- **Heart rate around a drink, Phase 2: the read (2026-12-31; ADR-0049's amendment).**
+  `HealthKitService.hourlyHeartRate` gives the average of each clock hour, from the readings marked as
+  still and from all of them. Nothing calls it.
+  - **Rules for what builds on it:**
+    - **The first screen that calls it brings the policy.** `HeartRateSourceTests` fails until
+      `docs/privacy-policy.md`, `PrivacyPolicyView.swift` and both `NSHealthShareUsageDescription`
+      lines name heart rate itself. "Resting heart rate" doesn't count.
+    - Ask with `requestHeartRateAuthorization`. Heart rate is not a `PairedMetric`: accepting the offer
+      turns every one of those on.
+    - Resting heart rate, heart rate variability and this now share one query (`averages(of:…)`).
+      Readings typed into Health are left out of this one only. The owner decides about the two that ship.
+  - **Verified** on throwaway simulators, iOS 26.5 and 27.2, with a scratch copy of the app reading a
+    year of made-up readings: every hour and every figure matches answers worked out separately, with
+    everything shared, with 30 days shared and with access refused. 251 integration tests on both, and
+    the watch build.
+  - **Not verified:** a real phone's readings, and how long a year takes there.
+  - **Learned:** Health averages an hour's readings one vote each (60, 60 and 120 give 80), and splits a
+    run of readings at the hour mark. iOS 27's sheet hides "Continue" below the fold because the
+    permission text is long, so keep the words this adds short.
+  - **Tooling,** untracked in `Claude outputs/daytime-watch/simulator-harness/`: a freshly erased
+    simulator takes up to two minutes to bring Health's sheet up, and three at once overload the Mac.
+    This Mac has Xcode 27.3 now.
