@@ -302,3 +302,12 @@ Turning it on asks Health for heart rate alone, and answers the offer, as turnin
 does. If Health still hasn't been asked by the time Trends has rows to show, Trends asks, once a
 visit, after it has asked for the others. The offer stands under the card's new heading and says what
 it said.
+
+**Every read waits for the sheet to be answered**, whichever range's read asked for it. Until now a range
+pressed while the sheet was on its way was read at once and found nothing, and nothing read it again
+after "Allow". The rows stayed away until the next press, the overnight ones too, ever since Trends
+began to ask. Leaving Trends now drops a sheet that hasn't come up yet, and the next visit asks.
+
+Seen on simulators with the sheet held back eight seconds. The code before this lost the rows to a range
+pressed meanwhile, and put the sheet over Today once Trends was left. This one does neither, and a second
+visit asked and showed the rows.

@@ -76,6 +76,9 @@ struct TrendsView: View {
   @State private var askedPairingMetrics: Set<PairedMetric> = []
   /// The same, for heart rate around a first drink (ADR-0073).
   @State private var hasAskedForHeartRate = false
+  /// The asking under way, apart from the read that began it, because a range
+  /// change ends that read and not the sheet it asked for (`askForReads`).
+  @State private var asking: Task<Void, Never>?
 
   /// The raw x value the selection gesture hands back — a Date, never an index
   /// and never a `PeriodDetail` snapshot. A Date survives inserts, re-sorts,
@@ -213,12 +216,17 @@ struct TrendsView: View {
         .task(id: pairingRead(for: snapshot)) {
           if let read = pairingRead(for: snapshot) {
             await askForReads(of: read)
+            // Another read may have taken over while a sheet was up.
+            guard !Task.isCancelled else { return }
             await pairing.load(read, health: health)
           } else {
             pairing.clear()
           }
         }
         .onDisappear {
+          // A sheet that hasn't come up yet would come up over another tab.
+          // The next visit still waits for one that already has.
+          asking?.cancel()
           askedPairingMetrics = []
           hasAskedForHeartRate = false
           // The tile picked lasts the visit too (ADR-0069).
@@ -463,23 +471,34 @@ struct TrendsView: View {
   /// Health's own sheet, for each kind of reading this visit could draw and
   /// has never been asked for: once a visit each, and only where the log by
   /// itself holds enough for a row.
+  ///
+  /// First it waits for the asking under way, whichever range's read began it.
+  /// A read made before the answer finds nothing, and nothing would read again
+  /// once the reader said yes. Waiting also keeps two requests from standing at
+  /// once, of which Apple says nothing.
   private func askForReads(of read: HealthPairingRead) async {
+    await asking?.value
+    guard !Task.isCancelled else { return }
+
     let askable = read.metrics.filter {
       read.request.buckets.clearsGate(minimumNights: $0.minimumNights(at: read.request.range))
     }
     let unasked = askable.subtracting(askedPairingMetrics)
-    if !unasked.isEmpty {
-      askedPairingMetrics.formUnion(unasked)
-      if await health.pairingReadsNeedAsking(for: unasked) {
+    let asksForHeartRate = read.request.firstDrinkMinimum != nil && !hasAskedForHeartRate
+    guard !unasked.isEmpty || asksForHeartRate else { return }
+
+    askedPairingMetrics.formUnion(unasked)
+    if asksForHeartRate { hasAskedForHeartRate = true }
+    let ask = Task {
+      if !unasked.isEmpty, await health.pairingReadsNeedAsking(for: unasked), !Task.isCancelled {
         await health.requestPairingAuthorization(for: unasked)
       }
-    }
-    if read.request.firstDrinkMinimum != nil, !hasAskedForHeartRate {
-      hasAskedForHeartRate = true
-      if await health.heartRateNeedsAsking() {
+      if asksForHeartRate, await health.heartRateNeedsAsking(), !Task.isCancelled {
         await health.requestHeartRateAuthorization()
       }
     }
+    asking = ask
+    await ask.value
   }
 
   /// "Show these on Trends": the offer is answered, the system's sheet asks

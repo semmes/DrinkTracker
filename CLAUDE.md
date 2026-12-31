@@ -7884,9 +7884,14 @@ Open items for v1.2:
       page names four figures.
     - The rows aren't cases of `PairedMetric`, so the offer doesn't name them and taking it up doesn't
       turn them on. `isAnyHealthPairingOn` means the other four.
-    - **A read for this card leaves out what was typed into Health** (`notTypedIn`), since the heading
-      says that a watch or wearable recorded it. That changed three of the four rows too; only a watch
-      can write wrist temperature.
+    - **Nothing typed into Health is in a figure on this card**, since the heading says that a watch or
+      wearable recorded it. The averages leave it out in the one query they share (`notTypedIn`). A
+      night with any typed-in sleep is left out whole (`SleepSample.isTypedIn`), because a sum without
+      that part would be short. That changed three of the four rows too; only a watch can write wrist
+      temperature.
+    - **Ask Health for a new kind of reading in `askForReads`.** Every range's read waits there for the
+      sheet to be answered, and leaving Trends drops one that hasn't come up. A read made before the
+      answer finds nothing, and nothing reads again after it.
     - `SharedSpan` says how far back the card goes. "Since Dec 1" is only for when nothing on it goes
       back further.
   - **Verified** on simulators with a year of made-up readings, on iOS 26.5 and 27.2. The card is the
@@ -7895,7 +7900,9 @@ Open items for v1.2:
     the heading over an offer nobody has answered. The figures match answers worked out separately.
     Sharing 30 days, sharing some kinds for longer than others and refusing each show what they should,
     and the switch asks for heart rate alone. Pressing through the ranges with the reads slowed down, no
-    figure stands under another range's name. On an iPad the card reads whole, upright and on its side.
+    figure stands under another range's name. A range pressed, or Trends left, just before Apple's sheet
+    comes up was run beside the code before it, which lost the rows and put the sheet over Today. On an
+    iPad the card reads whole, upright and on its side.
   - **Not verified:** a real phone, and VoiceOver itself (its sentences were read off the app's own
     elements).
   - **Learned:** iOS 27's `earliestAuthorizedSampleDate(for:)` names a kind only where it is shared from

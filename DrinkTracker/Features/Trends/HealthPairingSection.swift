@@ -79,10 +79,13 @@ struct HealthPairingSection: View {
         // covered: on a range change the previous card stands until the new
         // read lands, then both the figures and their source line change
         // together, so a figure is never shown under another range's name.
+        // How far back that line goes is asked of the rows drawn, because a
+        // switch turned off takes its row away before the next read lands.
         if let card = shown.card {
           HealthPairingCard(
             rows: shown.rows, firstDrink: shown.firstDrink, range: card.request.range,
-            span: card.span, temperatureUnit: card.temperatureUnit)
+            span: card.span(of: shown.rows.map(\.metric), aroundFirstDrink: shown.firstDrink != nil),
+            temperatureUnit: card.temperatureUnit)
         }
 
         if shown.offer {
@@ -183,6 +186,14 @@ enum TemperatureUnit: Hashable, Sendable {
     case .fahrenheit: .fahrenheit
     }
   }
+}
+
+/// For each kind of reading the reader shares only from some day on, the
+/// moment before which they share none of it (iOS 27, `SharedSpan`). A kind
+/// that isn't here is shared whole.
+struct ReadLimits: Equatable {
+  var overnight: [PairedMetric: Date] = [:]
+  var heartRate: Date?
 }
 
 extension PairedMetric {
@@ -340,8 +351,15 @@ final class HealthPairingModel {
     let temperatureUnit: TemperatureUnit
     /// Heart rate around a first drink, or nil: not read, or too few days.
     let aroundFirstDrink: FirstDrinkFigures?
-    /// How far back these figures go, for the line under the card.
-    let span: SharedSpan
+    /// How far back the readings behind these figures are shared.
+    let limits: ReadLimits
+
+    /// How far back the rows on the card go, for the line under it.
+    func span(of metrics: [PairedMetric], aroundFirstDrink: Bool) -> SharedSpan {
+      let shared: [Date?] =
+        metrics.map { limits.overnight[$0] } + (aroundFirstDrink ? [limits.heartRate] : [])
+      return SharedSpan(limits: shared, window: request.window, calendar: request.calendar)
+    }
   }
 
   private(set) var loaded: Loaded?
@@ -458,15 +476,12 @@ final class HealthPairingModel {
         days, heartRate: heartRate, minimumDays: minimum)
     }
 
-    // Only the kinds with a row: how far back an absent one goes would be
-    // said of rows that aren't there.
     let limits = await health.readLimits(
       for: metrics.filter { figures[$0] != nil }, heartRate: aroundFirstDrink != nil)
     guard !Task.isCancelled else { return }
     let result = Loaded(
       request: request, figures: figures, temperatureUnit: temperatureUnit,
-      aroundFirstDrink: aroundFirstDrink,
-      span: SharedSpan(limits: limits, window: request.window, calendar: request.calendar))
+      aroundFirstDrink: aroundFirstDrink, limits: limits)
     guard result != loaded else { return }
     withAnimation(.smooth(duration: 0.25)) {
       loaded = result

@@ -768,6 +768,11 @@ final class HealthKitService {
   /// session that begins before the window's first day is filed under a night
   /// the domain does not list and drops on its own.
   ///
+  /// Sleep typed into Health is read and marked, not left out here as the
+  /// averages leave it out (`notTypedIn`). A night is a sum, so without its
+  /// typed-in part it would still count, and count short; the domain needs to
+  /// know which nights those are to leave them out whole.
+  ///
   /// The query is a plain sample query — the second query shape beside
   /// `dailyAverages`, because sleep is a category type with no statistics to
   /// ask for — and its cost is the breadcrumb written after every query, per
@@ -788,11 +793,8 @@ final class HealthKitService {
       predicates: [
         .categorySample(
           type: HKCategoryType(.sleepAnalysis),
-          predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForSamples(
-              withStart: window.start, end: window.end, options: [.strictEndDate]),
-            Self.notTypedIn,
-          ])
+          predicate: HKQuery.predicateForSamples(
+            withStart: window.start, end: window.end, options: [.strictEndDate])
         )
       ],
       sortDescriptors: [SortDescriptor(\.startDate)]
@@ -814,7 +816,9 @@ final class HealthKitService {
 
     return samples.compactMap { sample -> SleepSample? in
       guard let stage = SleepStage(healthKitValue: sample.value) else { return nil }
-      return SleepSample(start: sample.startDate, end: sample.endDate, stage: stage)
+      return SleepSample(
+        start: sample.startDate, end: sample.endDate, stage: stage,
+        isTypedIn: sample.metadata?[HKMetadataKeyWasUserEntered] as? Bool ?? false)
     }
   }
 
@@ -910,9 +914,7 @@ final class HealthKitService {
 
     let started = ContinuousClock.now
     let days =
-      (try? await averages(
-        of: type, unit: unit, every: DateComponents(day: 1), matching: [Self.notTypedIn], in: window))
-      ?? []
+      (try? await averages(of: type, unit: unit, every: DateComponents(day: 1), in: window)) ?? []
     let elapsed = ContinuousClock.now - started
     // A read the task was cancelled under (a range change mid-query) is not
     // the cost the owner reads off this line; it is a truncated one.
@@ -983,29 +985,34 @@ final class HealthKitService {
       allowedValues: [NSNumber(value: HKHeartRateMotionContext.sedentary.rawValue)])
     return try await averages(
       of: HKQuantityType(.heartRate), unit: .count().unitDivided(by: .minute()),
-      every: DateComponents(hour: 1),
-      matching: whileStill ? [Self.notTypedIn, still] : [Self.notTypedIn], in: window)
+      every: DateComponents(hour: 1), matching: whileStill ? [still] : [], in: window)
   }
 
   // MARK: - What every row on the card shares
 
   /// Leaves out what somebody typed into Health by hand. The card is headed
   /// "From Apple Watch or wearable device", and nothing wore that reading.
-  /// Wrist temperature needs no such condition: only a watch can write it.
+  /// Every average has this condition; sleep is a sum and has a rule of its
+  /// own; wrist temperature needs neither, because only a watch can write it.
   private static let notTypedIn = NSCompoundPredicate(
     notPredicateWithSubpredicate: HKQuery.predicateForObjects(
       withMetadataKey: HKMetadataKeyWasUserEntered, allowedValues: [NSNumber(value: true)]))
 
-  /// For each kind of reading on the card, the moment before which the reader
-  /// shares none of it with the app, or nil where they set no such moment.
-  /// iOS 27 asks them how far back to share each kind (`SharedSpan`).
+  /// How far back the reader shares each kind of reading on the card. iOS 27
+  /// asks them for each kind (`SharedSpan`).
   ///
-  /// Nil too where Health can't say: before iOS 27, or built without the means
-  /// to ask. The card then names its whole range, as it always has.
-  func readLimits(for metrics: [PairedMetric], heartRate: Bool) async -> [Date?] {
-    let types = metrics.map(Self.readType) + (heartRate ? [HKQuantityType(.heartRate)] : [])
-    let limits = await limits(of: Set(types))
-    return types.map { limits[$0] }
+  /// No limits where Health can't say: before iOS 27, or built without the
+  /// means to ask. The card then names its whole range, as it always has.
+  func readLimits(for metrics: [PairedMetric], heartRate: Bool) async -> ReadLimits {
+    let heartRateType = HKQuantityType(.heartRate)
+    var types = Set(metrics.map(Self.readType))
+    if heartRate { types.insert(heartRateType) }
+    let limits = await limits(of: types)
+    var result = ReadLimits(heartRate: limits[heartRateType])
+    for metric in metrics {
+      result.overnight[metric] = limits[Self.readType(for: metric)]
+    }
+    return result
   }
 
   private func limits(of types: Set<HKObjectType>) async -> [HKObjectType: Date] {
@@ -1021,8 +1028,9 @@ final class HealthKitService {
 
   /// The averages of a *discrete* quantity over `window`, one for each step
   /// that has a reading. A step without one is absent, never zero, which is
-  /// what the domain's floors count on. It throws when the store couldn't
-  /// answer, for the one caller to whom that isn't the same as no readings.
+  /// what the domain's floors count on. Nothing typed in by hand is in any of
+  /// them, whoever asks. It throws when the store couldn't answer, for the one
+  /// caller to whom that isn't the same as no readings.
   private func averages(
     of type: HKQuantityType,
     unit: HKUnit,
@@ -1035,7 +1043,8 @@ final class HealthKitService {
     let descriptor = HKStatisticsCollectionQueryDescriptor(
       predicate: .quantitySample(
         type: type,
-        predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [inWindow] + conditions)),
+        predicate: NSCompoundPredicate(
+          andPredicateWithSubpredicates: [inWindow, Self.notTypedIn] + conditions)),
       options: .discreteAverage,
       anchorDate: window.start,
       intervalComponents: step

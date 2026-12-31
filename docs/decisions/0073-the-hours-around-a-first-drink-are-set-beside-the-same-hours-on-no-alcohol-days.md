@@ -83,12 +83,13 @@ left to the build:
   beside the column heads, and turning an overnight switch on would move it down the card. This way
   that puts a row in and moves nothing else. It costs 26pt.
 - **Readings typed into Health are in no row**, old or new, because the heading names a device. A
+  night with any typed-in sleep is left out whole, or it would count short (ADR-0049's amendment). A
   reading another app wrote stays, since nothing in Health says that a device was worn.
 - **The line under the card says how far back its figures go.** iOS 27 lets somebody share one kind
   of reading only from a day on. When that cuts every row short, the line says "since Dec 1", by
   whichever goes back furthest. When any row covers the whole range it says "last 13 weeks", and the
-  note adds that some rows go back only as far as those readings are shared. `SharedSpan` has the
-  rule.
+  note adds that some rows go back only as far as those readings are shared. It goes by the rows drawn,
+  so a row that is switched off takes its share of the line with it. `SharedSpan` has the rule.
 - **The switch is in Settings and nowhere else.** The offer on Trends doesn't name these rows,
   because accepting it turns on everything it lists. The switch asks for heart rate alone, and its
   caption says where the rows show, since Trends opens on Week and they don't show there.

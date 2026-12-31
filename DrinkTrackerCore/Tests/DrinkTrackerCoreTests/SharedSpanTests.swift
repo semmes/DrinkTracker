@@ -66,6 +66,22 @@ struct SharedSpanTests {
     #expect(!shared.differs)
   }
 
+  /// Far enough from both the machine's own zone and CI's that borrowing
+  /// either would name another day.
+  @Test("The day is the reader's, wherever the tests run", arguments: ["Pacific/Auckland", "Pacific/Honolulu"])
+  func theReadersDay(zone: String) throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: zone))
+    func at(_ month: Int, _ day: Int, _ hour: Int = 0) -> Date {
+      calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+    }
+    let window = DateInterval(start: at(10, 2), end: at(12, 31))
+    for hour in [1, 12, 23] {
+      let shared = SharedSpan(limits: [at(12, 1, hour)], window: window, calendar: calendar)
+      #expect(shared.since == at(12, 1))
+    }
+  }
+
   @Test("A card with nothing on it names the range")
   func nothingRead() {
     let shared = span()
