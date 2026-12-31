@@ -78,9 +78,9 @@ Found on the way, and fixed with them:
 
 Five change nothing a reader sees:
 
-- **The arithmetic for heart rate around a first drink** (ADR-0073), in the core package. Nothing
-  calls it, so 1.9 reads no new Health data and says nothing about it. The card comes after 1.9,
-  in a release of its own.
+- **The arithmetic for heart rate around a first drink, and the read behind it** (ADR-0073). Nothing
+  calls either, and a test keeps it so, so 1.9 reads no new Health data and says nothing about it.
+  The card comes after 1.9, in a release of its own.
 
 - **The contract at 3.6.0**, from 3.2.1. The core suite runs its new cases: spending's average
   (3.5.0), the stamp a drink logged onto a past day takes, and both export files (3.3.0). The

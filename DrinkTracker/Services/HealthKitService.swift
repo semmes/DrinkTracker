@@ -653,8 +653,7 @@ final class HealthKitService {
   /// know what the store refuses to say. The next read either returns values
   /// or it returns none; those are the same state to the pairing.
   func requestPairingAuthorization(for metrics: Set<PairedMetric>) async {
-    guard HKHealthStore.isHealthDataAvailable(), !metrics.isEmpty else { return }
-    try? await store.requestAuthorization(toShare: [], read: Self.readTypes(for: metrics))
+    await requestReading(Self.readTypes(for: metrics))
   }
 
   /// Resting heart rate, one value per calendar day that has one, over the
@@ -742,9 +741,17 @@ final class HealthKitService {
   /// decision 1. An answer HealthKit cannot give (`.unknown`, or a throw)
   /// asks nothing.
   func pairingReadsNeedAsking(for metrics: Set<PairedMetric>) async -> Bool {
-    guard HKHealthStore.isHealthDataAvailable(), !metrics.isEmpty else { return false }
-    let status = try? await store.statusForAuthorizationRequest(
-      toShare: [], read: Self.readTypes(for: metrics))
+    await needsAsking(toRead: Self.readTypes(for: metrics))
+  }
+
+  private func requestReading(_ types: Set<HKObjectType>) async {
+    guard HKHealthStore.isHealthDataAvailable(), !types.isEmpty else { return }
+    try? await store.requestAuthorization(toShare: [], read: types)
+  }
+
+  private func needsAsking(toRead types: Set<HKObjectType>) async -> Bool {
+    guard HKHealthStore.isHealthDataAvailable(), !types.isEmpty else { return false }
+    let status = try? await store.statusForAuthorizationRequest(toShare: [], read: types)
     return status == .shouldRequest
   }
 
@@ -877,8 +884,8 @@ final class HealthKitService {
     return unit == HKUnit.degreeFahrenheit() ? .fahrenheit : .celsius
   }
 
-  /// One daily statistics query, shared by every *discrete* per-day quantity
-  /// the pairing reads. Adding a metric is a public method above naming its
+  /// One average a day, shared by every *discrete* per-day quantity the
+  /// pairing reads. Adding a metric is a public method above naming its
   /// type, unit and breadcrumb label — never a second copy of this. Two
   /// mistakes there are Objective-C exceptions, which the `try?` below cannot
   /// catch: asking for a discrete average of a cumulative type, and a unit
@@ -897,19 +904,9 @@ final class HealthKitService {
     guard let window = HealthPairing.readWindow(for: range, endingBefore: now, calendar: calendar)
     else { return [] }
 
-    let descriptor = HKStatisticsCollectionQueryDescriptor(
-      predicate: .quantitySample(
-        type: type,
-        predicate: HKQuery.predicateForSamples(
-          withStart: window.start, end: window.end, options: [.strictStartDate])
-      ),
-      options: .discreteAverage,
-      anchorDate: window.start,
-      intervalComponents: DateComponents(day: 1)
-    )
-
     let started = ContinuousClock.now
-    let collection = try? await descriptor.result(for: store)
+    let days =
+      (try? await averages(of: type, unit: unit, every: DateComponents(day: 1), in: window)) ?? []
     let elapsed = ContinuousClock.now - started
     // A read the task was cancelled under (a range change mid-query) is not
     // the cost the owner reads off this line; it is a truncated one.
@@ -920,11 +917,98 @@ final class HealthKitService {
       seconds: Double(elapsed.components.seconds)
         + Double(elapsed.components.attoseconds) / 1e18
     )
-    guard let collection else { return [] }
+    return days
+  }
 
-    // A day with no sample has no average and contributes nothing — absent,
-    // never zero, which is what the domain's gate counts on.
-    return collection.statistics()
+  // MARK: - Heart rate around a first drink (ADR-0073)
+
+  /// Shows iOS's sheet for heart rate, if it was never answered there.
+  ///
+  /// Heart rate through the day is asked for by itself and only from its own
+  /// switch. It is in no `PairedMetric`, so neither the four overnight
+  /// switches nor the offer that turns them on can ask for it.
+  func requestHeartRateAuthorization() async {
+    await requestReading([HKQuantityType(.heartRate)])
+  }
+
+  /// Whether that sheet has yet to be answered on this device.
+  func heartRateNeedsAsking() async -> Bool {
+    await needsAsking(toRead: [HKQuantityType(.heartRate)])
+  }
+
+  /// Heart rate for each clock hour of `range` before the day holding `now`,
+  /// for one render: never today's, never kept, and empty for every kind of
+  /// nothing, as `restingHeartRate` says.
+  ///
+  /// Two averages an hour. The figures use the readings marked as taken while
+  /// still. The other, of every reading, only says whether somebody was
+  /// wearing something at 4 AM (`HourlyHeartRate`), so if it fails the first
+  /// is dropped too: without it, sleeping hours would pass for evenings. A
+  /// reading typed into Health is in neither: nothing wore it.
+  func hourlyHeartRate(
+    in range: DateInterval,
+    endingBefore now: Date,
+    calendar: Calendar = .current
+  ) async -> HourlyHeartRate {
+    guard
+      HKHealthStore.isHealthDataAvailable(),
+      let window = HealthPairing.readWindow(for: range, endingBefore: now, calendar: calendar)
+    else { return HourlyHeartRate(still: [], all: []) }
+
+    let started = ContinuousClock.now
+    async let still = hourlyHeartRates(in: window, whileStill: true)
+    async let all = hourlyHeartRates(in: window, whileStill: false)
+    let heartRate = try? await HourlyHeartRate(still: still, all: all)
+    let elapsed = ContinuousClock.now - started
+    guard let heartRate, !Task.isCancelled else { return HourlyHeartRate(still: [], all: []) }
+    Diagnostics.recordHealthPairingRead(
+      "heart rate",
+      days: HealthPairing.days(in: window, calendar: calendar),
+      seconds: Double(elapsed.components.seconds)
+        + Double(elapsed.components.attoseconds) / 1e18
+    )
+    return heartRate
+  }
+
+  private func hourlyHeartRates(
+    in window: DateInterval, whileStill: Bool
+  ) async throws -> [HealthSample] {
+    let typedIn = HKQuery.predicateForObjects(
+      withMetadataKey: HKMetadataKeyWasUserEntered, allowedValues: [NSNumber(value: true)])
+    let still = HKQuery.predicateForObjects(
+      withMetadataKey: HKMetadataKeyHeartRateMotionContext,
+      allowedValues: [NSNumber(value: HKHeartRateMotionContext.sedentary.rawValue)])
+    let conditions = [NSCompoundPredicate(notPredicateWithSubpredicate: typedIn)]
+    return try await averages(
+      of: HKQuantityType(.heartRate), unit: .count().unitDivided(by: .minute()),
+      every: DateComponents(hour: 1), matching: whileStill ? conditions + [still] : conditions,
+      in: window)
+  }
+
+  // MARK: - The one statistics query
+
+  /// The averages of a *discrete* quantity over `window`, one for each step
+  /// that has a reading. A step without one is absent, never zero, which is
+  /// what the domain's floors count on. It throws when the store couldn't
+  /// answer, for the one caller to whom that isn't the same as no readings.
+  private func averages(
+    of type: HKQuantityType,
+    unit: HKUnit,
+    every step: DateComponents,
+    matching conditions: [NSPredicate] = [],
+    in window: DateInterval
+  ) async throws -> [HealthSample] {
+    let inWindow = HKQuery.predicateForSamples(
+      withStart: window.start, end: window.end, options: [.strictStartDate])
+    let descriptor = HKStatisticsCollectionQueryDescriptor(
+      predicate: .quantitySample(
+        type: type,
+        predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [inWindow] + conditions)),
+      options: .discreteAverage,
+      anchorDate: window.start,
+      intervalComponents: step
+    )
+    return try await descriptor.result(for: store).statistics()
       .compactMap { statistics -> HealthSample? in
         guard
           statistics.startDate < window.end, statistics.endDate > window.start,

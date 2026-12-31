@@ -16,7 +16,8 @@ from published figures with a short script. **Nothing in this plan was measured 
 person.** What Phase 0 counted since is in `docs/daytime-watch-phase-0-findings.md`.
 
 **Status (2026-12-31):** being built. Phase 0's look and its drawing are done, and the owner said
-*"Build it"* the same day. Phase 1, the arithmetic, is built (ADR-0073), with nothing on screen.
+*"Build it"* the same day. Phase 1, the arithmetic, and Phase 2, the read, are built (ADR-0073),
+with nothing on screen.
 "Answered on 2026-12-31" under the decisions says where each one stands.
 
 **The ask (owner, 2026-12-29):** *"For the Apple Watch, some users don't sleep with it but
@@ -653,6 +654,11 @@ The hourly read and its permission, with nothing on screen. No test tier reaches
 its proof is Phase 3's render. An app may write heart rate samples, so a throwaway simulator
 can be seeded with evenings whose answer is known. Wrist temperature didn't allow that: its
 samples are read-only ([Apple's reference](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/applesleepingwristtemperature)).
+
+*Done 2026-12-31: `HealthKitService.hourlyHeartRate` and ADR-0049's amendment. The proof didn't wait
+for Phase 3: a scratch copy of the app read a year of made-up readings on iOS 26.5 and 27.2, and
+every hour and every figure matched answers worked out separately. A test fails the first time a
+screen calls the read while the privacy policy and Apple's sheet don't name heart rate.*
 
 ### Phase 3: the card, the switch and the copy
 

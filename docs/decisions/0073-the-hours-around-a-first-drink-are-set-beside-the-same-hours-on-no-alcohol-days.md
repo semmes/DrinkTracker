@@ -1,6 +1,6 @@
 # 0073 — The hours around a first drink are set beside the same hours on no-alcohol days
 
-**Status:** accepted; the arithmetic is built, and nothing is on screen yet · **Date:** 2026-12-31 ·
+**Status:** accepted; the arithmetic and the read are built, and nothing is on screen yet · **Date:** 2026-12-31 ·
 **Relates to:** ADR-0048 (the 6 AM day, the two columns and the floor), ADR-0050 (the app pairs, it
 does not conclude), ADR-0051 (how the other Health rows arrive), ADR-0052 (the other row that
 doesn't show at every range), ADR-0014, ADR-0016 and ADR-0022 (drinks other apps sent)
@@ -65,6 +65,9 @@ the owner in the message they answered with *"Build it"*.
 
 **ADR-0050 holds as it stands.** Two figures and two counts to a row, in a type with nowhere to put
 a gap, and a test that pins it.
+
+**Health does the averaging of each hour**, and the app never sees a single reading. ADR-0049's
+amendment of the same day has the read.
 
 ## Consequences
 
