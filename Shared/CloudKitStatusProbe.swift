@@ -19,8 +19,9 @@ import Foundation
 enum CloudKitStatusProbe {
 
   /// Cheap: one round trip against the local account daemon, no network fetch.
-  /// Called on launch and on every foreground, since the user can sign into iCloud
-  /// while the app is in the background and nothing would otherwise notice.
+  /// Called on launch, on every foreground and each time the phone's Settings page
+  /// comes up, since the user can sign into iCloud while the app is in the
+  /// background and nothing would otherwise notice.
   static func refresh() async {
     let container = CKContainer(identifier: AppGroup.iCloudContainerIdentifier)
     do {

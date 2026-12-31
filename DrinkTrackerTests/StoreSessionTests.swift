@@ -62,7 +62,7 @@ struct StoreSessionTests {
 
     #expect(session.isInMemory)
     #expect(DrinkRepository(context: onMemory.mainContext).isInMemory)
-    // `Diagnostics.isStoreInMemory`, which Settings reads, looks for the prefix.
+    // Settings' Diagnostics prints the mode, and its note explains these words.
     #expect(modes.count == 1)
     #expect(modes.first?.hasPrefix("IN MEMORY") == true)
 
@@ -237,7 +237,7 @@ struct StoreSessionTests {
       // Before anything else that reads the log.
       let active = try #require(onChange.range(of: "case .active:"))
       let first = onChange[active.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
-      #expect(first.hasPrefix("reopenStoreIfNeeded()"))
+      #expect(first.hasPrefix("session.reopenStoreIfNeeded()"))
       #expect(try SourceScan.block("func reopenStoreIfNeeded()", in: code).contains("store.retryIfInMemory()"))
     }
     let root = try SourceScan.block("struct StoreRoot: View", in: code)
@@ -293,41 +293,70 @@ struct StoreSessionTests {
     #expect(guardRange.lowerBound < firstCall.lowerBound, "\(function) reaches Health before asking")
   }
 
-  /// And Settings has to say so. Its Apple Health line was built from the
-  /// permission alone, so with Health allowed it went on showing a tick and
-  /// "Saving to Health" while nothing went there.
+  // MARK: - Settings, while on memory
+
+  private static let settings = "DrinkTracker/Features/Settings/SettingsHealthSection.swift"
+
+  /// Two rows of one card say what becomes of the log, and neither asks by
+  /// itself whether there is a store.
+  @Test("Settings asks the log whether it runs on memory, and tells both of its statuses")
+  func settingsAsksTheLog() throws {
+    let card = try SourceScan.block("struct SettingsStatusCard: View", in: SourceScan.code(Self.settings))
+    // Asked of the log itself, as Today asks it: any process in the App Group
+    // can write `Diagnostics.storeMode`.
+    #expect(card.contains("private var isStoreInMemory: Bool { DrinkRepository(context: modelContext).isInMemory }"))
+    #expect(card.contains("HealthStatusRow(isStoreInMemory: isStoreInMemory)"))
+    #expect(card.contains("CloudStatusRow(isStoreInMemory: isStoreInMemory)"))
+  }
+
+  /// Its Apple Health line was built from the permission alone, so with Health
+  /// allowed it went on showing a tick and "Saving to Health" while nothing went
+  /// there.
   @Test("Settings does not say drinks are saved to Health while on memory", arguments: [
     ("private var healthStatusText:", "\"Not saving to Health\""),
     ("private var healthStatusSymbol:", "\"circle.dashed\""),
-    ("private var healthFootnote:", "\"Nothing is saved to Health until the app can store it.\""),
+    ("private var healthNote:", "\"Nothing is saved to Health until the app can store it.\""),
   ])
   func settingsSaysSo(_ property: String, _ onMemory: String) throws {
-    let settings = try SourceScan.code("DrinkTracker/Features/Settings/SettingsView.swift")
-    // Asked of the log itself, as Today asks it: any process in the App Group
-    // can write `Diagnostics.storeMode`.
-    #expect(settings.contains("private var isStoreInMemory: Bool { DrinkRepository(context: modelContext).isInMemory }"))
-    #expect(try SourceScan.block("private var healthStatusColor:", in: settings)
+    #expect(try SourceScan.block("private var healthStatusColor:", in: SourceScan.code(Self.settings))
       .contains("health.authorization == .authorized && !isStoreInMemory ? .accentColor"))
     #expect(try whatSettingsSays(property, onMemoryWith: "authorized") == onMemory)
+  }
+
+  /// The row beneath says whether anything is saved at all, so memory comes
+  /// before anything iCloud answers.
+  @Test("Settings says nothing is being saved while on memory, whatever iCloud answers", arguments: [
+    ("private var cloudStatusText:", "if isStoreInMemory { return \"Not saving — storage unavailable\" }"),
+    ("private var cloudStatusSymbol:", "if isStoreInMemory { return \"exclamationmark.triangle\" }"),
+    ("private var cloudNote:", "if isStoreInMemory {"),
+  ])
+  func settingsSaysNothingIsSaved(_ property: String, _ onMemory: String) throws {
+    let settings = try SourceScan.code(Self.settings)
+    let said = try SourceScan.block(property, in: settings).trimmingCharacters(in: .whitespacesAndNewlines)
+    #expect(said.hasPrefix(onMemory))
+    #expect(try SourceScan.block("private var cloudStatusColor:", in: settings)
+      .contains("account == \"available\" && !isStoreInMemory ? .accentColor"))
+    // The note's two forms, before and after a press that did not help.
+    let note = try SourceScan.block("if isStoreInMemory {", in: SourceScan.block("private var cloudNote:", in: settings))
+    #expect(note.components(separatedBy: "so drinks you log aren't saved yet.").count == 3)
   }
 
   /// With any other answer from Health its note says that the log is kept in
   /// the app, which is not so on memory either. There that sentence is left out,
   /// and with it the whole note where it says nothing else.
   @Test("No Health note says the log is kept in the app while on memory", arguments: [
-    ("denied", "\"Turn on access in the Health app under Sharing to save drinks there and see what other apps record.\""),
+    ("denied", "\"Turn on access in the Settings app, under Privacy & Security and then Health, to save drinks there and see what other apps record.\""),
     ("notDetermined", "\"Set up Apple Health to save drinks there and see what other apps record.\""),
     ("unavailable", "nil"),
   ])
   func healthNotesClaimNothing(_ answer: String, _ onMemory: String) throws {
-    #expect(try whatSettingsSays("private var healthFootnote:", onMemoryWith: answer) == onMemory)
+    #expect(try whatSettingsSays("private var healthNote:", onMemoryWith: answer) == onMemory)
   }
 
   /// A switch takes the first case that fits, so the one for memory is drawn
   /// only if it stands before the plain one.
   private func whatSettingsSays(_ property: String, onMemoryWith answer: String) throws -> String {
-    let settings = try SourceScan.code("DrinkTracker/Features/Settings/SettingsView.swift")
-    let cases = try SourceScan.block(property, in: settings)
+    let cases = try SourceScan.block(property, in: SourceScan.code(Self.settings))
     let memory = try #require(
       cases.range(of: "case .\(answer) where isStoreInMemory:"),
       "\(property) no longer asks whether it runs on memory, with Health \(answer)"

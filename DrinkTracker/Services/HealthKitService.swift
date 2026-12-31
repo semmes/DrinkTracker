@@ -58,8 +58,9 @@ final class HealthKitService {
   /// launch of an existing install it sat at `.notDetermined`, and the guards
   /// on save, backfill, and import all silently declined. Fresh installs always
   /// looked fine (onboarding ran in the same session), which is exactly how it
-  /// escaped device testing. Called from init and on every foregrounding, since
-  /// the user can change access in the Health app at any time.
+  /// escaped device testing. Called from init, on every foregrounding and each
+  /// time Settings comes up, since the user can change access in the Health app
+  /// at any time.
   ///
   /// `authorizationStatus` reports *share* permission; read remains invisible
   /// by design, which is why the import path also accepts `.denied` — a user

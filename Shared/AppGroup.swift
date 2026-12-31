@@ -211,12 +211,15 @@ enum Diagnostics {
   /// **Only the two apps' `StoreSession` writes it**: at launch, with the mode
   /// `SharedModelContainer.open()` hands back, and again if a launch that ran
   /// on memory opens the store later. The key is last-writer-wins across every
-  /// process in the group, and `isStoreInMemory` — the one release-visible
-  /// degraded state (ADR-0004) — reads it, so it has to mean *what this app
-  /// runs on*. When `open()` itself wrote it, any later open overwrote that: an
-  /// extension a second after the app fell back to memory, or a Siri intent
-  /// running in the app's own process, would erase the warning while the app
-  /// kept writing to memory (ADR-0047).
+  /// process in the group, and Settings' Diagnostics prints it, so it has to
+  /// mean *what this app runs on*. When `open()` itself wrote it, any later open
+  /// overwrote that: an extension a second after the app fell back to memory,
+  /// or a Siri intent running in the app's own process, would erase the warning
+  /// while the app kept writing to memory (ADR-0047). What a reader is told
+  /// about it, the one release-visible degraded state (ADR-0004), no longer
+  /// hangs on this: the phone's screens ask the container they draw
+  /// (`DrinkRepository.isInMemory`), and the watch's counter is told by its
+  /// `StoreSession`.
   static func recordStoreMode(_ mode: String) {
     AppGroup.defaults.set(mode, forKey: storeModeKey)
   }
@@ -349,10 +352,6 @@ enum Diagnostics {
     AppGroup.defaults.string(forKey: syncFailureKey)
   }
 
-  /// Whether anything has ever synced on this device. The difference between
-  /// "your log follows your iCloud account" as a promise and as a fact.
-  static var hasEverSynced: Bool { lastSyncSucceededAt != nil }
-
   static let healthPairingReadsKey = "lastHealthPairingReads"
   /// Phase 3's single line, superseded by the per-metric table above it and
   /// removed on the next read so the plist carries one shape.
@@ -385,12 +384,6 @@ enum Diagnostics {
   static var lastHealthPairingReads: [(metric: String, line: String)] {
     let lines = AppGroup.defaults.dictionary(forKey: healthPairingReadsKey) as? [String: String] ?? [:]
     return lines.keys.sorted().compactMap { key in lines[key].map { (key, $0) } }
-  }
-
-  /// Whether the store fell back to memory — the one state where nothing at all
-  /// is being saved. Surfaced in release builds, not just diagnostics.
-  static var isStoreInMemory: Bool {
-    storeMode?.hasPrefix("IN MEMORY") == true
   }
 
   /// Whether the diagnostics UI should be shown.
@@ -584,7 +577,7 @@ final class StoreSession {
     } catch {
       container = SharedModelContainer.inMemory()
       isInMemory = true
-      // The prefix is what `Diagnostics.isStoreInMemory` looks for.
+      // The words Settings' Diagnostics explains beneath its rows.
       recordMode("IN MEMORY — nothing will be saved — \(error)")
     }
   }
