@@ -7852,7 +7852,9 @@ Open items for v1.2:
       lines name heart rate itself. "Resting heart rate" doesn't count.
     - Ask with `requestHeartRateAuthorization`. Heart rate is not a `PairedMetric`: accepting the offer
       turns every one of those on.
-    - Resting heart rate, heart rate variability and this now share one query (`averages(of:…)`).
+    - Resting heart rate, heart rate variability and this now share one query (`averages(of:…)`),
+      which throws. The first two take a failure for no readings. This one must not mix a failed
+      average with a good one, so either failing gives no hours.
       Readings typed into Health are left out of this one only. The owner decides about the two that ship.
   - **Verified** on throwaway simulators, iOS 26.5 and 27.2, with a scratch copy of the app reading a
     year of made-up readings: every hour and every figure matches answers worked out separately, with

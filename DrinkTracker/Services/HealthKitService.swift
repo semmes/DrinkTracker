@@ -905,7 +905,8 @@ final class HealthKitService {
     else { return [] }
 
     let started = ContinuousClock.now
-    let days = await averages(of: type, unit: unit, every: DateComponents(day: 1), in: window)
+    let days =
+      (try? await averages(of: type, unit: unit, every: DateComponents(day: 1), in: window)) ?? []
     let elapsed = ContinuousClock.now - started
     // A read the task was cancelled under (a range change mid-query) is not
     // the cost the owner reads off this line; it is a truncated one.
@@ -941,8 +942,9 @@ final class HealthKitService {
   ///
   /// Two averages an hour. The figures use the readings marked as taken while
   /// still. The other, of every reading, only says whether somebody was
-  /// wearing something at 4 AM (`HourlyHeartRate`). A reading typed into
-  /// Health is in neither: nothing wore it.
+  /// wearing something at 4 AM (`HourlyHeartRate`), so if it fails the first
+  /// is dropped too: without it, sleeping hours would pass for evenings. A
+  /// reading typed into Health is in neither: nothing wore it.
   func hourlyHeartRate(
     in range: DateInterval,
     endingBefore now: Date,
@@ -956,9 +958,9 @@ final class HealthKitService {
     let started = ContinuousClock.now
     async let still = hourlyHeartRates(in: window, whileStill: true)
     async let all = hourlyHeartRates(in: window, whileStill: false)
-    let heartRate = await HourlyHeartRate(still: still, all: all)
+    let heartRate = try? await HourlyHeartRate(still: still, all: all)
     let elapsed = ContinuousClock.now - started
-    guard !Task.isCancelled else { return HourlyHeartRate(still: [], all: []) }
+    guard let heartRate, !Task.isCancelled else { return HourlyHeartRate(still: [], all: []) }
     Diagnostics.recordHealthPairingRead(
       "heart rate",
       days: HealthPairing.days(in: window, calendar: calendar),
@@ -970,14 +972,14 @@ final class HealthKitService {
 
   private func hourlyHeartRates(
     in window: DateInterval, whileStill: Bool
-  ) async -> [HealthSample] {
+  ) async throws -> [HealthSample] {
     let typedIn = HKQuery.predicateForObjects(
       withMetadataKey: HKMetadataKeyWasUserEntered, allowedValues: [NSNumber(value: true)])
     let still = HKQuery.predicateForObjects(
       withMetadataKey: HKMetadataKeyHeartRateMotionContext,
       allowedValues: [NSNumber(value: HKHeartRateMotionContext.sedentary.rawValue)])
     let conditions = [NSCompoundPredicate(notPredicateWithSubpredicate: typedIn)]
-    return await averages(
+    return try await averages(
       of: HKQuantityType(.heartRate), unit: .count().unitDivided(by: .minute()),
       every: DateComponents(hour: 1), matching: whileStill ? conditions + [still] : conditions,
       in: window)
@@ -987,14 +989,15 @@ final class HealthKitService {
 
   /// The averages of a *discrete* quantity over `window`, one for each step
   /// that has a reading. A step without one is absent, never zero, which is
-  /// what the domain's floors count on.
+  /// what the domain's floors count on. It throws when the store couldn't
+  /// answer, for the one caller to whom that isn't the same as no readings.
   private func averages(
     of type: HKQuantityType,
     unit: HKUnit,
     every step: DateComponents,
     matching conditions: [NSPredicate] = [],
     in window: DateInterval
-  ) async -> [HealthSample] {
+  ) async throws -> [HealthSample] {
     let inWindow = HKQuery.predicateForSamples(
       withStart: window.start, end: window.end, options: [.strictStartDate])
     let descriptor = HKStatisticsCollectionQueryDescriptor(
@@ -1005,8 +1008,7 @@ final class HealthKitService {
       anchorDate: window.start,
       intervalComponents: step
     )
-    guard let collection = try? await descriptor.result(for: store) else { return [] }
-    return collection.statistics()
+    return try await descriptor.result(for: store).statistics()
       .compactMap { statistics -> HealthSample? in
         guard
           statistics.startDate < window.end, statistics.endDate > window.start,

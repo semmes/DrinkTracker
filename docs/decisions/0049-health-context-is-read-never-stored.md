@@ -358,7 +358,8 @@ every reading, which only says whether something was worn at 4 AM. A reading typ
 is in neither. Decision 6's query now takes its step and its conditions from the caller, so
 resting heart rate, heart rate variability and this share it. Decisions 1, 2, 4 and 5 hold: the
 hours exist for one render, every kind of nothing is one empty answer, today is never read, and
-the read leaves one line, `heart rate · 364 days · 0.21 s`.
+the read leaves one line, `heart rate · 364 days · 0.21 s`. If either average can't be read, there
+are no hours at all: without the second, a night's sleep would pass for an evening.
 
 **It is asked for by itself.** Heart rate is not a `PairedMetric`, so none of the four switches
 and no answer to the offer can bring it along. `requestHeartRateAuthorization` is its own
