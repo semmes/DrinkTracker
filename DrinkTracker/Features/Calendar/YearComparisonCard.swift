@@ -42,7 +42,7 @@ struct YearComparisonCard: View {
               .foregroundStyle(.primary)
           }
 
-          SourceDisclosure(sources: PopulationReferenceCopy.surveySource) {
+          SourceDisclosure(sources: Text(PopulationReferenceCopy.surveySource)) {
             Text(PopulationReferenceCopy.explainer(in: column, drinkersPercent: reference.drinkersPercent(in: column)))
             Text(PopulationReferenceCopy.yearWindowNote(yearName))
           }

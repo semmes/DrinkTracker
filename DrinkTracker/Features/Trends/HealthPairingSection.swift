@@ -14,6 +14,11 @@ import SwiftUI
 /// unit the reader's Health app shows) — all under the same heading, from
 /// the same parts.
 ///
+/// Under those four, in the same card, are two rows that need no watch at
+/// night: heart rate in the hours before and after a day's first drink
+/// (ADR-0073, `HeartRateAroundFirstDrink.swift`). Everything below holds for
+/// them too.
+///
 /// ## What holds the line
 ///
 /// Every previous figure in the app reports a quantity of alcohol. This is the
@@ -66,9 +71,9 @@ struct HealthPairingSection: View {
   var body: some View {
     let shown = resolve()
 
-    if !shown.rows.isEmpty || shown.offer, let request {
+    if shown.card != nil || shown.offer, let request {
       VStack(alignment: .leading, spacing: GlassTokens.Spacing.regular) {
-        SectionLabel("From Apple Health")
+        SectionLabel("From Apple Watch or wearable device")
 
         // The card is drawn from what was read, under the range that read
         // covered: on a range change the previous card stands until the new
@@ -76,7 +81,8 @@ struct HealthPairingSection: View {
         // together, so a figure is never shown under another range's name.
         if let card = shown.card {
           HealthPairingCard(
-            rows: shown.rows, range: card.request.range, temperatureUnit: card.temperatureUnit)
+            rows: shown.rows, firstDrink: shown.firstDrink, range: card.request.range,
+            span: card.span, temperatureUnit: card.temperatureUnit)
         }
 
         if shown.offer {
@@ -102,6 +108,7 @@ struct HealthPairingSection: View {
   private struct Shown {
     var card: HealthPairingModel.Loaded?
     var rows: [HealthPairingCard.Row] = []
+    var firstDrink: FirstDrinkFigures?
     var offer = false
   }
 
@@ -118,7 +125,7 @@ struct HealthPairingSection: View {
   /// side could be accepted, granted, and show nothing.
   private func resolve() -> Shown {
     var shown = Shown()
-    if settings.isAnyHealthPairingOn {
+    if settings.isAnyHealthPairingOn || settings.showsHeartRateAroundFirstDrink {
       guard let loaded else { return shown }
       // The range the reader is on, not the one the figures were read for:
       // while a range change is being re-read the previous card stands
@@ -132,9 +139,14 @@ struct HealthPairingSection: View {
         else { return nil }
         return HealthPairingCard.Row(metric: metric, figures: figures)
       }
-      if !rows.isEmpty {
+      // The same two conditions: its switch, and a range that can hold it.
+      let hasFirstDrink =
+        settings.showsHeartRateAroundFirstDrink && FirstDrinkDays.minimumDays(at: range) != nil
+      let firstDrink = hasFirstDrink ? loaded.aroundFirstDrink : nil
+      if !rows.isEmpty || firstDrink != nil {
         shown.card = loaded
         shown.rows = rows
+        shown.firstDrink = firstDrink
       }
     } else if !settings.hasAnsweredHealthPairingOffer, let request,
       request.buckets.clearsGate(minimumNights: PairedFigures.minimumNights(at: request.range))
@@ -247,6 +259,9 @@ struct HealthPairingRequest: Hashable {
   let today: Date
   let nights: [DrinkingNight]
   let buckets: NightBuckets
+  /// The days heart rate around a first drink compares (ADR-0073), or nil:
+  /// its switch is off, or the range has no rows for it (Week).
+  let firstDrinkDays: FirstDrinkDays?
   /// The days the read covers: the range's own, clipped by the read layer to
   /// yesterday.
   let window: DateInterval
@@ -257,6 +272,7 @@ struct HealthPairingRequest: Hashable {
     endingOn today: Date,
     drinks: [LoggedDrink],
     alcoholFreeDays: Set<Date>,
+    aroundFirstDrink: Bool,
     calendar: Calendar
   ) {
     let day = calendar.startOfDay(for: today)
@@ -276,8 +292,21 @@ struct HealthPairingRequest: Hashable {
     let inRange = drinks.filter { first <= $0.loggedAt && $0.loggedAt < day }
     self.buckets = HealthPairing.buckets(
       nights, drinks: inRange, alcoholFreeDays: Array(alcoholFreeDays), calendar: calendar)
+    self.firstDrinkDays =
+      aroundFirstDrink && FirstDrinkDays.minimumDays(at: range) != nil
+      ? HealthPairing.firstDrinkDays(in: buckets, drinks: inRange, calendar: calendar) : nil
     self.window = DateInterval(start: first, end: max(first, day))
     self.calendar = calendar
+  }
+
+  /// The days each column needs for those two rows, or nil where the log by
+  /// itself doesn't hold them, so there is nothing to read or to ask for.
+  var firstDrinkMinimum: Int? {
+    guard
+      let days = firstDrinkDays, let minimum = FirstDrinkDays.minimumDays(at: range),
+      days.clearsGate(minimumDays: minimum)
+    else { return nil }
+    return minimum
   }
 }
 
@@ -310,6 +339,10 @@ final class HealthPairingModel {
     /// The unit the wrist temperature row is drawn in, read from Health
     /// beside its samples (ADR-0053); Celsius where no row was read.
     let temperatureUnit: TemperatureUnit
+    /// Heart rate around a first drink, or nil: not read, or too few days.
+    let aroundFirstDrink: FirstDrinkFigures?
+    /// How far back these figures go, for the line under the card.
+    let span: SharedSpan
   }
 
   private(set) var loaded: Loaded?
@@ -328,6 +361,7 @@ final class HealthPairingModel {
     let today: Date
     let drinks: [LoggedDrink]
     let alcoholFreeDays: Set<Date>
+    let aroundFirstDrink: Bool
     let calendar: Calendar
   }
 
@@ -336,43 +370,45 @@ final class HealthPairingModel {
     endingOn today: Date,
     drinks: [LoggedDrink],
     alcoholFreeDays: Set<Date>,
+    aroundFirstDrink: Bool,
     calendar: Calendar
   ) -> HealthPairingRequest {
     let inputs = Inputs(
       range: range, today: calendar.startOfDay(for: today), drinks: drinks,
-      alcoholFreeDays: alcoholFreeDays, calendar: calendar)
+      alcoholFreeDays: alcoholFreeDays, aroundFirstDrink: aroundFirstDrink, calendar: calendar)
     if let derived, derived.inputs == inputs { return derived.request }
     let request = HealthPairingRequest(
       range: range, endingOn: inputs.today, drinks: drinks,
-      alcoholFreeDays: alcoholFreeDays, calendar: calendar)
+      alcoholFreeDays: alcoholFreeDays, aroundFirstDrink: aroundFirstDrink, calendar: calendar)
     derived = (inputs, request)
     return request
   }
 
-  /// Reads each of `read.metrics` for its request and replaces `loaded` —
-  /// under the design's structure-change animation, so a card that appears
-  /// fades in and figures that change crossfade. Skipped, and cleared, when
-  /// the log alone cannot clear the gate: the table's gate counts nights with
-  /// a value, never more than the log's nights, so no read could produce a
-  /// row (ADR-0049's reads happen only where a row is possible). The metrics
-  /// are read one after the other in the Settings order; each is its own
-  /// query and its own breadcrumb.
+  /// Reads what `read` asks for and replaces `loaded` — under the design's
+  /// structure-change animation, so a card that appears fades in and figures
+  /// that change crossfade. The metrics are read one after the other in the
+  /// Settings order, then heart rate; each is its own query and its own
+  /// breadcrumb. All of them land together, because one line under the card
+  /// says what they cover.
+  ///
+  /// A row whose floor the log by itself cannot clear is not read: the gate
+  /// counts nights with a value, never more than the log's nights, so nothing
+  /// that came back could show it, and the query would be a cost and a
+  /// breadcrumb for nothing (ADR-0049, ADR-0052). With no row left to read,
+  /// the card is cleared.
   func load(_ read: HealthPairingRead, health: HealthKitService) async {
     let request = read.request
-    guard !read.metrics.isEmpty,
-      request.buckets.clearsGate(minimumNights: PairedFigures.minimumNights(at: request.range))
-    else {
+    let metrics = PairedMetric.allCases.filter { metric in
+      read.metrics.contains(metric)
+        && request.buckets.clearsGate(minimumNights: metric.minimumNights(at: request.range))
+    }
+    guard !metrics.isEmpty || request.firstDrinkMinimum != nil else {
       clear()
       return
     }
     var figures: [PairedMetric: PairedFigures] = [:]
     var temperatureUnit = TemperatureUnit.celsius
-    for metric in PairedMetric.allCases where read.metrics.contains(metric) {
-      // A metric whose own floor the log cannot clear is not read: the
-      // figures would be nil whatever came back, and a query that cannot
-      // show anything is a cost and a breadcrumb for nothing (ADR-0052).
-      guard request.buckets.clearsGate(minimumNights: metric.minimumNights(at: request.range))
-      else { continue }
+    for metric in metrics {
       let values: [NightValue]
       switch metric {
       case .restingHeartRate:
@@ -413,7 +449,25 @@ final class HealthPairingModel {
         figures[metric] = result
       }
     }
-    let result = Loaded(request: request, figures: figures, temperatureUnit: temperatureUnit)
+
+    var aroundFirstDrink: FirstDrinkFigures?
+    if let days = request.firstDrinkDays, let minimum = request.firstDrinkMinimum {
+      let heartRate = await health.hourlyHeartRate(
+        in: request.window, endingBefore: request.today, calendar: request.calendar)
+      guard !Task.isCancelled else { return }
+      aroundFirstDrink = HealthPairing.firstDrinkFigures(
+        days, heartRate: heartRate, minimumDays: minimum)
+    }
+
+    // Only the kinds with a row: how far back an absent one goes would be
+    // said of rows that aren't there.
+    let limits = await health.readLimits(
+      for: metrics.filter { figures[$0] != nil }, heartRate: aroundFirstDrink != nil)
+    guard !Task.isCancelled else { return }
+    let result = Loaded(
+      request: request, figures: figures, temperatureUnit: temperatureUnit,
+      aroundFirstDrink: aroundFirstDrink,
+      span: SharedSpan(limits: limits, window: request.window, calendar: request.calendar))
     guard result != loaded else { return }
     withAnimation(.smooth(duration: 0.25)) {
       loaded = result
@@ -434,8 +488,12 @@ final class HealthPairingModel {
 /// (`ComparisonTable`), not a second copy of them. The header row is the card's
 /// title beside two column heads on one baseline; then one metric row per
 /// switched-on metric with figures, the name over its two night counts and
-/// the two figures with their unit, a hairline between rows; then the source
-/// line.
+/// the two figures with their unit, a hairline between rows; then heart rate
+/// around a first drink, under a label of its own; then the source line.
+///
+/// One card for both groups, not one each, because it is one comparison read
+/// two ways and the heads, the source and the note serve both (the owner's
+/// ruling of 2026-12-31, ADR-0073).
 ///
 /// The numerals are rounded and tabular because they are the reader's own
 /// (design-system §3). Units and labels stay default SF. No colour anywhere
@@ -449,7 +507,12 @@ struct HealthPairingCard: View {
   }
 
   let rows: [Row]
+  /// Heart rate around a first drink, or nil without those rows. Never nil
+  /// with `rows` empty: the section draws no card then.
+  let firstDrink: FirstDrinkFigures?
   let range: TrendRange
+  /// How far back the figures go, for the source line and its note.
+  let span: SharedSpan
   /// The unit the wrist temperature row is drawn and spoken in (ADR-0053).
   let temperatureUnit: TemperatureUnit
 
@@ -474,11 +537,10 @@ struct HealthPairingCard: View {
   /// head's text style, as the weekday table's is.
   @ScaledMetric(relativeTo: .caption2) private var figureColumn: CGFloat = 74
 
-  /// The design's temperature note, under the last row and only while the
-  /// wrist temperature row is on the card — it is the last row by the
-  /// Settings order, so the note sits directly beneath it. It says what the
-  /// figure is, because the same nights read differently in the Health app
-  /// (ADR-0053).
+  /// The design's temperature note, under the wrist temperature row and only
+  /// while that row is on the card — the last of the four by the Settings
+  /// order. It says what the figure is, because the same nights read
+  /// differently in the Health app (ADR-0053).
   private var showsTemperatureNote: Bool {
     rows.contains { $0.metric == .wristTemperature }
   }
@@ -492,27 +554,36 @@ struct HealthPairingCard: View {
           figureTable
         }
 
-        if showsTemperatureNote {
-          Text(HealthPairingCopy.temperatureNote)
-            .font(.caption)
-            .foregroundStyle(.secondaryInk)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, isStacked ? GlassTokens.Spacing.tight : 0)
-        }
-
         Divider()
           .opacity(0.7)
           .padding(.top, GlassTokens.Spacing.tight)
 
         // Its own hint: the shared line's default says "comparison", the one
         // word this card is not (ADR-0050).
-        SourceDisclosure(sources: HealthPairingCopy.sourceLine(for: range), hint: "Explains these figures") {
-          Text(HealthPairingCopy.sourceNote)
+        SourceDisclosure(sources: source, hint: "Explains these figures") {
+          PairedFiguresNote(
+            hasNights: !rows.isEmpty, hasFirstDrink: firstDrink != nil, someGoBackLess: span.differs)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+  }
+
+  /// The words after the comma are held together, so the line breaks before
+  /// "last 13 weeks" and not inside it. At the accessibility sizes they can be
+  /// wider than the line, and held together would break inside a word.
+  private var source: Text {
+    let line = HealthPairingCopy.sourceLine(for: range, span: span)
+    guard dynamicTypeSize.isAccessibilitySize else { return Text(line) }
+    return Text(verbatim: String(localized: line).replacing("\u{00A0}", with: " "))
+  }
+
+  private var temperatureNote: some View {
+    Text(HealthPairingCopy.temperatureNote)
+      .font(.caption)
+      .foregroundStyle(.secondaryInk)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var figureTable: some View {
@@ -559,6 +630,21 @@ struct HealthPairingCard: View {
         }
         .padding(.vertical, GlassTokens.Spacing.tight)
       }
+
+      if showsTemperatureNote { temperatureNote }
+
+      // Labelled though it may be the only group on the card, so that turning
+      // an overnight switch on puts its row in and moves nothing else.
+      if let firstDrink {
+        // A full rule, as the Comparisons card has between its parts.
+        Divider()
+          .padding(.top, rows.isEmpty ? 0 : GlassTokens.Spacing.tight)
+        CardTitle(HealthPairingCopy.firstDrinkLabel)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.top, GlassTokens.Spacing.regular)
+          .padding(.bottom, GlassTokens.Spacing.tight)
+        FirstDrinkTableRows(figures: firstDrink, figureColumn: figureColumn)
+      }
     }
   }
 
@@ -567,34 +653,18 @@ struct HealthPairingCard: View {
   /// step darker, as the ratio cell's are; one key with both, so a translation
   /// can reorder them.
   private func nightsCaption(_ figures: PairedFigures) -> some View {
-    Text(
-      "\(Text(verbatim: String(figures.drinks.nights)).font(GlassTokens.Typography.rowCount).foregroundColor(.primary)) and \(Text(verbatim: String(figures.noDrinks.nights)).font(GlassTokens.Typography.rowCount).foregroundColor(.primary)) nights"
-    )
-    .font(.caption)
-    .monospacedDigit()
-    .foregroundStyle(.secondaryInk)
+    Text("\(figures.drinks.countText) and \(figures.noDrinks.countText) nights")
+      .font(.caption)
+      .monospacedDigit()
+      .foregroundStyle(.secondaryInk)
   }
 
-  /// The figure in the reader's numeral face, its unit beside it in default
-  /// SF where the metric has one — "62 bpm"; time asleep carries its own,
-  /// "6h 12m". A subject change crossfades (the range switched); a value
-  /// never rolls here, because a roll between two ranges would draw a
-  /// direction.
+  /// "62 bpm"; time asleep carries its own unit, "6h 12m".
   private func figureCell(_ metric: PairedMetric, _ average: Double) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 3) {
-      metric.figure(average, temperatureUnit: temperatureUnit)
-        .font(GlassTokens.Typography.rowFigure)
-        .monospacedDigit()
-        .foregroundStyle(.primary)
-        .contentTransition(.opacity)
-      if let unit = metric.unitLabel(temperatureUnit: temperatureUnit) {
-        unit
-          .font(.caption)
-          .foregroundStyle(.secondaryInk)
-      }
-    }
-    .animation(.smooth(duration: 0.22), value: average)
-    .frame(minWidth: figureColumn, alignment: .trailing)
+    PairedFigureCell(
+      figure: metric.figure(average, temperatureUnit: temperatureUnit),
+      unit: metric.unitLabel(temperatureUnit: temperatureUnit),
+      average: average, width: figureColumn)
   }
 
   /// From `.xLarge` up, the fold the weekday table takes: the title, then per
@@ -608,17 +678,21 @@ struct HealthPairingCard: View {
         if index > 0 {
           Divider().opacity(0.7)
         }
-        VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
-          Text(row.metric.name)
-            .font(.subheadline)
-            .foregroundStyle(.primary)
-          Text(HealthPairingCopy.drinksSentence(row.metric, row.figures.drinks, temperatureUnit: temperatureUnit))
-          Text(HealthPairingCopy.noDrinksSentence(row.metric, row.figures.noDrinks, temperatureUnit: temperatureUnit))
-        }
-        .font(.body)
-        .foregroundStyle(.primary)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(rowLabel(row))
+        PairedSentences(
+          name: row.metric.name,
+          drinks: HealthPairingCopy.drinksSentence(
+            row.metric, row.figures.drinks, temperatureUnit: temperatureUnit),
+          noDrinks: HealthPairingCopy.noDrinksSentence(
+            row.metric, row.figures.noDrinks, temperatureUnit: temperatureUnit),
+          spoken: rowLabel(row))
+      }
+
+      if showsTemperatureNote { temperatureNote }
+
+      if let firstDrink {
+        Divider()
+        CardTitle(HealthPairingCopy.firstDrinkLabel)
+        FirstDrinkSentences(figures: firstDrink)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -627,8 +701,93 @@ struct HealthPairingCard: View {
   /// "Resting heart rate. On nights you logged drinks, 62 beats per minute,
   /// over 18 nights. On nights recorded as no alcohol, 58 beats per minute,
   /// over 31 nights." The long phrases, not the heads; no comparative word.
-  private func rowLabel(_ row: Row) -> Text {
-    Text(HealthPairingCopy.rowSentence(row.metric, row.figures, temperatureUnit: temperatureUnit))
+  private func rowLabel(_ row: Row) -> LocalizedStringKey {
+    HealthPairingCopy.rowSentence(row.metric, row.figures, temperatureUnit: temperatureUnit)
+  }
+}
+
+// MARK: - What both groups of rows are drawn with
+
+/// One average in its column, in the reader's numeral face, with its unit
+/// beside it in default SF where the figure doesn't carry one. A subject
+/// change crossfades (the range switched); a value never rolls here, because a
+/// roll between two ranges would draw a direction.
+struct PairedFigureCell: View {
+  let figure: Text
+  let unit: Text?
+  let average: Double
+  let width: CGFloat
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 3) {
+      figure
+        .font(GlassTokens.Typography.rowFigure)
+        .monospacedDigit()
+        .foregroundStyle(.primary)
+        .contentTransition(.opacity)
+      if let unit {
+        unit
+          .font(.caption)
+          .foregroundStyle(.secondaryInk)
+      }
+    }
+    .animation(.smooth(duration: 0.22), value: average)
+    .frame(minWidth: width, alignment: .trailing)
+  }
+}
+
+/// One row where the table folds: its name over a sentence per column, and
+/// both sentences as one VoiceOver stop.
+struct PairedSentences: View {
+  let name: LocalizedStringKey
+  let drinks: LocalizedStringKey
+  let noDrinks: LocalizedStringKey
+  let spoken: LocalizedStringKey
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
+      Text(name)
+        .font(.subheadline)
+        .foregroundStyle(.primary)
+      Text(drinks)
+      Text(noDrinks)
+    }
+    .font(.body)
+    .foregroundStyle(.primary)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(spoken)
+  }
+}
+
+extension PairedFigures.Figure {
+  /// How many nights or days are behind the average, a step darker than the
+  /// words it stands among.
+  var countText: Text {
+    Text(verbatim: String(nights)).font(GlassTokens.Typography.rowCount).foregroundColor(.primary)
+  }
+}
+
+/// The note the source line opens: what the rows are, and which days they
+/// leave out.
+private struct PairedFiguresNote: View {
+  let hasNights: Bool
+  let hasFirstDrink: Bool
+  /// Whether the reader shares some of the card's readings from a later day
+  /// than the others (`SharedSpan.differs`).
+  let someGoBackLess: Bool
+
+  var body: some View {
+    if hasNights, hasFirstDrink {
+      Text(HealthPairingCopy.nightsNote)
+      Text(HealthPairingCopy.firstDrinkNote)
+    } else if hasFirstDrink {
+      Text(HealthPairingCopy.firstDrinkOnlyNote)
+    } else {
+      Text(HealthPairingCopy.nightsOnlyNote)
+    }
+    if someGoBackLess {
+      Text(HealthPairingCopy.goesBackLessNote)
+    }
   }
 }
 
@@ -943,25 +1102,43 @@ enum HealthPairingCopy {
     }
   }
 
+  /// The label over the two rows of heart rate.
+  static let firstDrinkLabel: LocalizedStringKey = "Heart rate around your first drink"
+
   /// The source and the span, the way the population reference names its
   /// survey — one key per range, never a span interpolated into a shared
-  /// sentence.
-  static func sourceLine(for range: TrendRange) -> LocalizedStringKey {
+  /// sentence — or the day the reader shares these readings from, where that
+  /// is later than the range's first day. The spaces after the comma are
+  /// no-break ones, which keep those words on one line.
+  static func sourceLine(for range: TrendRange, span: SharedSpan) -> LocalizedStringResource {
+    if let since = span.since {
+      let day = since.formatted(.dateTime.month(.abbreviated).day())
+        .replacing(" ", with: "\u{00A0}")
+      return "From Apple Watch or wearable device, since\u{00A0}\(day)"
+    }
     switch range {
-    case .week: "From Apple Health, last 7 days"
-    case .month: "From Apple Health, last 30 days"
-    case .quarter: "From Apple Health, last 13 weeks"
-    case .year: "From Apple Health, last 12 months"
+    case .week: return "From Apple Watch or wearable device, last\u{00A0}7\u{00A0}days"
+    case .month: return "From Apple Watch or wearable device, last\u{00A0}30\u{00A0}days"
+    case .quarter: return "From Apple Watch or wearable device, last\u{00A0}13\u{00A0}weeks"
+    case .year: return "From Apple Watch or wearable device, last\u{00A0}12\u{00A0}months"
     }
   }
 
   /// The disclosure's note: what the figures are, what each column holds —
   /// the definition the short heads need, written to match the domain
-  /// exactly — and what happens to the data. Written for any number of rows:
-  /// each row is the same two averages of a different figure, and the
-  /// switch's caption in Settings says what each figure is.
-  static let sourceNote: LocalizedStringKey =
-    "Each row is two averages of your own Health data over the nights counted here, read from Apple Health on this device. Drinks means nights you logged drinks. No drinks means nights you recorded as no alcohol; a night with nothing logged is in neither column. A night without a reading is not counted. Tallyist keeps none of it."
+  /// exactly — and what happens to the readings. One paragraph for each group
+  /// of rows on the card, and a whole key for each group alone, so that every
+  /// form reads through and says once that nothing is kept.
+  static let nightsNote: LocalizedStringKey =
+    "Each row is two averages of what your Apple Watch or wearable recorded, read from Apple Health on this device. Drinks means nights you logged drinks. No drinks means nights you recorded as no alcohol. A night with nothing logged, or without a reading, is not counted."
+  static let nightsOnlyNote: LocalizedStringKey =
+    "Each row is two averages of what your Apple Watch or wearable recorded, read from Apple Health on this device. Drinks means nights you logged drinks. No drinks means nights you recorded as no alcohol. A night with nothing logged, or without a reading, is not counted. Tallyist keeps none of the readings."
+  static let firstDrinkNote: LocalizedStringKey =
+    "Around your first drink, the averages are your heart rate while you were still, and No drinks means the same hours on days you recorded as no alcohol. A day with too few readings, or a first drink from another app, is not counted. Days differ in other ways too, such as food, company and moving around. Tallyist keeps none of the readings."
+  static let firstDrinkOnlyNote: LocalizedStringKey =
+    "Each row is two averages of your heart rate while you were still, read from Apple Health on this device. Drinks means days you logged drinks. No drinks means the same hours on days you recorded as no alcohol. A day with too few readings, or a first drink from another app, is not counted. Days differ in other ways too, such as food, company and moving around. Tallyist keeps none of the readings."
+  static let goesBackLessNote: LocalizedStringKey =
+    "Some rows go back only as far as you share those readings with Tallyist."
 
   /// "18 nights with drinks logged and 31 recorded as no alcohol, last 13
   /// weeks" — the offer's only real numbers, from the log alone, so they are

@@ -626,15 +626,16 @@ final class HealthKitService {
   /// own terms as far as this app is concerned, and the pairing writes
   /// nothing anywhere — not to Health, not to the store, not to a cache.
   private static func readTypes(for metrics: Set<PairedMetric>) -> Set<HKObjectType> {
-    Set(
-      metrics.map { metric -> HKObjectType in
-        switch metric {
-        case .restingHeartRate: HKQuantityType(.restingHeartRate)
-        case .sleep: HKCategoryType(.sleepAnalysis)
-        case .heartRateVariability: HKQuantityType(.heartRateVariabilitySDNN)
-        case .wristTemperature: HKQuantityType(.appleSleepingWristTemperature)
-        }
-      })
+    Set(metrics.map(readType))
+  }
+
+  private static func readType(for metric: PairedMetric) -> HKObjectType {
+    switch metric {
+    case .restingHeartRate: HKQuantityType(.restingHeartRate)
+    case .sleep: HKCategoryType(.sleepAnalysis)
+    case .heartRateVariability: HKQuantityType(.heartRateVariabilitySDNN)
+    case .wristTemperature: HKQuantityType(.appleSleepingWristTemperature)
+    }
   }
 
   /// Fires the system sheet for `metrics`' read types, listing only the ones
@@ -787,8 +788,11 @@ final class HealthKitService {
       predicates: [
         .categorySample(
           type: HKCategoryType(.sleepAnalysis),
-          predicate: HKQuery.predicateForSamples(
-            withStart: window.start, end: window.end, options: [.strictEndDate])
+          predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(
+              withStart: window.start, end: window.end, options: [.strictEndDate]),
+            Self.notTypedIn,
+          ])
         )
       ],
       sortDescriptors: [SortDescriptor(\.startDate)]
@@ -906,7 +910,9 @@ final class HealthKitService {
 
     let started = ContinuousClock.now
     let days =
-      (try? await averages(of: type, unit: unit, every: DateComponents(day: 1), in: window)) ?? []
+      (try? await averages(
+        of: type, unit: unit, every: DateComponents(day: 1), matching: [Self.notTypedIn], in: window))
+      ?? []
     let elapsed = ContinuousClock.now - started
     // A read the task was cancelled under (a range change mid-query) is not
     // the cost the owner reads off this line; it is a truncated one.
@@ -943,8 +949,7 @@ final class HealthKitService {
   /// Two averages an hour. The figures use the readings marked as taken while
   /// still. The other, of every reading, only says whether somebody was
   /// wearing something at 4 AM (`HourlyHeartRate`), so if it fails the first
-  /// is dropped too: without it, sleeping hours would pass for evenings. A
-  /// reading typed into Health is in neither: nothing wore it.
+  /// is dropped too: without it, sleeping hours would pass for evenings.
   func hourlyHeartRate(
     in range: DateInterval,
     endingBefore now: Date,
@@ -973,16 +978,43 @@ final class HealthKitService {
   private func hourlyHeartRates(
     in window: DateInterval, whileStill: Bool
   ) async throws -> [HealthSample] {
-    let typedIn = HKQuery.predicateForObjects(
-      withMetadataKey: HKMetadataKeyWasUserEntered, allowedValues: [NSNumber(value: true)])
     let still = HKQuery.predicateForObjects(
       withMetadataKey: HKMetadataKeyHeartRateMotionContext,
       allowedValues: [NSNumber(value: HKHeartRateMotionContext.sedentary.rawValue)])
-    let conditions = [NSCompoundPredicate(notPredicateWithSubpredicate: typedIn)]
     return try await averages(
       of: HKQuantityType(.heartRate), unit: .count().unitDivided(by: .minute()),
-      every: DateComponents(hour: 1), matching: whileStill ? conditions + [still] : conditions,
-      in: window)
+      every: DateComponents(hour: 1),
+      matching: whileStill ? [Self.notTypedIn, still] : [Self.notTypedIn], in: window)
+  }
+
+  // MARK: - What every row on the card shares
+
+  /// Leaves out what somebody typed into Health by hand. The card is headed
+  /// "From Apple Watch or wearable device", and nothing wore that reading.
+  /// Wrist temperature needs no such condition: only a watch can write it.
+  private static let notTypedIn = NSCompoundPredicate(
+    notPredicateWithSubpredicate: HKQuery.predicateForObjects(
+      withMetadataKey: HKMetadataKeyWasUserEntered, allowedValues: [NSNumber(value: true)]))
+
+  /// For each kind of reading on the card, the moment before which the reader
+  /// shares none of it with the app, or nil where they set no such moment.
+  /// iOS 27 asks them how far back to share each kind (`SharedSpan`).
+  ///
+  /// Nil too where Health can't say: before iOS 27, or built without the means
+  /// to ask. The card then names its whole range, as it always has.
+  func readLimits(for metrics: [PairedMetric], heartRate: Bool) async -> [Date?] {
+    let types = metrics.map(Self.readType) + (heartRate ? [HKQuantityType(.heartRate)] : [])
+    let limits = await limits(of: Set(types))
+    return types.map { limits[$0] }
+  }
+
+  private func limits(of types: Set<HKObjectType>) async -> [HKObjectType: Date] {
+    #if compiler(>=6.4)
+    if #available(iOS 27, *), !types.isEmpty {
+      return (try? await store.earliestAuthorizedSampleDate(for: types)) ?? [:]
+    }
+    #endif
+    return [:]
   }
 
   // MARK: - The one statistics query

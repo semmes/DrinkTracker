@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-/// Two rules about reading heart rate through the day (ADR-0073), read from
-/// the source because no test tier reaches HealthKit.
+/// Rules about reading heart rate through the day (ADR-0073), read from the
+/// source because no test tier reaches HealthKit.
 ///
 /// - **It is asked for by itself.** The four overnight figures and the offer
 ///   that turns them on never bring it along.
@@ -10,6 +10,8 @@ import Testing
 ///   of Health data the app reads and then says there is no other, so the
 ///   first screen that calls this read has to arrive with the policy, and with
 ///   the words Apple's sheet shows.
+/// - **Nothing typed in by hand is on the card**, which says that its figures
+///   come from a watch or wearable.
 @Suite("Heart rate through the day")
 struct HeartRateSourceTests {
   private static let service = "DrinkTracker/Services/HealthKitService.swift"
@@ -20,9 +22,19 @@ struct HeartRateSourceTests {
   @Test("Heart rate is in none of the overnight figures' requests")
   func askedForByItself() throws {
     let types = try SourceScan.block(
-      "func readTypes(for metrics", in: SourceScan.code(Self.service))
+      "func readType(for metric", in: SourceScan.code(Self.service))
     #expect(types.contains("HKQuantityType(.restingHeartRate)"))
     #expect(!types.contains("HKQuantityType(.heartRate)"))
+  }
+
+  /// The card is headed "From Apple Watch or wearable device". Wrist temperature
+  /// isn't listed, because no app may write it and nobody can type it in.
+  @Test(
+    "Readings typed into Health are in none of the card's figures",
+    arguments: ["func sleep(", "func dailyAverages(", "func hourlyHeartRates("])
+  func typedInReadingsStayOut(read: String) throws {
+    let query = try SourceScan.block(read, in: SourceScan.code(Self.service))
+    #expect(query.contains("Self.notTypedIn"))
   }
 
   @Test("Nothing calls the read until the policy and Apple's sheet name heart rate itself")

@@ -164,9 +164,17 @@ final class AppSettings {
     didSet { defaults.set(showsWristTemperaturePairing, forKey: Keys.wristTemperaturePairing) }
   }
 
-  /// Whether any pairing switch is on — what the one-time offer's "no
-  /// pairing switch is on" condition reads, and what a later metric
-  /// inherits.
+  /// Heart rate around a day's first drink, two rows under the four above
+  /// (ADR-0073). Off until somebody turns it on here: it reads heart rate
+  /// through the day, which the four don't, so it inherits from none of them
+  /// and the offer never turns it on.
+  var showsHeartRateAroundFirstDrink: Bool {
+    didSet { defaults.set(showsHeartRateAroundFirstDrink, forKey: Keys.heartRateAroundFirstDrink) }
+  }
+
+  /// Whether any of the four overnight switches is on — what the one-time
+  /// offer's "no pairing switch is on" condition reads, and what a later
+  /// metric inherits.
   var isAnyHealthPairingOn: Bool {
     showsRestingHeartRatePairing || showsSleepPairing || showsHeartRateVariabilityPairing
       || showsWristTemperaturePairing
@@ -222,6 +230,7 @@ final class AppSettings {
     self.showsWristTemperaturePairing = Self.inheritedPairingFlag(
       Keys.wristTemperaturePairing, defaults: defaults,
       from: restingHeartRatePairing || sleepPairing || heartRateVariabilityPairing)
+    self.showsHeartRateAroundFirstDrink = defaults.bool(forKey: Keys.heartRateAroundFirstDrink)
     self.hasAnsweredHealthPairingOffer = defaults.bool(forKey: Keys.healthPairingOffer)
     self.tracksSpending = defaults.bool(forKey: Keys.tracksSpending)
   }
@@ -321,6 +330,7 @@ final class AppSettings {
     static let sleepPairing = "showsSleepPairing"
     static let heartRateVariabilityPairing = "showsHeartRateVariabilityPairing"
     static let wristTemperaturePairing = "showsWristTemperaturePairing"
+    static let heartRateAroundFirstDrink = "showsHeartRateAroundFirstDrink"
     static let healthPairingOffer = "hasAnsweredHealthPairingOffer"
     static let tracksSpending = "tracksSpending"
   }

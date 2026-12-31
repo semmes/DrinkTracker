@@ -239,6 +239,34 @@ struct AppSettingsTests {
     #expect(reloaded.showsHeartRateVariabilityPairing == false)
   }
 
+  /// The privacy policy says heart rate is read only once somebody turns it on
+  /// (ADR-0073), so unlike a later overnight metric it never arrives switched
+  /// on, and it isn't one of the switches a later metric inherits from.
+  @Test("Heart rate around a first drink is off until its own switch, whatever the others say")
+  func heartRateAroundFirstDrinkIsNeverInherited() {
+    for key in [
+      "showsRestingHeartRatePairing", "showsSleepPairing", "showsHeartRateVariabilityPairing",
+      "showsWristTemperaturePairing", "hasAnsweredHealthPairingOffer",
+    ] {
+      defaults.set(true, forKey: key)
+    }
+    #expect(AppSettings(defaults: defaults).showsHeartRateAroundFirstDrink == false)
+  }
+
+  @Test("Heart rate around a first drink round-trips, and turns no overnight switch on")
+  func heartRateAroundFirstDrinkRoundTrips() {
+    let settings = AppSettings(defaults: defaults)
+    settings.showsHeartRateAroundFirstDrink = true
+    #expect(settings.isAnyHealthPairingOn == false)
+
+    let reloaded = AppSettings(defaults: defaults)
+    #expect(reloaded.showsHeartRateAroundFirstDrink)
+    #expect(reloaded.isAnyHealthPairingOn == false)
+
+    reloaded.showsHeartRateAroundFirstDrink = false
+    #expect(AppSettings(defaults: defaults).showsHeartRateAroundFirstDrink == false)
+  }
+
   /// Phase 5's switch inherits from the two before it, or-ed (ADR-0052): on
   /// where either earlier switch is on, off where neither is, once, and
   /// written either way.

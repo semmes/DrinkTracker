@@ -48,7 +48,7 @@ struct WeekendComparison: View {
         comparisonBars
       }
 
-      SourceDisclosure(sources: PopulationReferenceCopy.weekdaySource) {
+      SourceDisclosure(sources: Text(PopulationReferenceCopy.weekdaySource)) {
         Text(PopulationReferenceCopy.weekendNote)
       }
     }
