@@ -116,10 +116,11 @@ charged.
   Account → iCloud → Manage Account Storage.
 - Data saved to Health is yours in Health: delete it there under Browse →
   Other Data → Alcohol Consumption. A drink you delete there leaves your
-  Tallyist log too, the next time you open the app. Deleting many days of drinks
-  there at once, as Health's Delete All does, leaves the drinks you logged in
-  Tallyist alone. Nothing Tallyist reads for Apple Health on Trends is ever
-  stored, so there is nothing of it to delete.
+  Tallyist log too, the next time you open the app, as long as Tallyist can
+  still save to Health. The drinks you logged in Tallyist stay in the log if you
+  delete more than 14 days of them there at once, or if you use Health's Delete
+  All and they are on more than three days. Nothing Tallyist reads for Apple
+  Health on Trends is ever stored, so there is nothing of it to delete.
 
 ## Changes to this policy
 

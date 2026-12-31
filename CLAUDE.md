@@ -7919,6 +7919,13 @@ Open items for v1.2:
     until 1.9 ships the policy names a kind of Health data that 1.8 doesn't read (ADR-0024).
   - **For the words about these rows:** only readings marked as taken while still count, and Apple Watch
     adds the mark. Nothing here shows that another wearable's app does, so no text promises it.
+  - **A second reader checked every sentence against the code before the merge, and a dozen were wrong or
+    too broad.** The worst had been on the site since 2026-12-22: the policy and the support page said that
+    deleting "many days" of drinks in Health, as its Delete All does, leaves the log alone. A log of three
+    days or fewer goes with it, and nothing brings it back. Both now give the numbers
+    (`HealthDeletions.isClearing`: more than 14 days, or more than 3 with nothing of Tallyist's left) and
+    say that Tallyist has to be able to save to Health. Before any text about 1.9 goes to App Review or
+    the site, put it through the same check: the copy review reads for tone, not for truth.
   - **The owner's, to submit it:** a pull in the main checkout, an archive from there (not from the copy
     they tried the card in), the text to paste, and a picture for App Review, since a review device has no
     watch readings and typing them into Health no longer brings the card up.

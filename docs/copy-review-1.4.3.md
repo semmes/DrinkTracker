@@ -3501,7 +3501,8 @@ CSV" wraps to two lines inside its row.
   does, leaves the drinks you logged in Tallyist alone." "Many days" is more than 14, or more than 3
   when nothing of Tallyist's is left there (`HealthDeletions.isClearing`). It says "the drinks you
   logged" because one that only counts another app's record goes with that record, as it always has.
-  Pass.
+  Pass. *(It should not have passed. A reader can't know what "many" is, and Delete All does take a log of
+  three days or fewer out of Tallyist. Corrected on 2026-12-31, in the last entry here.)*
 - **Privacy policy, "What Tallyist stores":** "The random identifiers of each drink you change or
   remove, and when you did, kept until Apple Health has the change and, after a removal, for about a
   month. They say nothing else about the drink." The list reads as a complete one, and the app keeps
@@ -3634,7 +3635,7 @@ The risk is the entry's above, in the two places read by people who haven't seen
 sound like an offer to find out what drinking does to a heart. So it says which hours are shown and what
 they stand next to, and nothing about what anybody will find.
 
-- **What's New (1.9)**, 693 characters:
+- **What's New (1.9)**, 746 characters:
   - **"Trends can show your heart rate around your first drink: the two hours before it and the three hours
     after, next to the same hours on days you recorded as no alcohol."** The policy's description in fewer
     words. Pass.
@@ -3643,14 +3644,18 @@ they stand next to, and nothing about what anybody will find.
   - **"It shows at Month, Quarter and Year once there are enough days of each kind with readings from your
     watch."** Without it somebody would turn the switch on, look at Week and see nothing. "Your watch"
     promises nothing for a ring or another brand. Pass.
-  - **"Settings is now in six groups. If Apple Health or iCloud isn't working, a button there takes you to
-    iOS Settings."** and **"A drink you delete in the Health app now leaves Tallyist too. Days you recorded
-    as no alcohol stay on their dates when you travel."** What changed, with no praise for it. Pass.
-  - **"Readings typed into Health by hand no longer count in the averages on Trends."** Somebody who types
-    them in loses rows, so it is said and not left to be found. Pass.
+  - **"Settings is now in six groups. If Health access is off or you're signed out of iCloud, a button there
+    takes you to iOS Settings."** and **"A drink you delete in the Health app now leaves Tallyist too. Days
+    you recorded as no alcohol stay on their dates when you travel."** What changed, with no praise for it.
+    Pass.
+  - **"On Trends, resting heart rate, sleep and heart rate variability no longer count readings typed into
+    Health by hand."** Somebody who types them in loses rows, so it is said and not left to be found. It
+    names the rows, because a drink typed into Health still joins the log. Pass.
 - **Support page, "What is Apple Health on Trends?":** three paragraphs where there was one. The second is
   new: which hours, where the switch is, how many days it takes, that only readings marked as taken while
-  still count, and that a day whose first drink came from another app doesn't. "Apple Watch adds that mark,
+  still count, and which days don't: "A day isn't counted if its first drink came from another app and you
+  haven't added its details, or if you added it from the Calendar and left its time at noon." Somebody who
+  fills in past days would otherwise find them missing with no reason given. "Apple Watch adds that mark,
   and another wearable's app may not." says why somebody's own wearable may bring nothing up. In the third,
   "An Apple Watch or another wearable records these figures", after the card's heading, and what typing a
   reading in does. What 1.8 doesn't do follows "From version 1.9, ". Pass.
@@ -3659,5 +3664,16 @@ they stand next to, and nothing about what anybody will find.
   beside your log, as your own averages. They are read on your device and never stored." It is suggested
   for the owner's live text and is in both of 1.4's. It says what is read, as guideline 2.5.1 asks, and
   promises no finding. Pass.
-- **Reviewer notes (1.9)**, 2,818 bytes: for App Review and nobody else. "Nothing about drinking is
+- **Reviewer notes (1.9)**, 3,099 bytes: for App Review and nobody else. "Nothing about drinking is
   inferred from heart rate" is 1.4's sentence, narrowed to what is new. Pass.
+- **The privacy policy and the support page, on deleting drinks in Health:** "A drink you delete there leaves
+  your Tallyist log too, the next time you open the app, as long as Tallyist can still save to Health. The
+  drinks you logged in Tallyist stay in the log if you delete more than 14 days of them there at once, or if
+  you use Health's Delete All and they are on more than three days." It was "Deleting many days of drinks
+  there at once, as Health's Delete All does, leaves the drinks you logged in Tallyist alone.", which is
+  untrue of a log of three days or fewer and of ten days deleted from a longer one, and nothing here can
+  undo it. A reader about to press Delete All now has the numbers. The support page says it in the same
+  words. Pass.
+
+Before the merge, each sentence was read against the code by a second reader who hadn't written any of it.
+The deletion sentence and the Settings button's were wrong, and the rest above said too much or too little.
