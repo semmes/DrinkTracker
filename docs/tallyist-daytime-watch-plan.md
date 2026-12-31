@@ -13,10 +13,11 @@ run and no simulator or device touched. The code and the records were read here.
 pages and papers and the studies were read on the web the same day and are linked where
 they are used. The comparison under "Why before and after alone misleads" was worked out
 from published figures with a short script. **Nothing in this plan was measured from a
-person.**
+person.** What Phase 0 counted since is in `docs/daytime-watch-phase-0-findings.md`.
 
-**Status:** waiting on the owner. Decisions 1 to 3 can be answered now, and the other eight
-wait for Phase 0. Nothing is accepted or built.
+**Status (2026-12-31):** Phase 0's look and its drawing are done. Enough of the owner's evenings
+count, and they approved the card. Whether to build it is their next decision, and "Answered on
+2026-12-31" under the decisions says where the others stand. Nothing is built.
 
 **The ask (owner, 2026-12-29):** *"For the Apple Watch, some users don't sleep with it but
 wear it during the day and while drinking. Can you explore and plan out some potential
@@ -61,7 +62,7 @@ Health rows do now.
    Two of the four do, and the offer doesn't say so.
 
 **Three answers are enough for now** (decisions 1 to 3): whether to look, the watch control,
-and the sentence.
+and the sentence. *(The look is done, 2026-12-31. The other two are still open.)*
 
 ---
 
@@ -307,23 +308,35 @@ newest watches, as a second row once B has proved itself.
 
 ## The card, if it goes ahead
 
+**As the owner approved it on 2026-12-31**, one card with the overnight rows:
+
 ```
-From Apple Health
+FROM APPLE WATCH OR WEARABLE DEVICE
 
-  Around your first drink          DRINKS      NO DRINKS
-
+  Your averages                    DRINKS      NO DRINKS
+  -------------------------------------------------------
+  Resting heart rate               62 bpm         60 bpm
+  25 and 44 nights
+  =======================================================
+  Heart rate around your first drink
+  -------------------------------------------------------
   Two hours before                 76 bpm         76 bpm
   16 and 37 days
   -------------------------------------------------------
   Three hours after                81 bpm         76 bpm
   16 and 41 days
-
-  Heart rate while still, from Apple Health,
-  last 13 weeks                                       (i)
+  -------------------------------------------------------
+  From Apple Watch or wearable device,
+  last 13 weeks                                       (v)
 ```
 
-The figures are made up: the evening with dinner and a real rise of 5, from the table above.
-There is no gap, sign, arrow, colour or chart, and no word like "higher".
+The figures are made up: the last two rows are the evening with dinner and a real rise of 5, from
+the table above. There is no gap, sign, arrow, colour or chart, and no word like "higher". The
+approved words and sizes are in `docs/daytime-watch-phase-0-findings.md`, item 4.
+
+**One card changes two things for the rows that already ship.** Their heading, "From Apple
+Health", becomes this one, and the one-time offer sits under it too. And the wrist temperature
+sentence moves up from the end of the card to its own row.
 
 **Which days and hours count.** These are the rules I would start from, and Phase 0 tests them.
 
@@ -371,13 +384,11 @@ a quarter, and 14 have to count. With one a week, the card waits for Year.
 **If the reader shares only recent data.** iOS 27 lets them share the past 30 days and
 everything after. The app can tell, as it already does for drinks, so the line under the card
 should give the days it covers and not "last 13 weeks". The four rows still print the whole
-range (ADR-0049 deferred this) and could take the same fix.
+range (ADR-0049 deferred this) and could take the same fix. In one card one line serves them all,
+and a reader can limit each kind of reading by itself, so Phase 3 has to settle what that line
+says when they differ.
 
-**Draft note**, which goes through the 1.4.3 review in Phase 3: "Each row is two averages of
-your heart rate while you were still, read from Apple Health on this device. Drinks means days
-you logged drinks, in the hours around the first one. No drinks means the same hours on days
-you recorded as no alcohol. An hour without a reading is left out of both. Evenings differ in
-other ways too, such as food, company and moving around. Tallyist keeps none of it."
+**The note** is on the findings page as drawn, and goes through the 1.4.3 review in Phase 3.
 
 ---
 
@@ -407,6 +418,28 @@ other ways too, such as food, company and moving around. Tallyist keeps none of 
 ## Decisions this plan needs
 
 Each is the owner's, and each has a recommendation.
+
+### Answered on 2026-12-31
+
+The owner answered 1, 5 and 8. The look settled 4, 6, 7 and 10 the way this section says it
+would, and the owner can still overrule those when deciding to build.
+
+| Decision | Answer |
+|---|---|
+| 1. Whether to look first | Looked: `docs/daytime-watch-phase-0-findings.md` |
+| 4. What the hours are set beside | B, with all no-alcohol days together, as recommended |
+| 5. The hours before | Shown, as recommended |
+| 6. Which days and hours count | The ten rules, as recommended |
+| 7. How many days | 7 at Month, 14 at Quarter and Year, nothing at Week, as recommended |
+| 8. Its place on Trends | **One card with the overnight rows, against the recommendation** |
+| 10. Drink times | Left as they are, as recommended |
+
+For 5 and 8, in their words: *"Before and after but can you move it into one card vs. two cards
+and have it all be "From Apple Watch" instead of "From Apple Health"."* And on that drawing:
+*"Approved with one minor update to the text "From Apple Watch or wearable device"".*
+
+**Still open, all the owner's:** whether to build it, 9 (how it is switched on), 11 (which
+release), 2 (the control on the watch) and 3 (the sentence about nights).
 
 ### Now
 
@@ -531,10 +564,13 @@ The stored log doesn't change, so there is nothing to deploy in CloudKit.
   `heartRate`, still readings only, asked for by itself when the switch goes on, with one
   Diagnostics line giving its days and its duration and no value. `readLimit()` already asks how
   far back the reader lets the app read drinks, and would ask the same for this.
-- **The card**, `DrinkTracker/Features/Trends/`: from the parts the four rows use, with a model
-  of its own. Not a fifth case of `PairedMetric`, because the offer lists every case and
-  accepting it turns every one on.
-- **The switch**, in the Apple Health section of whichever Settings layout is live.
+- **The card**, `DrinkTracker/Features/Trends/HealthPairingSection.swift`: the new rows go into
+  the card the four rows are on, with a model of their own. Not two more cases of
+  `PairedMetric`, because the offer lists every case and accepting it turns every one on. The
+  card then has to stand with either kind of row alone, where today it needs one of the four.
+- **Typed-in readings**, recommended out of every row on the card, so the heading holds. Health
+  marks them (`HKMetadataKeyWasUserEntered`). The rows that ship today don't leave them out.
+- **The switch**, with the four others in Settings, under "Apple Health and your log" (ADR-0072).
 - **A watch control of our own, if decision 2 gets that far:** a second widget in
   `DrinkTrackerWatchWidget`, with `ControlLogOneDrinkIntent` opened to watchOS (it is iPhone-only
   today). It can draw the plain drop, or today's count at the cost of a second copy of the
@@ -549,6 +585,10 @@ The stored log doesn't change, so there is nothing to deploy in CloudKit.
 One per session. Each ends with its tests, its records and a merged pull request.
 
 ### Phase 0: real evenings, and the drawing
+
+*(Items 3 and 4 ran on 2026-12-31: `docs/daytime-watch-phase-0-findings.md`. Items 1 and 2 are the
+owner's and not reported yet. By item 5's table the answer is to build the card, and that is the
+owner's to say.)*
 
 No product code. It ends in `docs/daytime-watch-phase-0-findings.md` and the owner's decision.
 
@@ -609,8 +649,9 @@ samples are read-only ([Apple's reference](https://developer.apple.com/documenta
 ### Phase 3: the card, the switch and the copy
 
 The 1.4.3 review, the string catalog, light and dark, the largest text size, VoiceOver's
-sentences, a 375pt phone. Then the owner's own phone, against the hourly heart rate in the
-Health app.
+sentences, a 375pt phone. Two states that Phase 0 didn't draw go to the owner first: the new rows
+with every overnight row off, and the offer under the new heading. Then the owner's own phone,
+against the hourly heart rate in the Health app.
 
 ### Phase 4: the release
 
@@ -631,10 +672,12 @@ ADR-0048 needs the one-line note about resting heart rate and sleep.
 
 - **Anything about real evenings.** How many readings an evening holds, how far evenings differ
   and how promptly people log are all unknown until Phase 0. The tables here are arithmetic on
-  published figures and stated assumptions.
+  published figures and stated assumptions. *(Counted for one person on 2026-12-31: the findings
+  page.)*
 - **Whether the newest watches mark readings still or moving.** Apple describes the mark for
   heart rate in general. If a Series 12 leaves its background readings unmarked, "while still"
-  has to be judged another way.
+  has to be judged another way. *(Answered on 2026-12-31: most are marked, and the findings page
+  says what leaving the rest out changed.)*
 - **The control on a watch.** Apple says an iPhone app's controls can be added. Nobody has tried
   Tallyist's, and I don't know what watchOS does when the watch has the app too, or whether a
   control of the watch's own would then appear twice.

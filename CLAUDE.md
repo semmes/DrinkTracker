@@ -628,6 +628,9 @@ is planned for a decision…").**
 **On 2026-12-31 Settings became six headed groups of cards, the owner's design from a canvas, with the
 tip jar first as a test and a button for each thing wrong with Health or iCloud. It passed on their
 phone the same day and merged at their word (#241; the bullet "Settings in cards…", ADR-0072).**
+**The same day the heart rate plan's Phase 0 ran: enough of the owner's evenings count, and they
+approved the card, with the new rows in one card with the overnight ones. Whether to build it is
+theirs (the bullet "Heart rate around a drink, Phase 0…").**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7743,7 +7746,8 @@ Open items for v1.2:
     one of the reasoning. Between them they changed the headline figures, the rules for which days
     count, and what page one admits.
   - **Next, the owner's:** decisions 1 to 3, the questions for the people this is for, and the
-    iPhone's control tried on their watch.
+    iPhone's control tried on their watch. *(Decision 1 and most of the rest are answered: the
+    bullet "Heart rate around a drink, Phase 0…".)*
   - **Tooling:** the worked evenings are `Claude outputs/daytime-watch/evening.py` (untracked):
     standard library only, no random numbers, every input with its source or "assumed".
 - **Settings in cards, with a button for each thing wrong (2026-12-31; ADR-0072, notes on ADR-0004,
@@ -7787,3 +7791,26 @@ Open items for v1.2:
   the promotional text may have changed.
   - The support page's two edits for 1.8 went with the Settings redesign, which touches both answers.
   - A fix 1.8 needs is a 1.8.1 cut from 878d32c, not from `main`, which is the 1.9 train.
+- **Heart rate around a drink, Phase 0: the look and the drawing (2026-12-31; records only,
+  `docs/daytime-watch-phase-0-findings.md`).** The owner ran a throwaway app on their phone that
+  counted how many of their evenings the plan's card could use. Enough can, and none of the three
+  findings that would have changed the card turned up. The card was then drawn on a private design
+  canvas and approved.
+  - **The owner's two choices:** the two hours before show as well as the three after, and the new
+    rows join the overnight rows in one card, where the plan had recommended a card of their own.
+    Its heading is theirs, "From Apple Watch or wearable device", in place of "From Apple Health"
+    on the rows that already ship.
+  - **Rules for the build that came out of it:**
+    - **Only the six lines on the findings page are public.** They are word for word what the owner
+      agreed to. Nothing else from their counts goes into a public record without a yes to the exact
+      words.
+    - One bottom line serves both kinds of row, and a reader can limit each kind of reading by
+      itself, so it can't always say "last 13 weeks" for all of them.
+    - The heading covers a ring or another brand's watch. It doesn't cover a number typed into
+      Health, which the rows that ship today don't leave out. Recommended out, and not answered yet.
+    - The wrist temperature sentence moves up under its own row.
+  - **Next, the owner's:** whether to build it. The plan's table says yes. Then how it is switched
+    on, which release, the control on their watch, and the sentence about nights.
+  - **Tooling,** all untracked in `Claude outputs/daytime-watch/`, each with a README:
+    `evening-count/` (the counting app), `simulator-harness/` (a year of made-up readings on a
+    throwaway simulator) and `card-design/` (the boards, and the test card they were matched to).
