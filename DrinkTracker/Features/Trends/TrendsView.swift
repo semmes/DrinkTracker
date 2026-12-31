@@ -483,10 +483,10 @@ struct TrendsView: View {
   }
 
   /// "Show these on Trends": the offer is answered, the system's sheet asks
-  /// for the reads, and then every shipped switch turns on — in that order,
+  /// for the reads, and then the four overnight switches turn on — in that order,
   /// so the read the switches trigger happens after the sheet has been
   /// answered rather than before it (the owner's decision: accepting turns
-  /// on every shipped switch, and the ones not wanted come off in Settings).
+  /// on everything the offer lists, and the ones not wanted come off in Settings).
   /// Both answers are final; nothing asks again.
   private func acceptHealthPairingOffer() {
     withAnimation(.smooth(duration: 0.25)) {

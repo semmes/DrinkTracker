@@ -485,4 +485,5 @@ of their own: the hours before a drink are never set against the hours after, on
   amendment of this date).
 
 Nothing else moved: over the same figures, a card with the four rows differs from the one before it
-only in those words, pixel for pixel, and Trends without a switch on doesn't differ at all.
+only in those words, pixel for pixel. With every switch off Trends doesn't differ at all, once the
+offer is answered. Until then the offer has the new heading.

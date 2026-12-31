@@ -106,8 +106,9 @@ extension HealthPairingCopy {
     "On days you logged drinks, \(beatsPerMinute(figure.average)) beats per minute, over \(figure.nights) days."
   }
 
+  /// "In the same hours", because those days have no first drink to be near.
   static func noDrinksSentence(_ figure: PairedFigures.Figure) -> LocalizedStringKey {
-    "On days recorded as no alcohol, \(beatsPerMinute(figure.average)) beats per minute, over \(figure.nights) days."
+    "In the same hours on days recorded as no alcohol, \(beatsPerMinute(figure.average)) beats per minute, over \(figure.nights) days."
   }
 
   /// The row as VoiceOver reads it. It says what the row is by itself, since
@@ -115,9 +116,9 @@ extension HealthPairingCopy {
   static func rowSentence(_ row: FirstDrinkRow, _ figures: PairedFigures) -> LocalizedStringKey {
     switch row {
     case .before:
-      "Heart rate, two hours before your first drink. On days you logged drinks, \(beatsPerMinute(figures.drinks.average)) beats per minute, over \(figures.drinks.nights) days. On days recorded as no alcohol, \(beatsPerMinute(figures.noDrinks.average)) beats per minute, over \(figures.noDrinks.nights) days."
+      "Heart rate in the two hours before your first drink. On days you logged drinks, \(beatsPerMinute(figures.drinks.average)) beats per minute, over \(figures.drinks.nights) days. In the same hours on days recorded as no alcohol, \(beatsPerMinute(figures.noDrinks.average)) beats per minute, over \(figures.noDrinks.nights) days."
     case .after:
-      "Heart rate, three hours after your first drink. On days you logged drinks, \(beatsPerMinute(figures.drinks.average)) beats per minute, over \(figures.drinks.nights) days. On days recorded as no alcohol, \(beatsPerMinute(figures.noDrinks.average)) beats per minute, over \(figures.noDrinks.nights) days."
+      "Heart rate in the three hours after your first drink. On days you logged drinks, \(beatsPerMinute(figures.drinks.average)) beats per minute, over \(figures.drinks.nights) days. In the same hours on days recorded as no alcohol, \(beatsPerMinute(figures.noDrinks.average)) beats per minute, over \(figures.noDrinks.nights) days."
     }
   }
 }

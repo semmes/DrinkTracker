@@ -7811,6 +7811,7 @@ Open items for v1.2:
       itself, so it can't always say "last 13 weeks" for all of them.
     - The heading covers a ring or another brand's watch. It doesn't cover a number typed into
       Health, which the rows that ship today don't leave out. Recommended out, and not answered yet.
+      *(Built that way in Phase 3, for the owner to overrule.)*
     - The wrist temperature sentence moves up under its own row.
   - **Still the owner's:** the control on their watch, and the sentence about nights. They said
     *"Build it"* the same day (the next bullet).
@@ -7820,7 +7821,7 @@ Open items for v1.2:
 - **Heart rate around a drink, Phase 1: the arithmetic (2026-12-31; ADR-0073).** The owner said
   *"Build it"*, to a message that gave two defaults: off until somebody turns it on, by a switch of
   its own, and a release of its own after 1.9. `HeartRateAroundFirstDrink.swift` in the core package
-  holds the plan's ten rules and the two averages. Nothing calls it yet.
+  holds the plan's ten rules and the two averages. Nothing calls it yet. *(The card does: Phase 3.)*
   - **Rules for what builds on it:**
     - **Nothing about the card may join `main` while 1.9 is open.** The privacy policy says the app
       reads no other Health data, so the card and the policy change together.
@@ -7846,7 +7847,7 @@ Open items for v1.2:
     package's tests to compare them (`FIGURES=… swift test --filter CrossCheck`).
 - **Heart rate around a drink, Phase 2: the read (2026-12-31; ADR-0049's amendment).**
   `HealthKitService.hourlyHeartRate` gives the average of each clock hour, from the readings marked as
-  still and from all of them. Nothing calls it.
+  still and from all of them. Nothing calls it. *(The card does: Phase 3.)*
   - **Rules for what builds on it:**
     - **The first screen that calls it brings the policy.** `HeartRateSourceTests` fails until
       `docs/privacy-policy.md`, `PrivacyPolicyView.swift` and both `NSHealthShareUsageDescription`
@@ -7857,6 +7858,7 @@ Open items for v1.2:
       which throws. The first two take a failure for no readings. This one must not mix a failed
       average with a good one, so either failing gives no hours.
       Readings typed into Health are left out of this one only. The owner decides about the two that ship.
+      *(Out of those too since Phase 3, and out of sleep.)*
   - **Verified** on throwaway simulators, iOS 26.5 and 27.2, with a scratch copy of the app reading a
     year of made-up readings: every hour and every figure matches answers worked out separately, with
     everything shared, with 30 days shared and with access refused. 251 integration tests on both, and
@@ -7876,20 +7878,24 @@ Open items for v1.2:
   everybody. `FirstDrinkRows.swift` draws them, and the card's one model reads them. The privacy policy
   and Apple's permission text came with it.
   - **Rules for what builds on it:**
-    - **The card merges only once 1.9 is out**, and merging it publishes the policy on tallyist.co.
-      From then on no release is cut from `main` until the plan's Phase 4 is done: the App Store
-      description and the support page still name four figures.
+    - **The card merges only once 1.9 is out**, and merging it publishes the policy on tallyist.co. Date
+      both copies of the policy that day. From then on no release is cut from `main` until the plan's
+      Phase 4 is done: the App Store description names none of what is read from Health, and the support
+      page names four figures.
     - The rows aren't cases of `PairedMetric`, so the offer doesn't name them and taking it up doesn't
       turn them on. `isAnyHealthPairingOn` means the other four.
     - **A read for this card leaves out what was typed into Health** (`notTypedIn`), since the heading
-      says that a watch or wearable recorded it. That changed the four rows too.
+      says that a watch or wearable recorded it. That changed three of the four rows too; only a watch
+      can write wrist temperature.
     - `SharedSpan` says how far back the card goes. "Since Dec 1" is only for when nothing on it goes
       back further.
   - **Verified** on simulators with a year of made-up readings, on iOS 26.5 and 27.2. The card is the
     approved drawing pixel for pixel, on a 402pt and a 375pt phone. Against `main` over the same figures
-    only the heading, the bottom line and the note differ, and with every switch off nothing does. The
-    figures match answers worked out separately. Sharing 30 days, sharing some kinds for longer than
-    others and refusing each show what they should, and the switch asks for heart rate alone.
+    only the heading, the bottom line and the note differ. With every switch off nothing does, but for
+    the heading over an offer nobody has answered. The figures match answers worked out separately.
+    Sharing 30 days, sharing some kinds for longer than others and refusing each show what they should,
+    and the switch asks for heart rate alone. Pressing through the ranges with the reads slowed down, no
+    figure stands under another range's name. On an iPad the card reads whole, upright and on its side.
   - **Not verified:** a real phone, and VoiceOver itself (its sentences were read off the app's own
     elements).
   - **Learned:** iOS 27's `earliestAuthorizedSampleDate(for:)` names a kind only where it is shared from

@@ -17,7 +17,7 @@ person.** What Phase 0 counted since is in `docs/daytime-watch-phase-0-findings.
 
 **Status (2026-12-31):** built, all but its release. Phase 0's look and its drawing are done, and the
 owner said *"Build it"* the same day. The arithmetic and the read went in during 1.9, and the card
-follows once 1.9 is out (ADR-0073). Phase 4 is next.
+only after 1.9 was out (ADR-0073). Phase 4 is next.
 "Answered on 2026-12-31" under the decisions says where each one stands.
 
 **The ask (owner, 2026-12-29):** *"For the Apple Watch, some users don't sleep with it but
@@ -671,7 +671,9 @@ against the hourly heart rate in the Health app.
 amendments to ADR-0049, 0050 and 0051. The privacy policy's two copies here and Apple's permission
 text came with it and not in Phase 4, because a test won't let a screen read heart rate until they
 name it. The card matches the approved drawing pixel for pixel on both phones, and its figures match
-answers worked out separately from a year of made-up readings.*
+answers worked out separately from a year of made-up readings. Both copies of the policy are dated the
+day this merges, because 1.9 carries the same date over a policy that names four kinds. The contract's
+line is semmes/tallyist-product#29, which merges after this at the owner's word.*
 
 ### Phase 4: the release
 
@@ -679,7 +681,18 @@ The App Store description and reviewer notes, the claims table and App Privacy a
 page and What's New. The policy and the permission text are in the card's own pull request, and
 merging it publishes the policy on tallyist.co, which then describes the card before anybody has it
 (ADR-0024). No release is cut from `main` between Phase 3 and here: guideline 2.5.1 wants the
-description to say what is read from Health, and the support page still says four figures.
+description to say what is read from Health, and the live one names none of it.
+
+Four things to get right:
+
+- **A reviewer can't see the card by typing sleep into Health**, which the reviewer notes suggested for
+  1.4, because typed-in readings are in no row now. They need a watch, or a screenshot or recording from
+  a simulator with made-up readings.
+- **Somebody who types readings into Health loses rows they have.** What's New or the support page
+  says so.
+- **The support page** says four figures, and "An Apple Watch records them". The card's heading covers
+  other wearables.
+- **The claims table and the App Privacy answers** name five kinds of Health data.
 
 ### Any time: the sentence, the control, and the note
 

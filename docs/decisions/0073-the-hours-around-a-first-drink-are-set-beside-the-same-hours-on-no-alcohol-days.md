@@ -44,8 +44,8 @@ days are cut with `HealthPairing.nights(completeBy:)`. What the plan left to the
   is simpler and is wrong: it would set somebody's seven o'clock beside a whole evening.
 - **Any reading between 4 and 5 AM means the night was slept in**, whatever recorded it and whatever
   its mark. A ring worn to bed measures the hours before midnight asleep too.
-- **Rule 6 counts the hours the other rules leave.** One that rule 5 or rule 7 has taken out isn't
-  one of the two or three a day needs, or a single hour could stand for an evening.
+- **Rule 6 counts the hours the other rules leave.** One that rule 5 or rule 7 has taken out doesn't
+  count towards the hours a day needs, or a single hour could stand for an evening.
 - **Noon is the whole minute.** The calendar stamps a past day's second and third drinks a second
   apart, so once the drink at noon is given its real time, the next stamp is the day's first. The
   cost is a real drink logged in that minute, whose day is left out.
@@ -101,13 +101,13 @@ left to the build:
 - For somebody who does wear the watch to bed, first drinks after about 8:30 PM are left out.
 - It counts everything a drinking evening brings, the company and the walk home as well as the
   drink. The words have to say what was recorded, and never why.
-- The number of no-alcohol days differs between the two rows, because each prints the fewest behind
+- The number of no-alcohol days can differ between the two rows, because each prints the fewest behind
   any hour it used. The other rows have one number each.
 - The card joins `main` only after 1.9 is out. The privacy policy names every kind of
   Health data the app reads and says there is no other, so both of its copies and the words on
   Apple's sheet change in the card's own pull request.
-- The sheet Apple shows for any of the five now names heart rate, because an app has one text for all
-  the Health data it reads.
+- Apple's sheet names heart rate whatever it is asking for, drinks included, because an app has one
+  text for all the Health data it reads.
 - On Lord Howe Island the clocks change by half an hour. Health's hours fall at half past from then
   on, and none of those is used, so the rows count only the days before the change, or don't show.
   They never hold the wrong hour.

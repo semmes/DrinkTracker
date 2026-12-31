@@ -75,6 +75,9 @@ open. Every figure on it is made up.
 | At large text sizes | On days you logged drinks, 76 beats per minute, over 16 days. On days recorded as no alcohol, 76 beats per minute, over 37 days. |
 | Bottom line | From Apple Watch or wearable device, last 13 weeks |
 
+The build begins the last sentence at large text sizes "In the same hours on days recorded as no
+alcohol", which the drawing left out.
+
 The note, whose first sentence was changed to match the heading after the approval:
 
 > Each row is two averages of what your Apple Watch or wearable recorded, read from Apple

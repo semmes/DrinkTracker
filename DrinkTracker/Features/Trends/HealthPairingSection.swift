@@ -229,8 +229,7 @@ extension AppSettings {
   }
 
   /// The same map, written: what accepting the offer turns on, so a metric
-  /// added to `PairedMetric` cannot be left off the offer's "every shipped
-  /// switch" by forgetting a line.
+  /// added to `PairedMetric` cannot be left off the offer by forgetting a line.
   func setShowsPairing(_ metric: PairedMetric, _ isOn: Bool) {
     switch metric {
     case .restingHeartRate: showsRestingHeartRatePairing = isOn
@@ -793,8 +792,8 @@ private struct PairedFiguresNote: View {
 
 // MARK: - The one-time offer
 
-/// The table's own shape with its figure cells empty, one row per metric the
-/// build ships, the drink log's counts as the only real numbers on it, one
+/// The table's own shape with its figure cells empty, one row per
+/// `PairedMetric`, the drink log's counts as the only real numbers on it, one
 /// sentence saying what it is, and one primary action (ADR-0051). It shows
 /// before it asks: what the reader is agreeing to is on screen rather than
 /// described. It appears once — the section decides when — and both answers
@@ -1017,7 +1016,7 @@ enum HealthPairingCopy {
           numberFormatStyle: .number.precision(.fractionLength(2)).rounded(rule: .toNearestOrAwayFromZero)))
   }
 
-  /// What the wrist temperature figure is, under the last row while its row
+  /// What the wrist temperature figure is, under its own row while that row
   /// is on the card: the reading the watch records, which is not the number
   /// the Health app shows for the same night — Health shows a change from a
   /// baseline of its own, which is not in HealthKit (ADR-0053). Said once,
@@ -1108,8 +1107,8 @@ enum HealthPairingCopy {
   /// The source and the span, the way the population reference names its
   /// survey — one key per range, never a span interpolated into a shared
   /// sentence — or the day the reader shares these readings from, where that
-  /// is later than the range's first day. The spaces after the comma are
-  /// no-break ones, which keep those words on one line.
+  /// is later than the range's first day. The spaces inside "last 13 weeks"
+  /// are no-break ones, which keep those words on one line.
   static func sourceLine(for range: TrendRange, span: SharedSpan) -> LocalizedStringResource {
     if let since = span.since {
       let day = since.formatted(.dateTime.month(.abbreviated).day())

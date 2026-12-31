@@ -3568,7 +3568,7 @@ approved each state. What is not listed is 1.9's own wording, moved and not rewo
   this device. What you record is kept, syncs with the rest of your log and is exported separately in
   its own file." The support page says that turning it off keeps what was recorded and that spending is
   a file of its own. That the switch is this device's alone is now said nowhere.
-- **Privacy policy, "What Tallyist stores":** "Each has its own switch in Settings, and all four are
+- **Privacy policy, "Where your data can go":** "Each has its own switch in Settings, and all four are
   off until you turn them on there or from a card on Trends that asks once." It named the heading
   "Apple Health on Trends". Both copies, dated December 31, 2026. Pass.
 - **Support page,** three sentences that named a heading: "In Settings, under Country: …"; "Turn on
@@ -3593,10 +3593,12 @@ The risk is the one ADR-0050 names: two figures side by side can read as a verdi
 - **"Two hours before"** and **"Three hours after"**, the rows. They name hours. No figure, sentence or
   spoken label sets one against the other. Pass.
 - **"16 and 37 days"**, under each row, where the overnight rows say nights. Pass.
-- **"On days you logged drinks, 76 beats per minute, over 16 days. On days recorded as no alcohol, 76
-  beats per minute, over 37 days."**, at the large text sizes. VoiceOver reads the same at every size
-  after "Heart rate, two hours before your first drink." or "…three hours after your first drink." The
-  overnight rows' sentence, with no word that compares. Pass.
+- **"On days you logged drinks, 76 beats per minute, over 16 days. In the same hours on days recorded as
+  no alcohol, 76 beats per minute, over 37 days."**, at the large text sizes. VoiceOver reads the same at
+  every size after "Heart rate in the two hours before your first drink." or "…the three hours after your
+  first drink." The overnight rows' sentence, with no word that compares. "In the same hours" wasn't on
+  the drawing: at these sizes nothing else says which hours of a day without a first drink these are.
+  Pass.
 - **"From Apple Watch or wearable device, last 13 weeks"** and the three other ranges, the line under the
   card. Pass.
 - **"From Apple Watch or wearable device, since Dec 1"**, where the reader shares nothing on the card
@@ -3615,10 +3617,12 @@ The risk is the one ADR-0050 names: two figures side by side can read as a verdi
 - **"Each switch puts figures from Apple Health beside your log on Trends."**, the first sentence of the
   note under the switches. It said "one figure", and the new switch shows two rows. Not on the drawing.
   Pass.
-- **Privacy policy, "What Tallyist stores":** five kinds of Health data where it named four, "your heart
-  rate hour by hour" the fifth; "the day that sharing starts", which the app now asks iOS for; and what
-  the heart rate is used for, "in the hours around your first drink and the same hours on days you
-  recorded as no alcohol". Both copies. Pass.
+- **Privacy policy, "Where your data can go":** five kinds of Health data where it named four, "your
+  heart rate hour by hour" the fifth, and what they are used for, in a sentence of its own: "The averages
+  cover nights you logged drinks and nights you recorded as no alcohol and, for your heart rate, the hours
+  around each day's first drink and the same hours on days you recorded as no alcohol." Under "Apple
+  Health", "Where you share only recent data, it also reads the day that sharing starts.", which the app
+  asks iOS for these figures and already asked for drinks. Both copies. Pass.
 - **Apple's permission text:** "heart rate" at the head of what it reads if turned on. Pass.
 - **Not changed:** the offer's rows, sentences and buttons, the wrist temperature sentence, and the four
   other switches with their captions.
