@@ -31,9 +31,12 @@ owner's decision of 2026-12-13 ("For 1.7 specifically"). **1.7 is live** since
 2026-12-14 (14:43 UTC, the store's version history, read the same day when the
 owner reported the approval): build 1.7 (1), archived from 92ba3e4, with those
 three changes and Today's lower counter. Its What's New is the owner's own,
-recorded under "What's New (1.7)". **1.8 is submitted** (2026-12-17): build
-1.8 (2), archived from 878d32c; App Store Connect also holds a 1.8 (1) built
-from an old worktree, which is not the one submitted ("For 1.8 specifically") ·
+recorded under "What's New (1.7)". **1.8 is live** since 2026-12-25 (01:08 UTC
+on the 26th, the iTunes lookup API, read on 2026-12-31): spending, Trends' tiles
+and the day sheet's swipes. The build submitted was 1.8 (2), archived from
+878d32c; App Store Connect also holds a 1.8 (1) built from an old worktree
+("For 1.8 specifically"). Its What's New is the owner's own, recorded under
+"What's New (1.8)" ·
 **Owner:** Shawn · App Store Connect → App Information / the version page.
 Everything here has been through the same 1.4.3 tone review as the app's own
 copy: factual, no celebration, no verdicts — except 1.3's as-shipped What's
@@ -1270,6 +1273,16 @@ Trends' tiles and the outlined bar, ADR-0069 and ADR-0028's sixth amendment, whi
 Spending" became "tap a tile above the chart to switch between drinks and spending", since
 the drinks tile reads "Units" in the UK; 386 characters.)*
 
+**As shipped** (the lookup API, 2026-12-31), the owner's own text, recorded as a fact and not
+through the 1.4.3 review, like 1.7's; 357 characters:
+
+```
+You can now track your Spending. You can enable or disable it in your Settings. Your spending stays private and you can log if your Out or at Home. When you have Spending turned on, it shows up in your Calendar and Trends. If you Share your Calendar, spending is not included. When you export as a CSV, it splits drinks and spending into two separate files.
+```
+
+What it says of sharing and of the export is true of the build: no share image carries
+spending, and the export is two files when there is any.
+
 ## Reviewer notes (1.8) — paste into App Review notes
 
 Drafted 2026-12-13, overnight; the currency sentence and the calendar's line 2026-12-14; Trends' tiles, the average and the outlined bar 2026-12-16 (ADR-0069), which ship in 1.8 (#220); two corrections 2026-12-17: the
@@ -1647,6 +1660,17 @@ submission.*
   three ship with 1.7, by the owner's decision of 2026-12-13 ("For 1.7
   specifically", below).
 
+**For 1.9 specifically** (added 2026-12-31):
+
+- **The tip jar has moved** (ADR-0072). It is Settings → Buy me a drink, the first row on the page,
+  under "Enjoying Tallyist". The checklist and the TestFlight steps for 1.4 above say Settings →
+  About, which is right up to 1.8. If the subscriptions' Review Notes in App Store Connect carry that
+  path, change it when 1.9 is submitted.
+- **Note the day 1.9 goes live**, since the tip jar's new place is a test that can only be read from
+  the tips sold before and after it (ADR-0012's note of 2026-12-29).
+- **What's New (1.9) and the reviewer notes (1.9) are not drafted.** Settings is regrouped, so a path
+  copied from an earlier version's notes needs checking against the new page.
+
 **For 1.8 specifically** (added 2026-12-13; 1.8 opened with spending's Phase 2):
 
 - **Submitted 2026-12-17** as **1.8 (2)**, the owner's report and their reading of the
@@ -1662,11 +1686,10 @@ submission.*
   is the pass (CLAUDE.md, the bullet "1.8 is submitted for review…").
 - **Not reported:** whether What's New (1.8) and the reviewer notes went in as corrected by
   #223, whether the new screenshots were uploaded, and the TestFlight pass on Production.
-- **When 1.8 is approved:** record the release date from the iTunes lookup API (CLAUDE.md,
-  the bullet "1.3 is approved and live…", has the recipe) and the product page's What's New;
-  make the two support page edits under "When 1.8 is live" below; and 1.9 opens by bumping
-  `MARKETING_VERSION` in its first change. A fix 1.8 needs before then is cut from 878d32c,
-  not from `main`.
+- **1.8 is live** (2026-12-25): the date, What's New and the two support page edits are
+  recorded here on 2026-12-31. The description is the same 707 characters. The product page
+  was not read, so whether the promotional text changed is not known. A fix 1.8 needs is a
+  1.8.1 cut from 878d32c, not from `main`.
 
 - **Deploy the CloudKit schema first.** Before the first TestFlight build that can save a
   spending entry, and before the App Store build: in the CloudKit Console's Development
@@ -1679,10 +1702,10 @@ submission.*
   on one device and see it on another (the plan's Phase 4).
 - **Going back from 1.8 is not clean**: a 1.7 build cannot open a store a 1.8 build has
   migrated (`docs/tallyist-1.8-spec.md`). Test a 1.7 fix on a device that never ran 1.8.
-- **When 1.8 is live,** remove "In version 1.8 and later, " from the support page's
-  spending answer, capitalizing what follows. In its answer to "How do I change the
-  standard drink size?", change "In Settings, under Standard drink size:" to "In
-  Settings, under Country:", the section's title since #218 (2026-12-16).
+- **The support page's two edits for 1.8 are made** (2026-12-31, with the Settings redesign):
+  the spending answer no longer begins "In version 1.8 and later", and the answer to "How do I
+  change the standard drink size?" says "In Settings, under Country:". The mirror publishes
+  them when that merges.
 - **The description:** if spending goes in the feature list, one line such as "— Keep a
   record of what you spend on drinks, if you want to, totalled by month and year" (a
   suggestion, for the 1.4.3 review when the owner decides); it is off by default, so the

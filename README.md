@@ -366,8 +366,10 @@ The app opens on Today every launch, and nothing about the selection is
 stored: Today is where ＋ is, and a launch that landed elsewhere would put the
 fast path one tap further away. Each tab keeps its own stack — the privacy
 policy and the tip jar are pushed under Settings, which is a page like the
-other four rather than a sheet; the calendar's year is a page of its own
-switch, not a pushed screen ([ADR-0064](docs/decisions/0064-the-calendar-shows-a-month-or-a-year-and-share-follows-the-page.md)).
+other four rather than a sheet, in six headed groups of the same cards
+([ADR-0072](docs/decisions/0072-settings-is-headed-groups-of-cards-with-a-button-for-each-thing-wrong.md));
+the calendar's year is a page of its own switch, not a pushed screen
+([ADR-0064](docs/decisions/0064-the-calendar-shows-a-month-or-a-year-and-share-follows-the-page.md)).
 Each tab's title sits large inside the navigation bar's own row rather than
 under an empty one (ADR-0040's 2026-12-10 amendment). Today carries no chrome
 of its own.

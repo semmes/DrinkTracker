@@ -96,8 +96,13 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **638 keys across six catalogs**, 479 app, 41 widget, 28 core, 4 shortcuts, 51
-watch app, 35 complication, re-counted 2026-12-29 after Settings' notes for a store that could
+Current: **644 keys across six catalogs**, 485 app, 41 widget, 28 core, 4 shortcuts, 51
+watch app, 35 complication, re-counted 2026-12-31 after the Settings redesign (ADR-0072) put
+sixteen keys into the app catalog and took ten out, none changed, checked against a sync from a
+fresh full generic build's strings data. Three of the sixteen, "System", "Light" and "Dark", had
+always been on screen and never in the catalog, because the picker took a `String`. The policy's
+two new keys carry the old ones' `shouldTranslate` mark, so 14 are still marked. Before that, 638
+and 479 app, re-counted 2026-12-29 after Settings' notes for a store that could
 not be opened put four keys into the app catalog and took one out, synced from a fresh full
 generic build's strings data into a scratch copy and diffed; the other five came out
 unchanged. Before that, 635 and 476 app, re-counted 2026-12-22 after VoiceOver's name for the watch's type

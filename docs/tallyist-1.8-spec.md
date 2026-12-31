@@ -9,6 +9,8 @@ release, is the record of what was said to Apple and why it stays true.
 "1.7 is approved and live…"). `MARKETING_VERSION` is 1.8 on main from this PR's first
 commit. A fix that must ship as a 1.7.1 is cut from 92ba3e4, not from `main`, and says so.
 
+**Live since 2026-12-25** (01:08 UTC on the 26th, the iTunes lookup API, read on 2026-12-31).
+
 **Submitted for review (2026-12-17).** Build 1.8 (2), archived from the main checkout at
 878d32c, `main` at the time, with Xcode 27.2 (CLAUDE.md, the bullet "1.8 is submitted for
 review…"). Every binary's sources are the main checkout's, and the app carries spending,

@@ -568,13 +568,12 @@ struct TrendsView: View {
 
   // MARK: - Range picker
 
-  /// The four ranges as a native segmented control on plain glass —
-  /// the shape the calendar's window picker and Settings' three pickers
-  /// already take, for ADR-0026's reasons (a button and a selected trait for
-  /// VoiceOver, titles the catalog sees, a height that follows Dynamic Type)
-  /// and for the owner's device report of 2026-09-22: the ComponentsKit
-  /// control this replaced was a row of `Text`s with tap gestures, and on
-  /// hardware it missed single taps. The Picker's title is its VoiceOver
+  /// The four ranges as a native segmented control on plain glass, the shape of
+  /// the calendar's Month | Year switch, for ADR-0026's reasons (a button and a
+  /// selected trait for VoiceOver, titles the catalog sees, a height that
+  /// follows Dynamic Type) and for the owner's device report of 2026-09-22: the
+  /// ComponentsKit control this replaced was a row of `Text`s with tap gestures,
+  /// and on hardware it missed single taps. The Picker's title is its VoiceOver
   /// label; the segmented style hides it. How finely the chart cuts the range
   /// is not chosen here but in the chart card itself (`grainMenu`, ADR-0059).
   private var rangePicker: some View {

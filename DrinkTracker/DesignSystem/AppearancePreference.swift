@@ -22,7 +22,8 @@ enum AppearancePreference: String, CaseIterable, Identifiable {
     }
   }
 
-  var label: String {
+  /// A key, so the three words reach the catalog; as a `String` they never did.
+  var label: LocalizedStringKey {
     switch self {
     case .system: "System"
     case .light: "Light"
