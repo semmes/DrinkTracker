@@ -29,13 +29,20 @@ public struct HourlyHeartRate: Hashable, Sendable {
   /// `still` comes from the readings marked as taken while still, and is what
   /// the figures use. `all` comes from every reading, marked or not, and only
   /// says that somebody was wearing something: `wasWornToBed` asks it.
+  ///
+  /// Both have to be averages for a whole hour. Anything else is passed over,
+  /// or one reading handed in as it came would stand for the hour around it.
   public init(still: [HealthSample], all: [HealthSample]) {
-    for hour in still where hour.value.isFinite { self.still[Self.key(hour.start)] = hour.value }
-    measured = Set(all.filter(\.value.isFinite).map { Self.key($0.start) })
+    for hour in still where Self.isAnHour(hour) { self.still[Self.key(hour.start)] = hour.value }
+    measured = Set((still + all).filter(Self.isAnHour).map { Self.key($0.start) })
   }
 
   func whileStill(inHourFrom start: Date) -> Double? { still[Self.key(start)] }
   func hasReading(inHourFrom start: Date) -> Bool { measured.contains(Self.key(start)) }
+
+  private static func isAnHour(_ average: HealthSample) -> Bool {
+    average.value.isFinite && abs(average.end.timeIntervalSince(average.start) - 3600) < 1
+  }
 
   /// Whole minutes, so two routes to one hour can't miss each other by the
   /// rounding of a `Double`.
@@ -80,10 +87,14 @@ public struct FirstDrinkDays: Hashable, Sendable {
   public let drinks: [FirstDrinkDay]
   /// Days recorded as no alcohol, with nothing logged in them.
   public let noDrinks: [DrinkingNight]
+  /// The calendar the days and hours above were cut with. The figures use it
+  /// too, since the same hours asked for in another zone are other hours.
+  let calendar: Calendar
 
-  init(drinks: [FirstDrinkDay], noDrinks: [DrinkingNight]) {
+  init(drinks: [FirstDrinkDay], noDrinks: [DrinkingNight], calendar: Calendar) {
     self.drinks = drinks
     self.noDrinks = noDrinks
+    self.calendar = calendar
   }
 
   /// Whether the log could fill both columns, before any reading exists.
@@ -95,11 +106,11 @@ public struct FirstDrinkDays: Hashable, Sendable {
 
   /// How many days each column needs, or nil where the rows don't show.
   ///
-  /// The floor every Health row has at that range, but nothing at Week. A
-  /// week has five days that can count, so one column never holds more than
-  /// two. At two, a real difference of 5 beats comes out backwards about one
-  /// time in five, for somebody whose evenings sit 6 beats from their usual
-  /// (decision 7).
+  /// The floor resting heart rate and sleep have at that range, but nothing
+  /// at Week. A week has five days that can count, so one column never holds
+  /// more than two. At two, a real difference of 5 beats comes out backwards
+  /// about one time in five, for somebody whose evenings sit 6 beats from
+  /// their usual (decision 7).
   public static func minimumDays(at range: TrendRange) -> Int? {
     switch range {
     case .week: nil
@@ -128,35 +139,33 @@ extension HealthPairing {
 
   /// The days the two rows could use, from `buckets` and the log.
   ///
+  /// The columns are the buckets' own, which is where rules 9 and 10 come
+  /// from. No drinks is only days recorded as no alcohol, and never last
+  /// night: that second one is `nights(completeBy:)`'s, so the buckets have to
+  /// be cut from nights that have ended.
+  ///
   /// A day with drinks is left out when nobody gave its first drink a time
   /// (rule 8). Two kinds are known. A drink another app sent through Health
-  /// carries that app's time. And exactly noon is what the calendar stamps
-  /// on a past day when nothing better is known. The day is left out whole:
-  /// its second drink says when the second drink was, not when the evening
-  /// began.
+  /// carries that app's time. And noon is what the calendar stamps on a past
+  /// day when nothing better is known. The day is left out whole: its second
+  /// drink says when the second drink was, not when the evening began.
   public static func firstDrinkDays(
     in buckets: NightBuckets, drinks: [LoggedDrink], calendar: Calendar
   ) -> FirstDrinkDays {
-    var firsts: [Date: (instant: Date, isGiven: Bool)] = [:]
-    for drink in drinks {
-      guard let evening = DrinkingNight.containing(drink.loggedAt, calendar: calendar)?.evening
-      else { continue }
-      let isGiven = isTimeGiven(drink, calendar: calendar)
-      guard let first = firsts[evening], first.instant <= drink.loggedAt else {
-        firsts[evening] = (drink.loggedAt, isGiven)
-        continue
-      }
+    // One walk through both in order. Asking the calendar which day each
+    // drink belongs to costs more than the rest of this put together.
+    let nights = distinct(buckets.drinks).sorted { $0.evening < $1.evening }
+    var left = drinks.sorted { $0.loggedAt < $1.loggedAt }[...]
+    let days = nights.compactMap { night -> FirstDrinkDay? in
+      left = left.drop { $0.loggedAt < night.drinkWindow.start }
+      guard let first = left.first?.loggedAt, night.drinkWindow.holds(first) else { return nil }
       // Two drinks at one moment: one of them having a time is enough, and
       // the answer can't depend on which the log lists first.
-      if first.instant == drink.loggedAt, isGiven { firsts[evening]?.isGiven = true }
+      let isGiven = left.prefix { $0.loggedAt == first }
+        .contains { isTimeGiven($0, calendar: calendar) }
+      return isGiven ? FirstDrinkDay(night: night, firstDrinkAt: first, calendar: calendar) : nil
     }
-    return FirstDrinkDays(
-      drinks: distinct(buckets.drinks).compactMap { night in
-        guard let first = firsts[night.evening], first.isGiven else { return nil }
-        return FirstDrinkDay(night: night, firstDrinkAt: first.instant, calendar: calendar)
-      },
-      noDrinks: distinct(buckets.noDrinks)
-    )
+    return FirstDrinkDays(drinks: days, noDrinks: distinct(buckets.noDrinks), calendar: calendar)
   }
 
   /// The two rows, or nil while either column is short of `minimumDays`.
@@ -169,11 +178,9 @@ extension HealthPairing {
   /// same however many of its hours had a reading. Averaging the no-alcohol
   /// days whole would be simpler, and would set seven o'clock beside noon.
   public static func firstDrinkFigures(
-    _ days: FirstDrinkDays,
-    heartRate: HourlyHeartRate,
-    minimumDays: Int,
-    calendar: Calendar
+    _ days: FirstDrinkDays, heartRate: HourlyHeartRate, minimumDays: Int
   ) -> FirstDrinkFigures? {
+    let calendar = days.calendar
     let floor = max(1, minimumDays)
     guard days.clearsGate(minimumDays: floor) else { return nil }
 
@@ -230,7 +237,7 @@ extension HealthPairing {
     for day in days.drinks {
       let hoursBefore = usable(day.before)
       let hoursAfter = usable(day.after)
-      // Rule 6.
+      // Rule 6, counted after rules 5 and 7 have taken their hours out.
       guard hoursBefore.count >= hoursNeededBefore, hoursAfter.count >= hoursNeededAfter
       else { continue }
       before.add(hoursBefore, on: day.night.evening)
@@ -295,9 +302,14 @@ extension HealthPairing {
   /// stripped by an older build that shares the log, and its missing size
   /// can't (ADR-0022). An import somebody gave its details in Tallyist
   /// (ADR-0016) reads as Tallyist's own, and they saw its time when they did.
+  ///
+  /// The whole minute from noon is the stamp. A past day's second and third
+  /// drinks are a second apart (`TrendSummary.backfillTimestamp`), and one of
+  /// them is the day's first once the drink at noon is given its real time.
   private static func isTimeGiven(_ drink: LoggedDrink, calendar: Calendar) -> Bool {
-    !drink.isImportedFromHealth && drink.isRepeatable
-      && calendar.date(bySettingHour: 12, minute: 0, second: 0, of: drink.loggedAt) != drink.loggedAt
+    let time = calendar.dateComponents([.hour, .minute], from: drink.loggedAt)
+    let isStamp = time.hour == 12 && time.minute == 0
+    return !drink.isImportedFromHealth && drink.isRepeatable && !isStamp
   }
 
   /// Rule 7: whether a clock hour is one a watch worn to bed would spend
@@ -318,11 +330,15 @@ extension HealthPairing {
   /// The first moment a clock reads `hour` in a day that runs from 6 AM to
   /// 6 AM, or nil on a night whose clocks skip it. An hour that comes round
   /// twice is its first time.
+  ///
+  /// Where clocks jump from 11 PM to midnight, as Greenland's do, the calendar
+  /// answers with 11 PM the next day. The hour reads right and belongs to
+  /// another evening, so the day itself is asked too.
   private static func start(ofClockHour hour: Int, in night: DrinkingNight, calendar: Calendar) -> Date? {
     let day = hour >= DrinkingNight.drinkWindowOpensAtHour ? night.evening : night.dayAfter.start
     guard
       let start = DrinkingNight.boundary(hour: hour, on: day, calendar: calendar),
-      calendar.component(.hour, from: start) == hour
+      night.drinkWindow.holds(start), calendar.component(.hour, from: start) == hour
     else { return nil }
     return start
   }
