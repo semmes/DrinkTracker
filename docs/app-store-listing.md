@@ -1647,6 +1647,17 @@ submission.*
   three ship with 1.7, by the owner's decision of 2026-12-13 ("For 1.7
   specifically", below).
 
+**For 1.9 specifically** (added 2026-12-31):
+
+- **The tip jar has moved** (ADR-0072). It is Settings → Buy me a drink, the first row on the page,
+  under "Enjoying Tallyist". The checklist and the TestFlight steps for 1.4 above say Settings →
+  About, which is right up to 1.8. If the subscriptions' Review Notes in App Store Connect carry that
+  path, change it when 1.9 is submitted.
+- **Note the day 1.9 goes live**, since the tip jar's new place is a test that can only be read from
+  the tips sold before and after it (ADR-0012's note of 2026-12-29).
+- **What's New (1.9) and the reviewer notes (1.9) are not drafted.** Settings is regrouped, so a path
+  copied from an earlier version's notes needs checking against the new page.
+
 **For 1.8 specifically** (added 2026-12-13; 1.8 opened with spending's Phase 2):
 
 - **Submitted 2026-12-17** as **1.8 (2)**, the owner's report and their reading of the

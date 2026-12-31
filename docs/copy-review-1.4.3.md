@@ -3534,3 +3534,47 @@ in place of the three they were offered; the iCloud note is one of the options.
   on the device the note said nothing else, so there is none. The owner: "Leave it out". Pass.
 - **Not changed:** the lines for Health refused, never asked and not on the device, iCloud's line,
   "Not saving — storage unavailable", and everything in both sections while the storage is open.
+
+## 2026-12-31 — Settings in cards, with a button for each thing wrong (ADR-0072)
+
+Drawn on the design canvas on 2026-12-29, where the owner chose the groups, edited them by hand and
+approved each state. What is not listed is 1.9's own wording, moved and not reworded.
+
+- **"Enjoying Tallyist"**, the first heading, over "Buy me a drink". It says who the row is for and
+  asks for nothing; the row says what it is, and the page it opens says that tips unlock nothing. The
+  owner's heading and the owner's place for it (ADR-0012's note of 2026-12-29). Pass.
+- **"Logging"**, **"Apple Health and your log"** and **"Apple Watch features"**, two headings and a
+  card's title. Names for what is under them. The last says where the four figures come from, and the
+  note beneath still says that they are shown on Trends. Pass.
+- **"Grant Health access"** and **"Sign in to iCloud"**, buttons under "Not saving to Health" and "Not
+  syncing — no iCloud account". The owner asked for both by those names. Each names what is missing,
+  which is a permission or an account and nothing about drinking. Pass.
+- **"Open the Settings app"**, the button where iCloud is restricted, unavailable for now, has not
+  synced yet or has not been checked. Signing in is not what those lack, so the button says what the
+  press does and promises no more. Pass.
+- **"Try again"**, the button under "Not saving — storage unavailable". Pass.
+- **"Turn on access in the Settings app, under Privacy & Security and then Health, to save drinks
+  there and see what other apps record."**, the note for Health refused, after "Your log is kept in the
+  app either way." except while the storage cannot open. It said "in the Health app under Sharing".
+  That is right too, and the note while Health is saving keeps it, but it is not where the button
+  goes. Pass.
+- **"The app still couldn't open its storage, so drinks you log aren't saved yet. …"**, the iCloud note
+  after a "Try again" that did not help: the note the owner chose on 2026-12-29 with "still" in it, so
+  that a press which changes nothing says so. It was not on the canvas. Pass.
+- **"System"**, **"Light"** and **"Dark"** are as they were on screen, and are keys in the catalog for
+  the first time. Pass.
+- **Gone, on the owner's canvas:** the headings "Session pace", "Apple Health on Trends", "Apple
+  Health", "iCloud" and "Export", and the sentence under Track spending, "Turn spending on or off for
+  this device. What you record is kept, syncs with the rest of your log and is exported separately in
+  its own file." The support page says that turning it off keeps what was recorded and that spending is
+  a file of its own. That the switch is this device's alone is now said nowhere.
+- **Privacy policy, "What Tallyist stores":** "Each has its own switch in Settings, and all four are
+  off until you turn them on there or from a card on Trends that asks once." It named the heading
+  "Apple Health on Trends". Both copies, dated December 31, 2026. Pass.
+- **Support page,** three sentences that named a heading: "In Settings, under Country: …"; "Turn on
+  Track spending in Settings. Then tap Add spending …", which also loses "In version 1.8 and later"
+  now that 1.8 is live; and "They are off until you turn them on in Settings, or from a card on Trends
+  that asks once." Pass.
+- **Said twice, as drawn:** the storage note's "Leave the app and come back to try again." stands over
+  a button that does the same. The note was chosen before there was a button, and cutting it is the
+  owner's call.

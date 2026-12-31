@@ -618,6 +618,9 @@ contract at 3.6.0…").**
 **On 2026-12-29 Settings stopped saying "Saving to Health" while the app cannot open its storage, and
 its iCloud note now says how to keep what is logged meanwhile (the bullet "Settings says when
 Health gets nothing…").**
+**On 2026-12-31 Settings became six headed groups of cards, the owner's design from a canvas, with the
+tip jar first as a test and a button for each thing wrong with Health or iCloud. It is on a draft PR
+until the owner has tried it on their phone (the bullet "Settings in cards…", ADR-0072).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7698,3 +7701,34 @@ Open items for v1.2:
     - Xcode 27.3's `xcstringstool sync` re-sorts a catalog it changes, so two keys in and one out
       came back as 451 changed lines. Apply the same keys in the file's own order
       (`docs/localization-status.md`).
+- **Settings in cards, with a button for each thing wrong (2026-12-31; ADR-0072, notes on ADR-0004,
+  ADR-0012, ADR-0015 and ADR-0050).** The owner, on 2026-12-29, asked to *"use more white cards and
+  sections for contrast like I do in trends and calendar"*, chose "Regrouped" of three pages drawn on a
+  design canvas, edited it by hand and said to build it. Six headed groups of plain cards: Enjoying
+  Tallyist (the tip jar, first, as a test of whether more people tip), Logging, Comparisons, Apple
+  Health and your log, Appearance, About, and Diagnostics in test builds. The parts are in
+  `SettingsCards.swift`.
+  - **Rules that came out of it:**
+    - A new setting is a row in one of the six groups, not a heading of its own.
+    - Each thing that is wrong has one button, named for what is missing. Nothing else on the page has
+      one.
+    - **An app can open only its own page in the Settings app, and that page has no Health switch.**
+      Where a button goes there and stops short, the note above it says the rest of the way.
+    - **Nothing draws a card again because something changed outside it.** The iCloud line and the
+      export's date had both gone stale on a page left up. What a card says of Health, iCloud or the
+      day follows a stored value or is asked for again in `onPageShown`, which hears the page coming up
+      and the app coming back to it.
+  - **"Try again"**, while the app runs on memory, does what coming back to the app does, through
+    `AppSession.reopenStoreIfNeeded()`. One that works rebuilds every screen, so it lands on Today.
+  - **Merging publishes** the privacy policy, dated December 31, and three sentences of the support
+    page. Both named headings that are gone.
+  - **Verified:** 635 domain tests, 248 integration tests on iOS 26.5 and on 27.2, twenty-nine faults
+    planted in a scratch copy, and the page beside the owner's board on both systems, in light, dark and
+    the largest text, with every control pressed. **Not seen:** VoiceOver, a phone, an iPad in
+    landscape, the open Duo.
+  - **Open, the owner's:** the merge, after their phone; whether the storage note keeps "Leave the app
+    and come back to try again.", which "Try again" now says under it; and the contract's D14
+    (`contract/platform/divergences.md`), which lists the old order of iOS's sections.
+  - **Tooling:** a source-scan test reads the files when it runs, so a planted fault needs no build. A
+    scratch copy of `SourceScan` takes its root from an environment variable, set in the `.xctestrun`
+    for each run, and the simulators share the faults between them.

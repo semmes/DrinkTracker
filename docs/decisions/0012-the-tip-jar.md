@@ -3,8 +3,9 @@
 **Status:** accepted · **Date:** 2026-08 · amended 2026-09-26 (the recurring
 tips go on sale, and the reminder keeps its promise) and again the same day
 (the yearly tip is $99.99), and on 2026-10-04 (the tips are not promoted on
-the App Store) · **Relates to:** ADR-0001, PRD §1 (non-goals),
-guideline 3.1.1 and 1.4.3
+the App Store) · noted 2026-12-29 (the tip jar goes first in Settings) ·
+**Relates to:** ADR-0001, ADR-0072, PRD §1 (non-goals), guideline 3.1.1 and
+1.4.3
 
 ## Context
 
@@ -355,6 +356,29 @@ image with no text, not a screenshot and not the app icon, legible at small
 sizes, with nothing important in the lower-left corner, where the App Store
 adds the app icon (Apple: "We also recommend that you don't overlay text on
 the image").
+
+## Note (2026-12-29): the tip jar goes first in Settings, as a test
+
+The tip jar had been a row near the bottom of Settings, between the privacy
+policy and the terms. The owner moved it to the top of the page, under a
+heading of its own, "Enjoying Tallyist": *"I'm going to run a test and move the
+enjoying tallyist at the top and see if people tip."* ADR-0072 has the page.
+
+**What does not change.** The row still reads "Buy me a drink" and opens the
+same page, whose first lines say that tips unlock nothing. Nothing elsewhere in
+the app points at it, and it carries no badge, count or reminder. It is a better
+place for something that is offered, not a request.
+
+**How the test can be read.** Tallyist sends no usage data, so nobody can say
+how many readers saw the row or opened it. Everyone who updates gets the same
+page, so there is no second group to compare with either. What there is are the
+tips sold, in App Store Connect, over the same number of weeks before and after
+the release that carries this. The number of people using the app changes over
+those weeks too, so read the tips beside the downloads.
+
+**How to reopen this note.** If tips do not rise, or if readers say that the
+page opens by asking for money. Moving the section is one line in
+`SettingsView`.
 
 ## How to reopen
 
