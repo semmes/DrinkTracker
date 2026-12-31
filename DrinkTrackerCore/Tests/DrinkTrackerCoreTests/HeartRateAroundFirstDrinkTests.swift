@@ -82,8 +82,7 @@ struct HeartRateAroundFirstDrinkTests {
     }
 
     func figures(minimumDays: Int = 1) -> FirstDrinkFigures? {
-      HealthPairing.firstDrinkFigures(
-        days(), heartRate: heartRate, minimumDays: minimumDays, calendar: calendar)
+      HealthPairing.firstDrinkFigures(days(), heartRate: heartRate, minimumDays: minimumDays)
     }
 
     /// The clock hours of the only day with a drink, before and after.
@@ -168,6 +167,21 @@ struct HeartRateAroundFirstDrinkTests {
     #expect(near(autumn.figures()?.after.noDrinks.average, 60))
   }
 
+  @Test("A no-alcohol night whose clocks skip eleven o'clock doesn't borrow the next evening's")
+  func skippedEleven() {
+    // Greenland's clocks go from 11 PM to midnight on the last Saturday of March.
+    var world = World(calendar: Self.zoned("America/Nuuk"))
+    world.markers = [world.at(3, 28), world.at(3, 31)]
+    for day in [28, 31] { world.read(3, day, [20, 21, 22]) { _ in 60 } }
+    world.read(3, 31, [23]) { _ in 60 }
+    // The Sunday between them is in neither column.
+    world.read(3, 29, [23]) { _ in 95 }
+    world.drink(world.at(4, 10, 22))
+    world.read(4, 10, [20, 21, 22, 23]) { _ in 70 }
+    #expect(near(world.figures()?.after.noDrinks.average, 60))
+    #expect(world.figures()?.after.noDrinks.nights == 1)
+  }
+
   @Test("A zone whose clocks change at midnight, and one half an hour off, keep their own hour marks")
   func otherZones() {
     var santiago = World(calendar: Self.zoned("America/Santiago"))
@@ -198,8 +212,7 @@ struct HeartRateAroundFirstDrinkTests {
       other.calendar = Calendar(identifier: identifier)
       other.calendar.timeZone = world.calendar.timeZone
       let figures = HealthPairing.firstDrinkFigures(
-        other.days(completeBy: now), heartRate: world.heartRate, minimumDays: 3,
-        calendar: other.calendar)
+        other.days(completeBy: now), heartRate: world.heartRate, minimumDays: 3)
       #expect(figures == gregorian)
     }
   }
@@ -248,6 +261,13 @@ struct HeartRateAroundFirstDrinkTests {
     #expect(figures?.before.lastNight == world.at(11, 10))
     #expect(figures?.after.firstNight == world.at(11, 3))
     #expect(figures?.after.lastNight == world.at(12, 1))
+
+    var drinkFirst = World()
+    drinkFirst.drink(drinkFirst.at(11, 3, 19))
+    drinkFirst.markers = [drinkFirst.at(11, 10)]
+    for day in [3, 10] { drinkFirst.read(11, day, [17, 18, 19, 20, 21]) { _ in 70 } }
+    #expect(drinkFirst.figures()?.before.firstNight == drinkFirst.at(11, 3))
+    #expect(drinkFirst.figures()?.after.firstNight == drinkFirst.at(11, 3))
   }
 
   @Test("Rule 3: a reading that isn't marked as still is in no figure")
@@ -367,6 +387,18 @@ struct HeartRateAroundFirstDrinkTests {
     }
   }
 
+  @Test("Rule 6: an hour that rule 5 leaves out isn't one of the two")
+  func hoursLeftToCount() {
+    var world = World()
+    world.noAlcoholInNovember(1, hours: [18, 19, 20])
+    world.drink(world.at(12, 4, 20))
+    world.read(12, 4, [18, 19, 20, 21]) { _ in 80 }
+    #expect(world.figures() == nil)
+    // Nine o'clock on the no-alcohol day gives the second.
+    world.still[world.hour(21, of: 11, 2)] = 71
+    #expect(world.figures() != nil)
+  }
+
   // MARK: - Rule 7: no sleeping hours
 
   @Test("Rule 7: worn to bed, a day keeps nothing from 10 PM on")
@@ -444,18 +476,44 @@ struct HeartRateAroundFirstDrinkTests {
     #expect(dropped?.before.noDrinks.nights == 2)
   }
 
+  @Test("Rule 7: the small hours of a no-alcohol night worn to bed go too")
+  func smallHoursOfANoAlcoholNight() {
+    var world = World()
+    world.markers = [world.at(11, 2), world.at(11, 4)]
+    world.read(11, 2, [21, 22, 23, 0, 1]) { _ in 70 }
+    world.read(11, 4, [21, 22, 23]) { _ in 70 }
+    world.read(11, 4, [0, 1]) { _ in 40 }
+    // The 2nd was a late night, and the watch came off at two. The 4th's
+    // was slept in.
+    world.others[world.hour(4, of: 11, 4)] = 48
+    world.drink(world.at(12, 4, 23, 10))
+    world.read(12, 4, [21, 22, 23, 0, 1]) { _ in 85 }
+    #expect(near(world.figures()?.after.noDrinks.average, 70))
+    #expect(world.figures()?.after.noDrinks.nights == 1)
+  }
+
   // MARK: - Rule 8: only a time somebody gave
 
-  @Test("Rule 8: exactly noon is the calendar's own stamp, and the day is left out whole")
+  @Test("Rule 8: a time the calendar stamped is nobody's, and the day is left out whole")
   func noonStamp() {
+    // Three taps of the day sheet's ＋ on an empty past day.
     var world = World()
-    world.drink(world.at(12, 4, 12))
-    world.drink(world.at(12, 4, 20))
+    for _ in 1...3 {
+      world.drink(
+        TrendSummary.backfillTimestamp(
+          on: world.at(12, 4), existing: world.drinks, calendar: world.calendar,
+          now: world.at(12, 31)))
+    }
+    #expect(world.drinks.first?.loggedAt == world.at(12, 4, 12))
+    #expect(world.days().drinks.isEmpty)
+    // The first is given its real time, and the second's stamp is now the
+    // day's first.
+    world.drinks[0].loggedAt = world.at(12, 4, 20)
     #expect(world.days().drinks.isEmpty)
 
-    var second = World()
-    second.drink(second.at(12, 4, 12, 0, 1))
-    #expect(second.clockHours == [[10, 11, 12, 13, 14]])
+    var given = World()
+    given.drink(given.at(12, 4, 12, 1))
+    #expect(given.clockHours == [[10, 11, 12, 13, 14]])
   }
 
   @Test("Rule 8: a first drink another app sent has no time of its own here, and a later one changes nothing")
@@ -551,6 +609,14 @@ struct HeartRateAroundFirstDrinkTests {
     #expect(world.figures(minimumDays: 6)?.before.drinks.nights == 6)
   }
 
+  @Test("A floor of nothing still needs a day")
+  func floorOfNothing() {
+    var world = World()
+    world.markers = [world.at(11, 2)]
+    world.drink(world.at(12, 4, 19))
+    #expect(world.figures(minimumDays: 0) == nil)
+  }
+
   @Test("Nothing at Week, 7 days a column at Month, 14 at Quarter and Year")
   func floors() {
     let floors = TrendRange.allCases.map { FirstDrinkDays.minimumDays(at: $0) }
@@ -581,6 +647,20 @@ struct HeartRateAroundFirstDrinkTests {
     world.others[world.hour(4, of: 12, 4)] = .infinity
     #expect(near(world.figures()?.after.drinks.average, 80))
     #expect(!world.heartRate.hasReading(inHourFrom: world.hour(4, of: 12, 4)))
+  }
+
+  @Test("Only an average for a whole hour is taken, and a still one says by itself that it was worn")
+  func wholeHours() {
+    let hour = Date(timeIntervalSinceReferenceDate: 0)
+    let reading = HealthSample(start: hour, end: hour.addingTimeInterval(5), value: 90)
+    let passedOver = HourlyHeartRate(still: [reading], all: [reading])
+    #expect(passedOver.whileStill(inHourFrom: hour) == nil)
+    #expect(!passedOver.hasReading(inHourFrom: hour))
+
+    let average = HealthSample(start: hour, end: hour.addingTimeInterval(3600), value: 90)
+    let taken = HourlyHeartRate(still: [average], all: [])
+    #expect(taken.whileStill(inHourFrom: hour) == 90)
+    #expect(taken.hasReading(inHourFrom: hour))
   }
 
   // MARK: - Two figures and two counts

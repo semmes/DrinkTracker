@@ -354,16 +354,17 @@ sentence moves up from the end of the card to its own row.
    (decision 7). An hour that falls short is left out of both columns. The count under NO
    DRINKS is the smallest behind any hour used.
 6. **A day counts with a reading in one of the two hours before and two of the three after.**
-   An hour without one is left out of both columns, so they always cover the same hours.
+   An hour without one is left out of both columns, so they always cover the same hours. Hours
+   that rules 5 and 7 take out don't count towards it.
 7. **No sleeping hours.** A reading between 4 and 5 AM says the watch was worn to bed, and that
    night's hours from 10 PM on are left out. A night out until 2 AM keeps its hours. For
    someone who wears it to bed, this drops first drinks after about 8:30 PM.
-8. **Only a first drink whose time somebody gave.** Left out: a time of exactly noon, which the
-   calendar's ＋ and filling several days stamp on an empty past day, and a first drink that
-   another app sent through Health. Two kinds can't be told from real ones. History's ＋ opens
-   at the current time, so last night's drink added this morning, with only the date changed,
-   is filed at this morning's time. And a noon stamp read in another time zone lands on
-   another hour.
+8. **Only a first drink whose time somebody gave.** Left out: a first drink that another app sent
+   through Health, and a time in the minute from noon. The calendar's ＋ and filling several days
+   stamp noon on an empty past day, and any more drinks there a second apart. Two kinds can't be
+   told from real ones. History's ＋ opens at the current time, so last night's drink added this
+   morning, with only the date changed, is filed at this morning's time. And a noon stamp read in
+   another time zone lands on another hour.
 9. **Only days recorded as no alcohol in NO DRINKS.** A day with nothing logged is in neither
    column, as now (ADR-0048).
 10. **Never last night.** A day counts once the day after it has ended, as now.
@@ -644,7 +645,8 @@ no-alcohol days, and a column one day short on either side.
 
 *Done 2026-12-31: `HeartRateAroundFirstDrink.swift` and ADR-0073, which also records what these
 rules left to the code. A second version written from this page, in Python, agrees on every row of
-120 made-up years at the three ranges, and the tests notice each of 30 faults put in on purpose.*
+120 made-up years at the three ranges, and so does an independent reviewer's over 24 time zones. The
+tests notice each of 42 faults put in on purpose.*
 
 ### Phase 2: the read
 

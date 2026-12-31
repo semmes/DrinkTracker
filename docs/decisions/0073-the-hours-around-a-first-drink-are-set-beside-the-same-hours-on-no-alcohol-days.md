@@ -13,11 +13,12 @@ watch through the evening and takes it off for bed sees two of them at most. The
 overnight data?"*
 
 The readings are there. The comparison is the hard part, because heart rate moves through an evening
-with no drink in it: it drifts down as it gets late, and dinner pushes it up. In worked examples a
-real rise of 5 beats, set against the hours before it, came out as anything from 5.1 lower to 6.2
-higher. Set against the same hours on days recorded as no alcohol, it came out as 3.7 to 4.6 higher.
-`docs/tallyist-daytime-watch-plan.md` has the examples, the ten rules cited below and what went into
-them.
+with no drink in it: it drifts down as it gets late, and dinner pushes it up. Worked examples put a
+real rise of 5 beats into evenings alike in everything else. Set against the hours before it, it
+came out as anything from 5.1 lower to 6.2 higher. Set against the same hours on days recorded as no
+alcohol, it came out as 3.7 to 4.6 higher. On a livelier evening it came out as 8.8, which nothing
+here can take apart. `docs/tallyist-daytime-watch-plan.md` has the examples, the ten rules cited
+below and what went into them.
 
 The case for the plain before and after is that it needs no no-alcohol days, and that both halves
 come from one evening, so a warm room or a bad week is in both.
@@ -32,7 +33,8 @@ set beside the same clock hours on days recorded as no alcohol.** The hours befo
 that is the question as it was asked. They are never set against the hours after.
 
 **The plan's ten rules say which days and hours count**, and `HeartRateAroundFirstDrink.swift`
-names each one where it applies. What the plan left to the code:
+names each one where it applies. The tenth, never last night, is the caller's: it holds while the
+days are cut with `HealthPairing.nights(completeBy:)`. What the plan left to the code:
 
 - **Each day with drinks has one vote.** A day gives each row two numbers: the mean of its own
   hours, and the mean of those same clock hours on no-alcohol days. Each column is the mean of its
@@ -42,6 +44,11 @@ names each one where it applies. What the plan left to the code:
   is simpler and is wrong: it would set somebody's seven o'clock beside a whole evening.
 - **Any reading between 4 and 5 AM means the night was slept in**, whatever recorded it and whatever
   its mark. A ring worn to bed measures the hours before midnight asleep too.
+- **Rule 6 counts the hours the other rules leave.** One that rule 5 or rule 7 has taken out isn't
+  one of the two or three a day needs, or a single hour could stand for an evening.
+- **Noon is the whole minute.** The calendar stamps a past day's second and third drinks a second
+  apart, so once the drink at noon is given its real time, the next stamp is the day's first. The
+  cost is a real drink logged in that minute, whose day is left out.
 - **When two first drinks share a moment, one of them having a time is enough.** An import somebody
   has given details in Tallyist counts as Tallyist's own: they saw its time when they did.
 - **On the night the clocks change** a drink keeps five real hours. A no-alcohol night lends an hour

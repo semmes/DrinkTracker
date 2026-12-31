@@ -7825,14 +7825,20 @@ Open items for v1.2:
       reads no other Health data, so the card and the policy change together.
     - `FirstDrinkFigures` has two rows of two averages and two counts. Never add a figure for how
       the hours before and after compare: heart rate falls through an evening with no drink in it.
-    - `HourlyHeartRate` wants one average per clock hour, keyed by the hour it starts in, twice:
-      from the readings marked as still, and from all of them. The second only says whether a night
-      was slept in.
+    - `HourlyHeartRate` wants one average per clock hour, twice: from the readings marked as still,
+      and from all of them. The second only says whether a night was slept in, so if it couldn't be
+      read there must be no figures, or the sleeping hours come in. Anything that isn't an hour long
+      is passed over.
     - Ask `FirstDrinkDays.clearsGate` before asking Health for anything.
-  - **Verified:** the domain suite under both build systems, 31 tests of its own. Thirty faults
-    planted one at a time in scratch copies are each noticed; the first run missed two, and the
-    tests that now catch them were added. A second version of the averages, in Python and from the
-    plan's words, agrees on 1,080 cases over 120 made-up years, 516 of them with rows to show.
+  - **Verified:** the domain suite under both build systems, 36 tests of its own. 42 faults planted
+    one at a time in scratch copies are each noticed. Two second versions written from the plan's
+    words agree with it: one in Python on 1,080 cases over 120 made-up years, 540 of them with rows
+    to show, and the reviewer's, which asks the calendar for nothing, on 1,440 over 24 time zones.
+  - **An independent review before the first push found two wrong figures, both fixed.** A past
+    day's second drink is stamped a second after noon, and passed for a time somebody gave once the
+    first had its real one. And where clocks jump from 11 PM to midnight (Greenland), the calendar
+    answers a no-alcohol night's 11 PM with the next evening's: `boundary(hour:on:)` can leave the
+    day it is asked about, so ask the window too. It also found four faults the tests let through.
   - **Not verified:** real readings, which Phase 2 brings in.
   - **Tooling,** untracked in `Claude outputs/daytime-watch/card-check/`: `figures.py` writes the
     made-up years with their answers, and `CrossCheck.swift` is copied into a scratch copy of the
