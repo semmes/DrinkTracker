@@ -621,8 +621,8 @@ Health gets nothing…").**
 **On 2026-12-25 1.8 went live, with spending, Trends' tiles and the day sheet's swipes (the bullet
 "1.8 is live…").**
 **On 2026-12-31 Settings became six headed groups of cards, the owner's design from a canvas, with the
-tip jar first as a test and a button for each thing wrong with Health or iCloud. It is on a draft PR
-until the owner has tried it on their phone (the bullet "Settings in cards…", ADR-0072).**
+tip jar first as a test and a button for each thing wrong with Health or iCloud. It passed on their
+phone the same day and merged at their word (#241; the bullet "Settings in cards…", ADR-0072).**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7726,10 +7726,13 @@ Open items for v1.2:
     page. Both named headings that are gone.
   - **Verified:** 635 domain tests, 248 integration tests on iOS 26.5 and on 27.2, twenty-nine faults
     planted in a scratch copy, and the page beside the owner's board on both systems, in light, dark and
-    the largest text, with every control pressed. **Not seen:** VoiceOver, a phone, an iPad in
-    landscape, the open Duo.
-  - **Open, the owner's:** the merge, after their phone; whether the storage note keeps "Leave the app
-    and come back to try again.", which "Try again" now says under it; and the contract's D14
+    the largest text, with every control pressed. **Not seen:** VoiceOver, an iPad in landscape, the
+    open Duo.
+  - **Tier 4, the owner, the same day,** on a build of the branch on their phone: *"Works, merge it"*,
+    so it merged as #241 and ships in 1.9. The report names no single item, so where "Grant Health
+    access" lands on a phone is not recorded.
+  - **Open, the owner's:** whether the storage note keeps "Leave the app and come back to try again.",
+    which "Try again" now says under it (merged as drawn); and the contract's D14
     (`contract/platform/divergences.md`), which lists the old order of iOS's sections.
   - **Tooling:** a source-scan test reads the files when it runs, so a planted fault needs no build. A
     scratch copy of `SourceScan` takes its root from an environment variable, set in the `.xctestrun`

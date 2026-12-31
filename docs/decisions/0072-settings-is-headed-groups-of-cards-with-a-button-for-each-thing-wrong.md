@@ -114,8 +114,10 @@ only the log's own storage stands in its way: the row beneath has the button for
   named for today. With the store file damaged, "Try again" failed and said so, and with it
   repaired landed on Today with the drink logged meanwhile saved.
 - On an iPad Air in portrait the page is one centred column, 600 points wide.
-- **Not seen:** VoiceOver, a phone, an iPad in landscape, the open iPhone Duo, the export's name
-  after a real midnight, and "Try again" after a real failure to open.
+- **Tier 4,** the owner, on a build of the branch on their phone, 2026-12-31: *"Works, merge it."*
+  The report names no single item, so where "Grant Health access" lands there is not recorded.
+- **Not seen:** VoiceOver, an iPad in landscape, the open iPhone Duo, the export's name after a real
+  midnight, and "Try again" after a real failure to open.
 
 ## How to reopen
 
