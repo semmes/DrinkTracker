@@ -618,6 +618,8 @@ contract at 3.6.0…").**
 **On 2026-12-29 Settings stopped saying "Saving to Health" while the app cannot open its storage, and
 its iCloud note now says how to keep what is logged meanwhile (the bullet "Settings says when
 Health gets nothing…").**
+**On 2026-12-25 1.8 went live, with spending, Trends' tiles and the day sheet's swipes (the bullet
+"1.8 is live…").**
 **On 2026-12-31 Settings became six headed groups of cards, the owner's design from a canvas, with the
 tip jar first as a test and a button for each thing wrong with Health or iCloud. It is on a draft PR
 until the owner has tried it on their phone (the bullet "Settings in cards…", ADR-0072).**
@@ -7732,3 +7734,10 @@ Open items for v1.2:
   - **Tooling:** a source-scan test reads the files when it runs, so a planted fault needs no build. A
     scratch copy of `SourceScan` takes its root from an environment variable, set in the `.xctestrun`
     for each run, and the simulators share the faults between them.
+- **1.8 is live (2026-12-25; read from the store on 2026-12-31).** The lookup API dates it 01:08 UTC on
+  2026-12-26, the evening of the 25th at the owner's UTC−5. The build submitted was 1.8 (2), archived
+  from 878d32c. What's New is the owner's own, recorded in `docs/app-store-listing.md` and not through
+  the 1.4.3 review; the description is the same 707 characters. The product page was not read, so
+  the promotional text may have changed.
+  - The support page's two edits for 1.8 went with the Settings redesign, which touches both answers.
+  - A fix 1.8 needs is a 1.8.1 cut from 878d32c, not from `main`, which is the 1.9 train.

@@ -5,9 +5,9 @@ the 1.8 spec: the project constraints and the App Review claims are hard rules, 
 states what it adds and what it must not become, and a claims table, added at release, is the
 record of what was said to Apple and why it stays true.
 
-**1.8 is in review** (build 1.8 (2), archived from 878d32c, submitted 2026-12-17; the App
-Store still showed 1.7 on 2026-12-21). `MARKETING_VERSION` is 1.9 on main from this train's
-first commit. A fix 1.8 needs is cut from 878d32c, not from `main`, and says so.
+**1.8 is live** (2026-12-25, build 1.8 (2), archived from 878d32c). `MARKETING_VERSION` is 1.9
+on main from this train's first commit. A fix that must ship as a 1.8.1 is cut from 878d32c,
+not from `main`, and says so.
 
 **The archive rule** is 1.8's: a checkout up to date with `origin/main`, Xcode 27.1 or later
 (ADR-0065; the day sheet's swipes need the Xcode 27 SDK), and the archive's source paths read
