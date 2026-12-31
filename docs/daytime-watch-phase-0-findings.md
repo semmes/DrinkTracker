@@ -4,7 +4,7 @@ Companion to `docs/tallyist-daytime-watch-plan.md`. No product code was written 
 this.
 
 **In short (2026-12-31):** real evenings hold enough readings, and the card is drawn and
-approved. What is left is the owner's decision to build it.
+approved. The owner said to build it the same day (ADR-0073).
 
 ---
 

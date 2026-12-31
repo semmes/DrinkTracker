@@ -15,9 +15,9 @@ they are used. The comparison under "Why before and after alone misleads" was wo
 from published figures with a short script. **Nothing in this plan was measured from a
 person.** What Phase 0 counted since is in `docs/daytime-watch-phase-0-findings.md`.
 
-**Status (2026-12-31):** Phase 0's look and its drawing are done. Enough of the owner's evenings
-count, and they approved the card. Whether to build it is their next decision, and "Answered on
-2026-12-31" under the decisions says where the others stand. Nothing is built.
+**Status (2026-12-31):** being built. Phase 0's look and its drawing are done, and the owner said
+*"Build it"* the same day. Phase 1, the arithmetic, is built (ADR-0073), with nothing on screen.
+"Answered on 2026-12-31" under the decisions says where each one stands.
 
 **The ask (owner, 2026-12-29):** *"For the Apple Watch, some users don't sleep with it but
 wear it during the day and while drinking. Can you explore and plan out some potential
@@ -353,16 +353,17 @@ sentence moves up from the end of the card to its own row.
    (decision 7). An hour that falls short is left out of both columns. The count under NO
    DRINKS is the smallest behind any hour used.
 6. **A day counts with a reading in one of the two hours before and two of the three after.**
-   An hour without one is left out of both columns, so they always cover the same hours.
+   An hour without one is left out of both columns, so they always cover the same hours. Hours
+   that rules 5 and 7 take out don't count towards it.
 7. **No sleeping hours.** A reading between 4 and 5 AM says the watch was worn to bed, and that
    night's hours from 10 PM on are left out. A night out until 2 AM keeps its hours. For
    someone who wears it to bed, this drops first drinks after about 8:30 PM.
-8. **Only a first drink whose time somebody gave.** Left out: a time of exactly noon, which the
-   calendar's ＋ and filling several days stamp on an empty past day, and a first drink that
-   another app sent through Health. Two kinds can't be told from real ones. History's ＋ opens
-   at the current time, so last night's drink added this morning, with only the date changed,
-   is filed at this morning's time. And a noon stamp read in another time zone lands on
-   another hour.
+8. **Only a first drink whose time somebody gave.** Left out: a first drink that another app sent
+   through Health, and a time in the minute from noon. The calendar's ＋ and filling several days
+   stamp noon on an empty past day, and any more drinks there a second apart. Two kinds can't be
+   told from real ones. History's ＋ opens at the current time, so last night's drink added this
+   morning, with only the date changed, is filed at this morning's time. And a noon stamp read in
+   another time zone lands on another hour.
 9. **Only days recorded as no alcohol in NO DRINKS.** A day with nothing logged is in neither
    column, as now (ADR-0048).
 10. **Never last night.** A day counts once the day after it has ended, as now.
@@ -422,7 +423,8 @@ Each is the owner's, and each has a recommendation.
 ### Answered on 2026-12-31
 
 The owner answered 1, 5 and 8. The look settled 4, 6, 7 and 10 the way this section says it
-would, and the owner can still overrule those when deciding to build.
+would. Then they said *"Build it"* to a message that gave the defaults for 9 and 11, off until
+switched on and a release of its own after 1.9, and asked them to say if they'd rather not.
 
 | Decision | Answer |
 |---|---|
@@ -432,14 +434,15 @@ would, and the owner can still overrule those when deciding to build.
 | 6. Which days and hours count | The ten rules, as recommended |
 | 7. How many days | 7 at Month, 14 at Quarter and Year, nothing at Week, as recommended |
 | 8. Its place on Trends | **One card with the overnight rows, against the recommendation** |
+| 9. How it is switched on | Off for everyone, with a switch of its own, as recommended |
 | 10. Drink times | Left as they are, as recommended |
+| 11. Which release | One of its own, after 1.9, as recommended |
 
 For 5 and 8, in their words: *"Before and after but can you move it into one card vs. two cards
 and have it all be "From Apple Watch" instead of "From Apple Health"."* And on that drawing:
 *"Approved with one minor update to the text "From Apple Watch or wearable device"".*
 
-**Still open, all the owner's:** whether to build it, 9 (how it is switched on), 11 (which
-release), 2 (the control on the watch) and 3 (the sentence about nights).
+**Still open, both the owner's:** 2 (the control on the watch) and 3 (the sentence about nights).
 
 ### Now
 
@@ -587,8 +590,8 @@ One per session. Each ends with its tests, its records and a merged pull request
 ### Phase 0: real evenings, and the drawing
 
 *(Items 3 and 4 ran on 2026-12-31: `docs/daytime-watch-phase-0-findings.md`. Items 1 and 2 are the
-owner's and not reported yet. By item 5's table the answer is to build the card, and that is the
-owner's to say.)*
+owner's and not reported yet. By item 5's table the answer is to build the card, and the owner
+said so the same day.)*
 
 No product code. It ends in `docs/daytime-watch-phase-0-findings.md` and the owner's decision.
 
@@ -638,6 +641,11 @@ watches, the owner's Series 12 evenings count for less than their earlier ones.
 clock-change day, a first drink after midnight, a noon stamp, a Health import, missing hours,
 a watch worn to bed, a night out until 2 AM, lunches among evenings, an hour with too few
 no-alcohol days, and a column one day short on either side.
+
+*Done 2026-12-31: `HeartRateAroundFirstDrink.swift` and ADR-0073, which also records what these
+rules left to the code. A second version written from this page, in Python, agrees on every row of
+120 made-up years at the three ranges, and so does an independent reviewer's over 24 time zones. The
+tests notice each of 42 faults put in on purpose.*
 
 ### Phase 2: the read
 
