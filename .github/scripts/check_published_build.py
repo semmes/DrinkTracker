@@ -22,7 +22,7 @@ import re
 import sys
 
 # Every state shows every question; only some answers change.
-QUESTIONS = 23
+QUESTIONS = 24
 
 # The watch answers follow platform_state; the Android answers follow Android's
 # own switch, android_live, which platform_state 3 also implies (Android went

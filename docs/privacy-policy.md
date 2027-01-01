@@ -1,6 +1,6 @@
 # Tallyist Privacy Policy
 
-**Last updated: December 31, 2026**
+**Last updated: January 1, 2027**
 
 Tallyist does not collect your data. Nothing you log leaves your control.
 
@@ -76,8 +76,13 @@ way. There are no accounts and no sign-up.
   file of your drinks and no-alcohol days, and a second file of spending if you
   recorded any. The calendar can render a month or a year as an image. All of
   them are created on your device, only when you ask, and go only where you send
-  them through the system share sheet. The app keeps no copy, adds no
-  identifier, and does not record whether or where you shared anything.
+  them through the system share sheet. The first time you save an image to
+  Photos, iOS asks whether Tallyist may add to your photo library, and you can
+  change your answer in the Settings app under Privacy & Security. Tallyist can
+  only add to it, and can't see any of your photos. A saved image is then one of
+  your photos, and syncs with them if you use iCloud Photos. The app keeps no
+  copy, adds no identifier, and does not record whether or where you shared
+  anything.
 
 ## What Tallyist does not do
 

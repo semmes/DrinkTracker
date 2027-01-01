@@ -102,8 +102,13 @@ struct PrivacyPolicyView: View {
           file of spending if you recorded any. The calendar can render a \
           month or a year as an image. All of them are created on your \
           device, only when you ask, and go only where you send them through \
-          the system share sheet. The app keeps no copy, adds no identifier, \
-          and does not record whether or where you shared anything.
+          the system share sheet. The first time you save an image to Photos, \
+          iOS asks whether Tallyist may add to your photo library, and you can \
+          change your answer in the Settings app under Privacy & Security. \
+          Tallyist can only add to it, and can't see any of your photos. A \
+          saved image is then one of your photos, and syncs with them if you \
+          use iCloud Photos. The app keeps no copy, adds no identifier, and \
+          does not record whether or where you shared anything.
           """
         )
 
@@ -172,7 +177,7 @@ struct PrivacyPolicyView: View {
         VStack(alignment: .leading, spacing: GlassTokens.Spacing.tight) {
           Link("Read this policy online", destination: Self.hostedURL)
             .font(.body)
-          Text("Last updated December 31, 2026.")
+          Text("Last updated January 1, 2027.")
             .font(.caption)
             .foregroundStyle(.secondaryInk)
         }
