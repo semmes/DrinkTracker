@@ -96,8 +96,12 @@ catalog, a one-line fix for a later pass). Diagnostics text on the watch is
 `Text(verbatim:)` on purpose so no debug line reaches a catalog; the
 complication's own strings arrive with Phase 6. Six catalogs, 475 keys.
 
-Current: **659 keys across six catalogs**, 500 app, 41 widget, 28 core, 4 shortcuts, 51
-watch app, 35 complication, re-counted 2026-12-31 after heart rate around a first drink (ADR-0073)
+Current: **658 keys across six catalogs**, 499 app, 41 widget, 28 core, 4 shortcuts, 51
+watch app, 35 complication, re-counted 2027-01-01 after the year in review's legend (ADR-0029's
+amendment of that day) put two keys into the app catalog and took three out. The policy's two keys
+reworded for saving to Photos (ADR-0074) kept their `shouldTranslate` mark, so 14 are still marked. The
+committed file is byte-identical to a sync from a fresh full generic build's strings data. Before that,
+659 and 500 app, re-counted 2026-12-31 after heart rate around a first drink (ADR-0073)
 put twenty-two keys into the app catalog and took seven out, none changed, synced from a fresh full
 generic build's strings data. The lines under the card hold no-break spaces inside "last 13 weeks"
 and "since Dec 1", so a translation needs its own. The policy's new key carries the old one's

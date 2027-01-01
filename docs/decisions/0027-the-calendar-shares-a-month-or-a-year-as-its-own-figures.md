@@ -196,3 +196,8 @@ Heisei 8's. They now take ISO 8601's year and month in the reader's own time
 zone (`CalendarDate`), in every calendar, so a Buddhist calendar's 2569 is also
 `tallyist-2026.png`. The card's own title keeps the calendar's name for the year
 (ADR-0064's note of this date).
+
+## Note, 2027-01-01: Photos
+
+The share sheet offers iOS's own Save Image since ADR-0074, which puts the picture in Photos. It is
+still the one way out of the app, and it changed neither the pictures nor what they carry.

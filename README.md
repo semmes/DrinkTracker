@@ -688,6 +688,9 @@ share time from raw data (no temp file, nothing persisted, nothing recorded
 about whether or where it went), renders in the app's current appearance,
 and carries no identifying metadata (orientation, resolution, and pixel
 dimensions only — verified by chunk inspection). No comparison to anyone.
+The sheet's Save Image, which is iOS's own, puts the picture in Photos. The app has
+access to add there and none to look
+([ADR-0074](docs/decisions/0074-a-picture-is-saved-to-photos-by-ios-and-tallyist-can-only-add.md)).
 
 A year that has ended, with something recorded in it, has a second picture:
 the **year in review**
@@ -696,7 +699,7 @@ Its Share control becomes a two-item menu — "Share as a
 calendar", "Share as a year in review" — and the review card carries the
 same four figures over a chart of the year's twelve monthly totals, each bar
 the month card's own total, with the Trends chart's monthly average (total
-÷ 12) as a dashed line. The year in progress keeps its one-tap calendar
+÷ 12) as a dashed line and a legend for it under the months. The year in progress keeps its one-tap calendar
 share; nothing prompts anyone to share. Arithmetic in `YearInReview`
 (`DrinkTrackerCore`), tier-1 tested; the design reference is
 `docs/design/Share_cards/`.

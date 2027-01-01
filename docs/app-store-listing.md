@@ -1334,12 +1334,14 @@ receives nothing, as before.
 
 ## What's New (1.9)
 
-Drafted 2026-12-31 for the owner to paste or rewrite. Reviewed under 1.4.3
-(`docs/copy-review-1.4.3.md`). One paragraph per line; 746 characters. It leaves out most of the
+Drafted 2026-12-31 for the owner to paste or rewrite, and the line on Photos added 2027-01-01. Reviewed
+under 1.4.3 (`docs/copy-review-1.4.3.md`). One paragraph per line; 835 characters. It leaves out most of the
 review's fixes, which the 1.9 spec lists.
 
 ```
 Trends can show your heart rate around your first drink: the two hours before it and the three hours after, next to the same hours on days you recorded as no alcohol. You don't need to wear your watch to bed. Turn it on in Settings, under Apple Watch features. It shows at Month, Quarter and Year once there are enough days of each kind with readings from your watch.
+
+You can save a month or a year from the Calendar to Photos. Tap Share, then Save Image.
 
 Settings is now in six groups. If Health access is off or you're signed out of iCloud, a button there takes you to iOS Settings.
 
@@ -1350,7 +1352,7 @@ On Trends, resting heart rate, sleep and heart rate variability no longer count 
 
 ## Reviewer notes (1.9) — paste into App Review notes
 
-Drafted 2026-12-31. 3,099 bytes, all ASCII; count with `wc -c` after any change, since the field holds
+Drafted 2026-12-31, with Photos added 2027-01-01. 3,612 bytes, all ASCII; count with `wc -c` after any change, since the field holds
 4,000 bytes. A new kind of Health data in an app about alcohol is what a reviewer will ask about, so
 the notes say what the figures are, what they aren't, and why a review device shows none. The claims
 table behind every sentence is in `docs/tallyist-1.9-spec.md`, "App Review consistency".
@@ -1407,10 +1409,18 @@ no accounts; no external services.
   next time the app opens, as long as the app may write to Health. Deleting
   more than 14 days of drinks at once leaves the log alone.
 
-New in 1.9: read access to heart rate, behind a switch that starts off. No
-other new permission, and no new entitlement, background mode, third-party
-code, account or server. App Privacy stays Data Not Collected: the developer
-receives nothing, as before.
+5. Saving a picture to Photos (new, optional permission)
+- Calendar > Share makes a picture of a month or a year, as it has since
+  1.2. The system share sheet now offers Save Image for it. To see it:
+  Calendar > the Share button under the month > Save Image.
+- iOS asks for access the first time Save Image is used, and not before. The
+  access is add-only. The app can't read the photo library, has no photo
+  picker and makes no Photos calls of its own: iOS saves the picture.
+
+New in 1.9: read access to heart rate, behind a switch that starts off, and
+add-only access to Photos. No other new permission, and no new entitlement,
+background mode, third-party code, account or server. App Privacy stays Data
+Not Collected: the developer receives nothing, as before.
 ```
 
 ## Reminders for the version page
@@ -1755,8 +1765,8 @@ submission.*
 - **Note the day 1.9 goes live**, since the tip jar's new place is a test that can only be read from
   the tips sold before and after it (ADR-0012's note of 2026-12-29).
 - **What's New (1.9) and the reviewer notes (1.9)** are above, drafted 2026-12-31. They cover the Settings
-  page, heart rate around a first drink, which the owner put in 1.9 that day, and two of the review's
-  fixes.
+  page, heart rate around a first drink, which the owner put in 1.9 that day, two of the review's fixes,
+  and saving a picture to Photos, added on 2027-01-01 (ADR-0074).
 - **Attach a picture of the card** in App Review Information. The rows need a watch's readings, and
   since 1.9 leaves out what is typed into Health, a reviewer can't bring up any of the card by typing
   sleep in, as 1.4's notes suggested. `Claude outputs/daytime-watch/for-app-review/` has one picture of
@@ -1781,11 +1791,12 @@ submission.*
   may still have open.
 - **The policy and the support page are already published.** They went out when the card merged, so until
   1.9 ships the policy names a fifth kind of Health data that 1.8 doesn't read. It has also said since
-  2026-12-22 that a drink deleted in Health leaves the log, which 1.8 doesn't do. That is ADR-0024's
+  2026-12-22 that a drink deleted in Health leaves the log, which 1.8 doesn't do. With ADR-0074's
+  merge it also tells of saving a picture to Photos, which 1.8 doesn't offer. That is ADR-0024's
   publish-ahead cost, as with 1.4's (ADR-0054).
-- **When 1.9 is live:** take "From version 1.9, " out of the support page, once under "How do I delete my
-  data?" and twice under "What is Apple Health on Trends?", and capitalize the word after each. The
-  mirror publishes the change.
+- **When 1.9 is live:** take "From version 1.9, " out of the support page, once under "Can I save a month
+  or a year to Photos?", once under "How do I delete my data?" and twice under "What is Apple Health on
+  Trends?", and capitalize the word after each. The mirror publishes the change.
 
 **For 1.8 specifically** (added 2026-12-13; 1.8 opened with spending's Phase 2):
 

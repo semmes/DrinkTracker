@@ -49,8 +49,9 @@ Xcode. Each was confirmed in the code before it was changed. The numbers are the
 Items 6 and 10 are for two devices on one iCloud account, and have not been tried on two. Nor has
 11's round trip.
 
-**When 1.9 is live:** "From version 1.9, " comes out of the support page, once under "How do I delete my
-data?" and twice under "What is Apple Health on Trends?", and the word after each takes its capital.
+**When 1.9 is live:** "From version 1.9, " comes out of the support page, once under "Can I save a month
+or a year to Photos?", once under "How do I delete my data?" and twice under "What is Apple Health on
+Trends?", and the word after each takes its capital.
 
 Found on the way, and fixed with them:
 
@@ -137,6 +138,30 @@ Nothing read for it is stored, synced, exported, shared or sent.
 It changes no schema and needs no CloudKit step or entitlement. It does need a new permission, to read
 heart rate, which the privacy policy and the text on Apple's sheet both name.
 
+## Saving a month or a year to Photos
+
+The owner asked for it on 2027-01-01, for this release: *"I see that I can save it to Files but not
+seeing an option to save it to Photos."* (ADR-0074)
+
+| What changes for a reader | Record |
+|---|---|
+| When they share a month, a year or a year in review, the share sheet has Save Image, iOS's own action, which puts the picture in Photos. iOS asks for access the first time | ADR-0074 |
+
+**What it must not become.** Nothing in the app looks at anybody's photos, and nothing suggests saving or
+sharing a picture (ADR-0027).
+
+It changes no schema and needs no CloudKit step or entitlement. It does need a new permission, to add to
+Photos, which the privacy policy and the text in iOS's question both explain.
+
+## The year in review's legend
+
+The owner asked for it the same day, on the picture of 2026: *"Could we just add a legend at the bottom.
+Something like -- Average drinks per month, 47. Instead of that?"*
+
+| What changes for a reader | Record |
+|---|---|
+| The year in review has no caption over its chart. A legend under it shows a piece of the dashed line and says "Average standard drinks per month, 47", or units in the UK | ADR-0029, amended 2027-01-01 |
+
 ## App Review consistency
 
 The 1.8 spec's claims hold, with 1.9's added. Drafted 2026-12-31 with the release text, for the owner's
@@ -157,7 +182,10 @@ review; each claim, where it is said, and where it is true:
 | A drink deleted in the Health app leaves Tallyist | What's New; reviewer notes; the policy; the support page; Settings | `DrinkStore.followDeletions` and `HealthDeletions`, pinned by `HealthDeletionsTests`. ADR-0071 has the exceptions, and the policy and the support page give the two that matter to a reader: Tallyist can no longer save to Health, or Health was cleared |
 | Settings has a button for each thing it reports wrong with Health, iCloud or storage that a press can help. It opens iOS Settings, except that it shows Apple's sheet when Health was never set up and tries again when the storage didn't open | Reviewer notes, but for the storage; What's New, for the two likeliest | ADR-0072's table, pinned by `SettingsPageTests` |
 | Days recorded as no alcohol stay on their dates in another time zone | What's New | ADR-0070, pinned by `MarkerDayTests`. Not so for a record made in the Line Islands, Midway, Niue or Pago Pago and read elsewhere, which What's New leaves out as too rare |
-| No other new permission, and no new entitlement, background mode, third-party code, account or server | Reviewer notes | Between 1.8's archive commit (878d32c) and this, no entitlements file, privacy manifest, Info.plist, package file or StoreKit file differs. The project file differs in the version number and the permission text alone |
+| Save Image puts a picture of a month or a year in Photos | What's New; reviewer notes; the support page | iOS's own action, in the sheet `ShareLink` opens. Seen on simulators of iOS 26.5, iOS 27.2 and iPadOS 27.2: each of the four pictures was saved (ADR-0074) |
+| iOS asks the first time a picture is saved, and not before | Reviewer notes; the policy; the support page | The question is the system's. Seen on the same three: one question for four saves |
+| Tallyist can add to the photo library and can't see it | iOS's question, in the app's words; reviewer notes; the policy; the support page | `NSPhotoLibraryAddUsageDescription` is the only Photos key and nothing in the app calls Photos, pinned by `PhotosAccessTests`. Apple describes the access as one where "the app may only add to the user's photo library" (`PHAccessLevel.addOnly`) |
+| No other new permission, and no new entitlement, background mode, third-party code, account or server | Reviewer notes | Between 1.8's archive commit (878d32c) and this, no entitlements file, privacy manifest, Info.plist, package file or StoreKit file differs. The project file differs in the version number and the two permission texts alone, one reworded for heart rate and one new for Photos |
 
 **App Privacy stays Data Not Collected.** Heart rate is read on the device, drawn, and let go. The
 developer receives nothing, so nothing about it is "collected" in Apple's sense, any more than the four
