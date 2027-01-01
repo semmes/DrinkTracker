@@ -7789,8 +7789,8 @@ Open items for v1.2:
     so it merged as #241 and ships in 1.9. The report names no single item, so where "Grant Health
     access" lands on a phone is not recorded.
   - **Open, the owner's:** whether the storage note keeps "Leave the app and come back to try again.",
-    which "Try again" now says under it (merged as drawn); and the contract's D14
-    (`contract/platform/divergences.md`), which lists the old order of iOS's sections.
+    which "Try again" now says under it (merged as drawn). The contract has the six groups since 3.8.2
+    (D14), and whether Android takes them is open there.
   - **Tooling:** a source-scan test reads the files when it runs, so a planted fault needs no build. A
     scratch copy of `SourceScan` takes its root from an environment variable, set in the `.xctestrun`
     for each run, and the simulators share the faults between them.
@@ -7973,7 +7973,8 @@ Open items for v1.2:
     - **A figure counted in standard drinks says so.** The number of drinks logged is another figure, and
       with the caption gone the legend is the one place beside the chart that names the unit.
     - **Android draws the same card** and has the caption until it follows, which the owner has not ruled
-      on. semmes/tallyist-product#30 (3.9.0, a draft) has the new drawing and what differs (D20).
+      on. The contract has the new drawing and what differs (D20) since 3.9.0
+      (semmes/tallyist-product#30, merged at their word the same day).
   - **Verified** by drawing the card for made-up years in light and dark and in the three regions, averages
     of 0 and of four digits among them, beside the old card from the same data. The finished app's own
     picture was then saved to Photos on iOS 26.5 and 27.2. It passed on the owner's phone with the bullet
