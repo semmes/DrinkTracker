@@ -238,3 +238,32 @@ recorded in it): for such a year the control opens this record's two-item menu,
 "Share as a calendar" and "Share as a year in review", and the year in
 progress keeps its one tap. Rendered on the iOS 27.2 simulator for 2025: the
 menu opened on the first tap and "2025 in review" opened its share sheet.
+
+## Amendment (2027-01-01): a legend under the chart, not a caption over it
+
+The owner, on the picture of 2026: *"Could we remove the "Standard drinks by month, the dashed line is
+your average, 47" Could we just add a legend at the bottom. Something like -- Average drinks per month,
+47. Instead of that?"*
+
+**The caption is gone.** Under the months' initials, a short piece of the dashed line stands before
+"Average standard drinks per month, 47", or "Average units per month, 82.3" under the UK lens. It is
+where the calendar pictures have their legend, at that legend's size and in its ink. The figures, the
+bars, the axis and the line are as they were.
+
+**The legend says "standard", which the owner's words did not.** The number counts standard drinks. The
+drinks somebody logged are another number, and nothing else beside the chart says which this is now.
+
+**The line and its legend share one condition,** an average above zero, so the card still names no line
+it doesn't draw. A year with only no-alcohol days has neither.
+
+**The chart stands 8pt further from the text above it.** Without the caption, "34 days have nothing
+logged either way." sat on the chart like its title.
+
+The caption said "your average", and that was one reason above for letting the line onto the card. The
+legend says what the average is of instead, to somebody who may not be the reader, which is how the
+figures over it have read since ADR-0027. Where "How to reopen" would change the caption, it is the
+legend's words that change.
+
+Drawn in light and dark, in the three regions, with and without unlogged days, for a year of no-alcohol
+days only, a year with a single drink, a year that began in October, and averages of four digits. The
+legend keeps to one line in all of them. No test reaches the card, which is in the app target.

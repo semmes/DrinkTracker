@@ -896,7 +896,7 @@ struct TrendsView: View {
   /// The dashed line's own value, beside the range's own — an independent fact,
   /// never a delta, never signed, no direction word (ADR-0028). Drawn only when
   /// the line is: a legend for a line that is not there is a caption for
-  /// nothing (ADR-0029's rule for the year-in-review caption).
+  /// nothing (ADR-0029's rule for the year in review's legend).
   private func averageLegend(_ value: Double) -> some View {
     HStack(spacing: 6) {
       DashedRule()

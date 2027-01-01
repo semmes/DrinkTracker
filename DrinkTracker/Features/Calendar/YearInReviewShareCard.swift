@@ -84,7 +84,10 @@ struct YearInReviewCardView: View {
 
       ShareCardFigures(summary: review.summary, region: region, ink: ink)
 
+      // Further from the text above than the card's own gap, so the unlogged
+      // sentence isn't taken for the chart's title.
       ShareCardMonthlyChart(review: review, region: region, calendar: calendar, ink: ink)
+        .padding(.top, GlassTokens.Spacing.tight)
     }
   }
 }
@@ -94,10 +97,10 @@ struct YearInReviewCardView: View {
 /// exported document needs the same pixels every time, and nothing here may
 /// depend on a measured proposal under `ImageRenderer`.
 ///
-/// What it draws, and only that: a caption naming the unit and the line, a
-/// three-tick axis (0, half, top), one hairline at the middle, twelve bars in
-/// the accent fill, a 1pt baseline, the dashed average, and the months'
-/// initials. No label on the line — the caption carries its value — no top
+/// What it draws, and only that: a three-tick axis (0, half, top), one
+/// hairline at the middle, twelve bars in the accent fill, a 1pt baseline, the
+/// dashed average, the months' initials, and under them a legend for the
+/// dashed line. No label on the line — the legend carries its value — no top
 /// gridline, no tallest-month callout, nothing relative to another year.
 struct ShareCardMonthlyChart: View {
   let review: YearInReview
@@ -107,9 +110,6 @@ struct ShareCardMonthlyChart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      caption
-        .padding(.bottom, GlassTokens.Spacing.tight)
-
       HStack(alignment: .bottom, spacing: ShareCardLayout.chartAxisGap) {
         axis
         plot
@@ -121,40 +121,50 @@ struct ShareCardMonthlyChart: View {
         monthLabels
       }
       .padding(.top, 4)
+
+      if drawsAverage {
+        legend
+          .padding(.top, GlassTokens.Spacing.regular)
+      }
     }
   }
 
-  // MARK: - Caption
+  // MARK: - Legend
 
-  /// Two localized phrases around a middle dot, concatenated so the line
-  /// wraps as one paragraph inside 312pt; never a joined key. "your
-  /// average" is the Trends chart's own register for this line; the value
-  /// is printed here rather than on the line itself. When the average is
-  /// zero no line is drawn (see `plot`), so the caption must not name one:
-  /// it is the first phrase alone, and twelve empty bars say the rest.
-  private var caption: some View {
-    captionText
-      .font(.caption)
-      .foregroundStyle(ink.secondary)
-      .fixedSize(horizontal: false, vertical: true)
+  /// One gate for the line and its legend, so neither is drawn without the
+  /// other. At an average of zero the line would lie on the baseline, and
+  /// Trends draws none there either.
+  private var drawsAverage: Bool {
+    review.monthlyAverage > 0
   }
 
-  private var captionText: Text {
-    guard review.monthlyAverage > 0 else { return Text(unitsByMonth) }
-    return Text(unitsByMonth)
-      + Text(verbatim: " · ")
-      + Text("the dashed line is your average, \(StandardDrink.formatted(review.monthlyAverage))")
+  /// The line's own dashes, then what it is and its value, where the calendar
+  /// pictures have their legend and at its size (ADR-0029, amended 2027-01-01:
+  /// the owner's, in place of a caption over the chart). Twelve points is that
+  /// legend's swatch, and room for two dashes.
+  private var legend: some View {
+    HStack(spacing: 4) {
+      DashedRule()
+        .stroke(ink.secondary, style: Self.averageStroke)
+        .frame(width: 12, height: 1)
+      Text(averageLabel)
+    }
+    .font(.caption2)
+    .foregroundStyle(ink.secondary)
   }
 
-  /// A whole phrase per region, like `RecentSummaryCaptions.total`: the
-  /// unit's name is not glued in from `unitNamePlural`, whose lowercase
-  /// mid-sentence form would open the caption.
-  private var unitsByMonth: LocalizedStringKey {
+  /// A whole phrase per region, like `RecentSummaryCaptions.total`. It names
+  /// the unit because nothing else beside the chart does.
+  private var averageLabel: LocalizedStringKey {
+    let average = StandardDrink.formatted(review.monthlyAverage)
     switch region {
-    case .unitedStates, .australia: "Standard drinks by month"
-    case .unitedKingdom: "Units by month"
+    case .unitedStates, .australia: return "Average standard drinks per month, \(average)"
+    case .unitedKingdom: return "Average units per month, \(average)"
     }
   }
+
+  /// The Trends chart's own stroke, for the line and for its legend.
+  private static let averageStroke = StrokeStyle(lineWidth: 1, dash: [4, 4])
 
   // MARK: - Axis
 
@@ -225,17 +235,14 @@ struct ShareCardMonthlyChart: View {
         .fill(ink.secondary)
         .frame(width: width, height: 1)
 
-      // The Trends chart's own stroke ([4, 4] dashes, 1pt, secondary),
-      // drawn last so it reads over the bars. At an average of zero the
-      // line would lie on the baseline, so — as on Trends, which draws no
-      // line at zero — it is left out, and the caption drops its clause.
-      if review.monthlyAverage > 0 {
+      // Drawn last so it reads over the bars.
+      if drawsAverage {
         Path { path in
           let y = height - min(height, review.monthlyAverage * scale)
           path.move(to: CGPoint(x: 0, y: y))
           path.addLine(to: CGPoint(x: width, y: y))
         }
-        .stroke(ink.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+        .stroke(ink.secondary, style: Self.averageStroke)
         .frame(width: width, height: height)
       }
     }
