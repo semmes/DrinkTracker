@@ -1785,10 +1785,10 @@ submission.*
   the seventh and eighth for iPad (read 2026-12-31). The first three for iPad are from 1.0, and the third
   is Today before the tab bar. Retaking them is the owner's choice.
 - **No CloudKit step.** 1.9 changes nothing in the schema.
-- **Archive from the main checkout**, up to date with `origin/main`, with Xcode 27.1 or later, and read
-  the archive's source paths before uploading ("For 1.8 specifically" says why). Not from
-  `Claude outputs/daytime-watch/card-to-try/`, a copy made for trying the card on a phone, which Xcode
-  may still have open.
+- **Archive from the main checkout**, at 1f672ff or later and up to date with `origin/main`, with Xcode
+  27.1 or later, and read the archive's source paths before uploading ("For 1.8 specifically" says why).
+  Not from `Claude outputs/daytime-watch/card-to-try/` or `.claude/worktrees/save-to-photos/`, two copies
+  opened to try a change on a phone, which Xcode may still have open.
 - **The policy and the support page are already published.** They went out when the card merged, so until
   1.9 ships the policy names a fifth kind of Health data that 1.8 doesn't read. It has also said since
   2026-12-22 that a drink deleted in Health leaves the log, which 1.8 doesn't do. With ADR-0074's

@@ -639,7 +639,8 @@ drafted for them to submit (the bullet "Heart rate around a drink, Phase 4…").
 iOS's own Save Image, which the share sheet leaves out of an app that doesn't say why it adds to Photos
 (the bullet "A month or a year can be saved to Photos…", ADR-0074). The same day, also theirs and for 1.9,
 the year in review's caption became a legend under its chart (the bullet "The year in review has a
-legend…", ADR-0029's amendment).**
+legend…", ADR-0029's amendment). Both passed on their phone that day and merged at their word (#245), so
+1.9 is archived from 1f672ff or later.**
 These
 pointers name their bullets rather than count from the end, because every new bullet
 made "the last bullet" wrong. The paragraph that follows is the 2026-09-10 state, kept for
@@ -7948,21 +7949,24 @@ Open items for v1.2:
       because the policy says that Tallyist can't see anybody's photos. The same test holds that.
     - After "Don't Allow" the sheet has no Save Image and nothing says why. The support page has the way
       back. A button of our own is ADR-0074's reopen.
-  - **Merging publishes** the policy, dated January 1, 2027, and the support page's new question, ahead of
+  - **Merging published** the policy, dated January 1, 2027, and the support page's new question, ahead of
     1.9 (ADR-0024). The question names iPhone and iPad, because Android's readers use the same page. **1.9
-    is archived after this merges**, or Save Image isn't in it.
+    is archived from 1f672ff or later**, or Save Image isn't in it.
+  - **Tier 4, the owner, the same day,** on a build of the branch on their phone, asked about this and the
+    legend below together: *"Works, merge it"*. So both merged as #245 (1f672ff) and ship in 1.9. The
+    report names no single item.
   - **Verified** on throwaway simulators (iPhones on iOS 26.5 and 27.2, an iPad on 27.2), by a UI test that
     presses the sheet: all four pictures (a past year as a calendar and in review, a month, the year so
     far) arrive in Photos whole and at full size, with no text metadata; Apple asks once; "Don't Allow",
     and the way back under Apps on all three and under Privacy & Security on the iPhones. A past year's two
     also in dark mode from both iPhones, and from a closed iPhone Duo. A month and a past year's two from
     the iPad on its side, where Share stands beside the month. The log export's sheet is as it was.
-  - **Not verified:** a phone, VoiceOver, an open iPhone Duo, iCloud Photos, the sheet's Add to Shared
-    Album, a Mac running the iPad app, and a device where Screen Time holds Photos back.
+  - **Not verified:** VoiceOver, an open iPhone Duo, iCloud Photos, the sheet's Add to Shared Album, a Mac
+    running the iPad app, and a device where Screen Time holds Photos back.
 - **The year in review has a legend under its chart, not a caption over it (2027-01-01; ADR-0029's
   amendment).** The owner, on the picture of 2026: *"Could we just add a legend at the bottom. Something like
   -- Average drinks per month, 47. Instead of that?"* Under the months, a short piece of the dashed line and
-  "Average standard drinks per month, 47", or units in the UK. It merges with the bullet above, for 1.9.
+  "Average standard drinks per month, 47", or units in the UK. It merged with the bullet above, for 1.9.
   - **Rules that came out of it:**
     - The line and its legend share one condition (`drawsAverage`), so the card names no line it doesn't
       draw.
@@ -7972,4 +7976,5 @@ Open items for v1.2:
       on. semmes/tallyist-product#30 (3.9.0, a draft) has the new drawing and what differs (D20).
   - **Verified** by drawing the card for made-up years in light and dark and in the three regions, averages
     of 0 and of four digits among them, beside the old card from the same data. The finished app's own
-    picture was then saved to Photos on iOS 26.5 and 27.2. **Not verified:** a phone.
+    picture was then saved to Photos on iOS 26.5 and 27.2. It passed on the owner's phone with the bullet
+    above.
