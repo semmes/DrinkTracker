@@ -3677,3 +3677,48 @@ they stand next to, and nothing about what anybody will find.
 
 Before the merge, each sentence was read against the code by a second reader who hadn't written any of it.
 The deletion sentence and the Settings button's were wrong, and the rest above said too much or too little.
+
+## 2027-01-01 — Saving a picture to Photos
+
+The owner asked, for 1.9, to save a year's two pictures to Photos. iOS's own Save Image does it, so there
+is no new button or label. The new words are the reason iOS shows in its question, and what the policy, the
+support page and the release texts say about it. The risk is a line that reads as a suggestion
+to keep or show a picture of somebody's drinking. So each line says what Save Image does and how to find
+it, and none suggests using it (ADR-0027, ADR-0074).
+
+- **iOS's question:** "Tallyist adds a picture of your month or year when you choose to save one. It can't
+  see any of your photos." When it happens, what is added, and what the access doesn't reach. Pass.
+- **Privacy policy, "Export and sharing":** "The first time you choose Save Image there, iOS asks whether
+  Tallyist may add to your photo library, and you can change your answer in the Settings app under Privacy &
+  Security. Tallyist can only add to it, and can't see any of your photos. A saved image is then one of your
+  photos, and syncs with them if you use iCloud Photos." The last sentence is there because the section is
+  about where a reader's data goes, and a saved picture can go further than the phone. Both copies, dated
+  January 1, 2027. Pass.
+- **Privacy policy and support page, on deleting data:** "Pictures and files you saved to Photos or Files
+  stay there until you delete them." Both list what deleting the app doesn't reach, and a saved picture is
+  one more. Pass.
+- **Support page, "Can I save a month or a year to Photos on my iPhone or iPad?":** how to, what the access
+  is, and the way back after Don't Allow, since the app says nothing when Save Image is missing. The
+  question names the devices because Android's readers use the same page. "From version 1.9, " until 1.9 is
+  live. Pass.
+- **What's New (1.9)**, now 844 characters: "You can save a picture of a month or a year to Photos. Share in
+  the Calendar now has Save Image." What is possible now and where it is. Pass.
+- **Reviewer notes (1.9)**, now 3,609 bytes: a fifth item, and the closing line names both permissions.
+  Pass.
+- **Not changed:** the Share button and its two choices for a year that has ended.
+
+A second reader checked each sentence against the app. The first drafts put Share "under the month", which
+it isn't on an iPad on its side, said that every past year offers two pictures, and left a saved picture out
+of what deleting the app leaves behind.
+
+## 2027-01-01 — The year in review's legend (ADR-0029)
+
+The owner asked for the caption over the chart to go, and for a legend at the bottom in its place:
+*"Something like -- Average drinks per month, 47."*
+
+- **Legend, US and Australia:** "Average standard drinks per month, 47", after a short piece of the chart's
+  dashed line. **UK:** "Average units per month, 82.3". Each says what the line is and what it counts. No
+  target, nothing compared, and it reads the same to somebody the picture was sent to. "standard" is added
+  to the owner's words, because the number counts standard drinks and nothing else beside the chart says so.
+  Absent at an average of 0, when no line is drawn. Pass.
+- **Gone:** "Standard drinks by month", "Units by month" and "the dashed line is your average, 47".
