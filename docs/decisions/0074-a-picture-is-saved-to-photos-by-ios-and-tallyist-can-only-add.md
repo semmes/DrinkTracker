@@ -37,11 +37,15 @@ if any of this stops being true.
   log export can't, because it isn't a picture.
 - iOS asks once, at the first Save Image. Nobody who doesn't use it is asked.
 - **After "Don't Allow", the sheet has no Save Image, and nothing there says why.** It comes back once
-  it is turned on in the Settings app, under Apps → Tallyist → Photos or under Privacy & Security →
-  Photos → Tallyist. The support page says so. The app doesn't.
+  Add Photos Only is chosen in the Settings app, under Apps → Tallyist → Photos or under Privacy &
+  Security → Photos → Tallyist. The support page gives the first way and the privacy policy the second,
+  which the app's own copy has under Settings → Privacy Policy. Nothing in the app points there from the
+  sheet.
 - Nothing says "Saved". The sheet closes.
 - Photos holds the picture as Tallyist made it: a PNG 1,080 pixels wide, with nothing in it that names
   the device or the reader. Photos keeps a note of its own that Tallyist added it.
+- A saved picture outlives the app. Deleting Tallyist leaves it in Photos, and the policy and the support
+  page say so where they list what deleting the app doesn't reach.
 - It is one more permission for the policy, the support page and the notes to App Review to explain.
   App Privacy stays Data Not Collected, since the developer receives nothing.
 

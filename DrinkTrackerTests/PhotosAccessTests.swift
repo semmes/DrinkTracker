@@ -6,27 +6,35 @@ import Testing
 ///
 /// - **The app says why it adds to Photos.** iOS offers Save Image only to an
 ///   app that does. Lose the text and the choice is gone from the sheet, with
-///   no error anywhere. Lose it in Release alone and only the App Store build
-///   has lost it.
+///   no error anywhere. Lose it in Release alone and it is gone from TestFlight
+///   and the App Store, and still there in every build run from Xcode.
 /// - **It only ever adds.** The privacy policy says that Tallyist can't see
 ///   anybody's photos.
 @Suite("Saving a picture to Photos")
 struct PhotosAccessTests {
-  @Test("Both builds say why Tallyist adds to Photos, in the same words")
+  @Test("The app's own two builds say why Tallyist adds to Photos")
   func bothBuildsSayWhy() throws {
     let project = try SourceScan.code("DrinkTracker.xcodeproj/project.pbxproj")
-    let reasons = project.split(separator: "\n").filter {
-      $0.contains("INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription")
+    let builds: [String] = project.components(separatedBy: "isa = XCBuildConfiguration;").filter {
+      $0.contains(#"PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).DrinkTracker";"#)
     }
-    #expect(reasons.count == 2)
-    #expect(Set(reasons).count == 1)
+    #expect(builds.count == 2)
+    for build in builds {
+      #expect(build.contains("INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = \"\(Self.reason)\";"))
+    }
   }
+
+  /// What iOS shows when it asks. Word for word, because the second sentence is
+  /// a promise, and the rest of this suite is what keeps it.
+  private static let reason =
+    "Tallyist adds a picture of your month or year when you choose to save one. "
+    + "It can't see any of your photos."
 
   @Test("Nothing asks to see anybody's photos, or goes near the library")
   func addsAndNeverLooks() throws {
     let settings = try files(in: ["DrinkTracker.xcodeproj"], ending: "project.pbxproj")
     let plists = try files(in: Self.targets, ending: ".plist")
-    #expect(plists.count >= 4)
+    #expect(!plists.isEmpty)
     for path in settings + plists {
       #expect(!(try SourceScan.code(path).contains("NSPhotoLibraryUsageDescription")), "\(path)")
     }

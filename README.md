@@ -688,8 +688,8 @@ share time from raw data (no temp file, nothing persisted, nothing recorded
 about whether or where it went), renders in the app's current appearance,
 and carries no identifying metadata (orientation, resolution, and pixel
 dimensions only — verified by chunk inspection). No comparison to anyone.
-The sheet's Save Image, which is iOS's own, puts the picture in Photos. The app has
-access to add there and none to look
+The sheet's Save Image, which is iOS's own, puts the picture in Photos. The app can
+be allowed to add there, never to look
 ([ADR-0074](docs/decisions/0074-a-picture-is-saved-to-photos-by-ios-and-tallyist-can-only-add.md)).
 
 A year that has ended, with something recorded in it, has a second picture:

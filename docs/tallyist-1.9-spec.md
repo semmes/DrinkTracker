@@ -50,7 +50,7 @@ Items 6 and 10 are for two devices on one iCloud account, and have not been trie
 11's round trip.
 
 **When 1.9 is live:** "From version 1.9, " comes out of the support page, once under "Can I save a month
-or a year to Photos?", once under "How do I delete my data?" and twice under "What is Apple Health on
+or a year to Photos on my iPhone or iPad?", once under "How do I delete my data?" and twice under "What is Apple Health on
 Trends?", and the word after each takes its capital.
 
 Found on the way, and fixed with them:
@@ -145,7 +145,7 @@ seeing an option to save it to Photos."* (ADR-0074)
 
 | What changes for a reader | Record |
 |---|---|
-| When they share a month, a year or a year in review, the share sheet has Save Image, iOS's own action, which puts the picture in Photos. iOS asks for access the first time | ADR-0074 |
+| When they share a month, a year or a year in review, the share sheet has Save Image, iOS's own action, which puts the picture in Photos. iOS asks for access the first time, and takes the action away after a no | ADR-0074 |
 
 **What it must not become.** Nothing in the app looks at anybody's photos, and nothing suggests saving or
 sharing a picture (ADR-0027).

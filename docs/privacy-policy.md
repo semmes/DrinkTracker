@@ -76,8 +76,8 @@ way. There are no accounts and no sign-up.
   file of your drinks and no-alcohol days, and a second file of spending if you
   recorded any. The calendar can render a month or a year as an image. All of
   them are created on your device, only when you ask, and go only where you send
-  them through the system share sheet. The first time you save an image to
-  Photos, iOS asks whether Tallyist may add to your photo library, and you can
+  them through the system share sheet. The first time you choose Save Image
+  there, iOS asks whether Tallyist may add to your photo library, and you can
   change your answer in the Settings app under Privacy & Security. Tallyist can
   only add to it, and can't see any of your photos. A saved image is then one of
   your photos, and syncs with them if you use iCloud Photos. The app keeps no
@@ -116,7 +116,8 @@ charged.
   no-alcohol day that another app recorded in Apple Health is deleted in that
   app or in the Health app, and Tallyist follows.
 - Deleting the app removes everything it stored on that device. On Apple
-  Watch, deleting the watch app removes the watch's copy.
+  Watch, deleting the watch app removes the watch's copy. Pictures and files you
+  saved to Photos or Files stay there until you delete them.
 - iCloud copies can be removed in the iOS Settings app under your Apple
   Account → iCloud → Manage Account Storage.
 - Data saved to Health is yours in Health: delete it there under Browse →

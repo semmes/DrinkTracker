@@ -1335,13 +1335,13 @@ receives nothing, as before.
 ## What's New (1.9)
 
 Drafted 2026-12-31 for the owner to paste or rewrite, and the line on Photos added 2027-01-01. Reviewed
-under 1.4.3 (`docs/copy-review-1.4.3.md`). One paragraph per line; 835 characters. It leaves out most of the
+under 1.4.3 (`docs/copy-review-1.4.3.md`). One paragraph per line; 844 characters. It leaves out most of the
 review's fixes, which the 1.9 spec lists.
 
 ```
 Trends can show your heart rate around your first drink: the two hours before it and the three hours after, next to the same hours on days you recorded as no alcohol. You don't need to wear your watch to bed. Turn it on in Settings, under Apple Watch features. It shows at Month, Quarter and Year once there are enough days of each kind with readings from your watch.
 
-You can save a month or a year from the Calendar to Photos. Tap Share, then Save Image.
+You can save a picture of a month or a year to Photos. Share in the Calendar now has Save Image.
 
 Settings is now in six groups. If Health access is off or you're signed out of iCloud, a button there takes you to iOS Settings.
 
@@ -1352,7 +1352,7 @@ On Trends, resting heart rate, sleep and heart rate variability no longer count 
 
 ## Reviewer notes (1.9) — paste into App Review notes
 
-Drafted 2026-12-31, with Photos added 2027-01-01. 3,612 bytes, all ASCII; count with `wc -c` after any change, since the field holds
+Drafted 2026-12-31, with Photos added 2027-01-01. 3,609 bytes, all ASCII; count with `wc -c` after any change, since the field holds
 4,000 bytes. A new kind of Health data in an app about alcohol is what a reviewer will ask about, so
 the notes say what the figures are, what they aren't, and why a review device shows none. The claims
 table behind every sentence is in `docs/tallyist-1.9-spec.md`, "App Review consistency".
@@ -1412,7 +1412,7 @@ no accounts; no external services.
 5. Saving a picture to Photos (new, optional permission)
 - Calendar > Share makes a picture of a month or a year, as it has since
   1.2. The system share sheet now offers Save Image for it. To see it:
-  Calendar > the Share button under the month > Save Image.
+  Calendar > Share, under the summary card > Save Image.
 - iOS asks for access the first time Save Image is used, and not before. The
   access is add-only. The app can't read the photo library, has no photo
   picker and makes no Photos calls of its own: iOS saves the picture.
@@ -1795,7 +1795,7 @@ submission.*
   merge it also tells of saving a picture to Photos, which 1.8 doesn't offer. That is ADR-0024's
   publish-ahead cost, as with 1.4's (ADR-0054).
 - **When 1.9 is live:** take "From version 1.9, " out of the support page, once under "Can I save a month
-  or a year to Photos?", once under "How do I delete my data?" and twice under "What is Apple Health on
+  or a year to Photos on my iPhone or iPad?", once under "How do I delete my data?" and twice under "What is Apple Health on
   Trends?", and capitalize the word after each. The mirror publishes the change.
 
 **For 1.8 specifically** (added 2026-12-13; 1.8 opened with spending's Phase 2):

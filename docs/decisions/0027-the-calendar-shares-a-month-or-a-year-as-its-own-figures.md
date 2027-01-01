@@ -199,5 +199,5 @@ zone (`CalendarDate`), in every calendar, so a Buddhist calendar's 2569 is also
 
 ## Note, 2027-01-01: Photos
 
-The share sheet offers iOS's own Save Image since ADR-0074, which puts the picture in Photos. It is
-still the one way out of the app, and it changed neither the pictures nor what they carry.
+The share sheet offers iOS's own Save Image since ADR-0074, which puts the picture in Photos. The sheet is
+still the one way out of the app. ADR-0074 changed neither the pictures nor what they carry.

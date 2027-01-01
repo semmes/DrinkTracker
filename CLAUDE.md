@@ -7949,14 +7949,16 @@ Open items for v1.2:
     - After "Don't Allow" the sheet has no Save Image and nothing says why. The support page has the way
       back. A button of our own is ADR-0074's reopen.
   - **Merging publishes** the policy, dated January 1, 2027, and the support page's new question, ahead of
-    1.9 (ADR-0024). **1.9 is archived after this merges**, or Save Image isn't in it.
+    1.9 (ADR-0024). The question names iPhone and iPad, because Android's readers use the same page. **1.9
+    is archived after this merges**, or Save Image isn't in it.
   - **Verified** on throwaway simulators (iPhones on iOS 26.5 and 27.2, an iPad on 27.2), by a UI test that
     presses the sheet: all four pictures (a past year as a calendar and in review, a month, the year so
-    far) arrive in Photos whole and at full size, with no text in the file; Apple asks once; "Don't Allow"
-    and the way back through both places in the Settings app. A past year's two also from the iPhone Duo,
-    and in dark mode from both iPhones. The log export's sheet is as it was.
-  - **Not verified:** VoiceOver, a Mac running the iPad app, and a device where Screen Time holds Photos
-    back.
+    far) arrive in Photos whole and at full size, with no text metadata; Apple asks once; "Don't Allow",
+    and the way back under Apps on all three and under Privacy & Security on the iPhones. A past year's two
+    also in dark mode from both iPhones, and from a closed iPhone Duo. A month and a past year's two from
+    the iPad on its side, where Share stands beside the month. The log export's sheet is as it was.
+  - **Not verified:** a phone, VoiceOver, an open iPhone Duo, iCloud Photos, the sheet's Add to Shared
+    Album, a Mac running the iPad app, and a device where Screen Time holds Photos back.
 - **The year in review has a legend under its chart, not a caption over it (2027-01-01; ADR-0029's
   amendment).** The owner, on the picture of 2026: *"Could we just add a legend at the bottom. Something like
   -- Average drinks per month, 47. Instead of that?"* Under the months, a short piece of the dashed line and
